@@ -1,11 +1,12 @@
 # P3: Domain model and persistence
 
 - **Date:** 2026-11-26
+- **Milestone:** M2 Distributed crawl core
 - **Branch:** main
 - **Goal:** Design the Domain entities and value objects and the EF Core persistence layer, and add the first
   real migration with idempotency constraints. This step has no crawling logic and no store/upsert code
   (that comes in P4).
-- **Status:** done (changes not committed yet)
+- **Status:** done (PR #1)
 - **Approval:** approved in plan mode
 
 ## Context

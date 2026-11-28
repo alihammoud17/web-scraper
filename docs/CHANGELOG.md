@@ -5,14 +5,30 @@ here, newest first. The format follows [Keep a Changelog](https://keepachangelog
 changes go under **Unreleased** until a milestone is merged, grouped as Added / Changed / Fixed /
 Removed / Database / Configuration.
 
+**Numbering.** On 2026-11-28 the labels changed: **P** is one plan, numbered once across the project, and
+**M** is a milestone grouping plans by area (index: [`docs/plans/README.md`](plans/README.md)). Older headings and
+entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`); what they describe is unchanged.
+
 ## [Unreleased]
 
 ### Added
 - P6 plan `docs/plans/2026-11-28-p6-alignment.md` (alignment: numbering scheme, P5 close-out, benchmark site,
   compliance values).
+- Plan index `docs/plans/README.md`: every plan (P1–P13) by milestone (M1–M6) with status and link, the record of P1/P2
+  (no plan files), and the rule for new plans (`YYYY-MM-DD-pN-<slug>.md`, a `Milestone:` header line).
 
 ### Changed
 - P5 closed out: its items moved from `Unreleased` into `[P5 · M2] … (PR #3)` below; CLAUDE.md ticks P5.
+- Labels moved to the P/M numbering scheme (P = one plan, numbered once; M = a milestone grouping plans by area), so
+  plans and milestones are no longer paired one to one: CLAUDE.md milestone list (M1–M6 with P1–P13) and plan-changes
+  rule, README status line, settings table and Manual testing, CHANGELOG headings and old entries (with a Numbering note), ADR 0008
+  (auth in P9), a `Milestone: M2` line in the P3/P4/P5 plan headers (P3 status: done, PR #1), and a renumbering note in
+  the P5 plan's Changes.
+- `StartCrawl` tells API callers the Playwright fetcher arrives in P8 (was P6); `.env.example` and `CrawlEndpoints`
+  comments name P9 for auth.
+
+### Fixed
+- ADR 0010 said the upsert write paths were P4; they were built in P5.
 
 ## [P5 · M2] Queue, workers and fault tolerance: 2026-11-27 (PR #3)
 
@@ -68,11 +84,11 @@ Removed / Database / Configuration.
 - README reorganized: table of contents; one place each for setup (with a settings table), commands, tests and
   troubleshooting (previously repeated across "Run", "Tests and checks" and "Manual testing"); target sites as a table;
   manual-testing steps now refer to those sections instead of repeating them.
-- M4 closed out: its items were folded into the M4 section below; CLAUDE.md milestones updated.
+- P4 closed out: its items were folded into the P4 section below; CLAUDE.md milestones updated.
 - `tools/check-rate.sh` counts only the crawler's requests and checks the token-bucket bound (at most ⌊rate × W⌋ + 1
   requests in any 1 s and 10 s window, average ≤ limit) instead of a minimum gap, which network jitter undercuts at
   5 req/s. Default limit 5 (TestSite's new rate).
-- README: status names M5 (P5); settings table adds the retry tuning; Tests lists the three integration-test
+- README: status names P5; settings table adds the retry tuning; Tests lists the three integration-test
   variables; Manual testing adds crawling through the queue, the fault-tolerance demo table and the 5 req/s rate proof.
 - CLAUDE.md: layout lists the P5 components, ADRs 0001–0012 and `scripts/`.
 
@@ -85,7 +101,7 @@ Removed / Database / Configuration.
 - `docker-compose.yml` publishes RabbitMQ's AMQP port on host port **5673** (integration tests from the host; avoids a
   local broker on 5672). README URLs updated.
 
-## [M4 / P4] Crawl core and politeness: 2026-11-27 (PR #2)
+## [P4 · M2] Crawl core and politeness: 2026-11-27 (PR #2)
 
 ### Added
 - P4 plan `docs/plans/2026-11-27-p4-crawl-core-politeness.md` (crawl core and politeness).
@@ -117,10 +133,10 @@ Removed / Database / Configuration.
   RFC 9309 robots semantics, per-job seen set).
 
 ### Changed
-- M3 closed out: its late items were folded into the M3 section below, and CLAUDE.md milestones
-  now read M4 (P4) crawl core & politeness, M5+ frontier / consumers / parsers / stores.
+- P3 closed out: its late items were folded into the P3 section below, and CLAUDE.md milestones
+  updated for P4 (crawl core & politeness) and what follows (frontier, consumers, parsers, stores).
 - P3 plan notes that the upsert stores and depth semantics move to P5.
-- README: intro names M4 (P4); Manual testing adds the Redis-backed test run and the 8-worker rate-limit proof.
+- README: intro names P4; Manual testing adds the Redis-backed test run and the 8-worker rate-limit proof.
 - CLAUDE.md: layout lists the P4 crawl components, ADRs 0001–0011 and `tools/check-rate.sh`.
 - `docs/compliance/sites.md`: Rockstar Newswire headless check **passed** (HTTP 200, 21 article links, no
   challenge) and a note that its robots.txt blocks named AI crawlers, which matters for Phase 2 RAG.
@@ -135,7 +151,7 @@ Removed / Database / Configuration.
 - CI `build-test` job runs a `redis:7-alpine` service container and sets `SCRAPER_TEST_REDIS`, so the
   Redis-backed tests run on every push (locally they're skipped unless the variable is set).
 
-## [M3 / P3] Domain model and persistence: 2026-11-27 (PR #1)
+## [P3 · M2] Domain model and persistence: 2026-11-27 (PR #1)
 
 ### Added
 - Domain value objects: `NormalizedUrl` (canonical http(s) URLs) and `ContentHash` (SHA-256 over
@@ -158,9 +174,9 @@ Removed / Database / Configuration.
 - Seeded sites: `gtacars` (Http, 0.5 req/s), `newswire` (Browser, 0.2 req/s), `gta5mods` (Http, 0.5 req/s).
 
 ### Changed
-- CLAUDE.md: milestones (M3 = P3), layout, ADR range, a new persistence-rules section.
+- CLAUDE.md: milestones (P3), layout, ADR range, a new persistence-rules section.
 - `docs/compliance/sites.md`: seeded rate limits noted next to each site.
-- README intro now names the current milestone (M3 / P3) instead of M2.
+- README intro now names the current step (P3) instead of P2.
 
 ### Configuration
 - No new settings. A local `.env` (git-ignored) can be created from `.env.example`.
@@ -168,7 +184,7 @@ Removed / Database / Configuration.
   inspected from the host without clashing with a Postgres/Redis already running there on 5432/6379.
   Container-to-container connections are unchanged (`postgres:5432`, `redis:6379`). README URLs updated.
 
-## [M2] Skeleton: 2026-11-23
+## [P2 · M1] Skeleton: 2026-11-23
 
 ### Added
 - .NET 10 solution (`.slnx`) with Domain, Application, Infrastructure, Infrastructure.Browser,
@@ -183,7 +199,7 @@ Removed / Database / Configuration.
 ### Database
 - Empty `InitialCreate` migration.
 
-## [M1] Planning: 2026-11-23
+## [P1 · M1] Planning: 2026-11-23
 
 ### Added
 - Theme (GTA V vehicles and updates), target sites, stack and solution layout decisions.

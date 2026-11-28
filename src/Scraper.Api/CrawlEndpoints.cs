@@ -4,7 +4,7 @@ using Scraper.Domain.Crawling;
 
 namespace Scraper.Api;
 
-/// <summary>Crawl control (no auth yet; JWT roles arrive in a later milestone).</summary>
+/// <summary>Crawl control (no auth yet; JWT roles arrive in P9).</summary>
 public static class CrawlEndpoints
 {
     public static IEndpointRouteBuilder MapCrawls(this IEndpointRouteBuilder app)

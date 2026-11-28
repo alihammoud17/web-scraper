@@ -3,9 +3,10 @@
 A distributed crawler for **GTA V vehicles and updates**, built on .NET 10. Workers share a RabbitMQ
 queue and Redis state, results go into PostgreSQL, and a Blazor dashboard shows them.
 
-**Status:** Phase 1, Milestone 5 (P5): stateless workers consume a RabbitMQ work queue, crawl politely
-(robots.txt, a rate limit shared by all workers, retries), store pages, fetches and links idempotently, and
-survive killed workers, timeouts, 429s and failing URLs. Site parsers and the Playwright fetcher come next.
+**Status:** Phase 1, P6 alignment (milestone M2, distributed crawl core): stateless workers consume a RabbitMQ work
+queue, crawl politely (robots.txt, a rate limit shared by all workers, retries), store pages, fetches and links
+idempotently, and survive killed workers, timeouts, 429s and failing URLs. Processing and versioning (P7) and the
+Playwright fetcher (P8) come next. Plans and milestones: [`docs/plans/README.md`](docs/plans/README.md).
 
 ## Contents
 
@@ -46,7 +47,7 @@ Robots.txt rules, terms and rate limits per site are in [`docs/compliance/sites.
    |---|---|
    | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database |
    | `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | Queue |
-   | `JWT_SIGNING_KEY` (32+ characters), `SEED_ADMIN_PASSWORD`, `SEED_VIEWER_PASSWORD` | Auth (later milestone) |
+   | `JWT_SIGNING_KEY` (32+ characters), `SEED_ADMIN_PASSWORD`, `SEED_VIEWER_PASSWORD` | Auth (from P9 on) |
    | `CRAWLER_USER_AGENT` | The bot's name plus a real contact address; every site sees it |
    | `CRAWLER_PROBE_URL` | Optional; leave empty (see [Manual testing, step 9](#9-shared-rate-limit-8-workers-one-site-budget)) |
    | `QUEUE_MAX_ATTEMPTS`, `QUEUE_RETRY_DELAYS`, `CRAWLER_ATTEMPT_TIMEOUT_SECONDS` | Optional retry tuning (defaults 5 attempts; 5 s, 30 s, 2 min, 10 min; 30 s). The demo scripts set short values themselves |
@@ -114,7 +115,7 @@ CI (GitHub Actions) runs the format check, build and all tests on every push, an
 
 ## Manual testing
 
-Step-by-step checks for what is implemented so far (current: **P5, queue, workers and fault tolerance**).
+Step-by-step checks for what is implemented so far (current: **P6, alignment**; everything up to P5 is testable).
 Start with a running stack ([Getting started](#getting-started)) and the [automated tests](#tests)
 passing. Steps 2–5 use the SQL shell from [Everyday commands](#everyday-commands). Steps 7–8 are scripts that
 print each check and a final `RESULT: PASS` or `FAIL`.
@@ -131,7 +132,7 @@ docker compose logs migrator   # "Applying migration ..." up to AddTaskLineageAn
 \d document_versions                  -- unique (document_id, content_hash), index on vehicle_name
 select id, fetch_mode, requests_per_second, max_depth, max_pages from sites;   -- 4 rows (testsite: 5 req/s, 1000 pages)
 ```
-Crawls (step 7) fill `crawl_jobs`, `crawl_tasks`, `pages`, `page_fetches` and `links`. Content blocks and versions come with the parsers (P6).
+Crawls (step 7) fill `crawl_jobs`, `crawl_tasks`, `pages`, `page_fetches` and `links`. Content blocks and versions come with processing (P7).
 
 ### 3. Idempotency: the same write twice adds one row
 ```sql
@@ -233,7 +234,7 @@ When you're done, clean up with `docker compose down -v`.
 | Where | What |
 |---|---|
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0012) |
-| [`docs/plans/`](docs/plans/) | Approved plan for each step, with what changed during implementation |
+| [`docs/plans/`](docs/plans/) | Approved plan for each step, with what changed during implementation; [index and numbering](docs/plans/README.md) |
 | [`docs/compliance/sites.md`](docs/compliance/sites.md) | robots.txt, terms and rate limits per site |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Every notable change, newest first |
 | [`CLAUDE.md`](CLAUDE.md) | Project rules, layout and conventions |
