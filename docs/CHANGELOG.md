@@ -8,6 +8,15 @@ Removed / Database / Configuration.
 ## [Unreleased]
 
 ### Added
+- P6 plan `docs/plans/2026-11-28-p6-alignment.md` (alignment: numbering scheme, P5 close-out, benchmark site,
+  compliance values).
+
+### Changed
+- P5 closed out: its items moved from `Unreleased` into `[P5 · M2] … (PR #3)` below; CLAUDE.md ticks P5.
+
+## [P5 · M2] Queue, workers and fault tolerance: 2026-11-27 (PR #3)
+
+### Added
 - P5 plan `docs/plans/2026-11-27-p5-queue-workers-fault-tolerance.md` (queue, workers and fault tolerance).
 - Domain: `CrawlTaskStatus.Skipped`, `CrawlTask.DiscoveredByTaskId` (lineage), restart of a stale `InProgress` task after a
   crash, `Skip` / `ResetForRetry`; `CrawlJob.Reopen`; `DeadLetterEntry.RetriedAt`.
