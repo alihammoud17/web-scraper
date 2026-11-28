@@ -33,6 +33,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   parser bug never dead-letters a good fetch. The version's capture time is the fetch time.
 - Tests: `DocumentValidatorTests` and `ProcessCrawlTaskContentTests`.
 
+- `AngleSharpHtmlCleaner` (`IHtmlCleaner`): removes scripts, styles, navigation, headers, footers, forms and buttons,
+  images and media, hidden and screen-reader-only text, and elements whose id/class words name cookie banners, ads,
+  share widgets or comment/Q&A sections; then emits ordered blocks: headings, paragraphs, lists (nested ones flattened),
+  code (`pre`), tables (header row, colspan repeated) and `dl` spec lists as `Spec`/`Value` tables captioned by the label
+  or heading before them. Loose text splits into paragraphs at `<br><br>`. Works on a clone, so extractors can read
+  fields from the same parsed page. 13 tests (`AngleSharpHtmlCleanerTests`), brief Task 1.5's HTML-cleaning tests.
+
 ### Changed
 - **Site A is now GTA BOOM** (`gtaboom`, `https://www.gtaboom.com/`) instead of GTACars.net: GTACars has no terms page,
   while GTA BOOM licenses its own content CC BY-NC-SA 4.0 and has one server-rendered page per vehicle (the Phase 2 join
