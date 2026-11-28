@@ -62,12 +62,28 @@ public sealed class ModelTests : IDisposable
     // The typo guard for real sites: RateLimit's ceiling (200 req/s) exists for the local benchmark site, so the
     // politeness of the three public sites is checked here, on the migration's seed data.
     [Theory]
-    [InlineData("gtacars")]
+    [InlineData("gtaboom")]
     [InlineData("newswire")]
     [InlineData("gta5mods")]
     public void Real_sites_stay_polite(string siteId)
     {
         Assert.InRange(SeededRate(siteId), 0.01m, 1m);
+    }
+
+    [Fact]
+    public void Gtaboom_replaces_gtacars_and_is_seeded_from_the_vehicles_database()
+    {
+        var gtaboom = SeededSite("gtaboom");
+        var seeds = (IReadOnlyList<NormalizedUrl>)gtaboom[nameof(SiteConfig.SeedUrls)]!;
+
+        Assert.Equal("https://www.gtaboom.com/gta-v-vehicles-database-1fbe", Assert.Single(seeds).Value);
+        Assert.Equal(["/vehicles", "/gta-v-vehicles-database-1fbe"], (IReadOnlyList<string>)gtaboom[nameof(SiteConfig.AllowedPathPrefixes)]!);
+        Assert.Equal(3, gtaboom[nameof(SiteConfig.MaxDepth)]);
+        Assert.Equal(200, gtaboom[nameof(SiteConfig.MaxPages)]);
+        Assert.Equal(1, SeededSite("gta5mods")[nameof(SiteConfig.MaxDepth)]); // until P8's pagination-aware depth
+        Assert.DoesNotContain(
+            _context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(SiteConfig))!.GetSeedData(),
+            row => (string)row[nameof(SiteConfig.Id)]! == "gtacars");
     }
 
     [Fact]
@@ -95,7 +111,7 @@ public sealed class ModelTests : IDisposable
 
     public static TheoryData<SiteFields> SiteFieldsSamples() =>
     [
-        new GtaCarsFields("Truffade", "Super", 1_000_000, 250.5m, TimeSpan.FromSeconds(62.4)),
+        new GtaBoomFields("Truffade", "Super", "Car", 1_000_000, 203.2m, new TimeSpan(0, 0, 1, 4, 365), 2, "AWD", "BASE GAME"),
         new NewswireFields("GTA Online", ["Bonuses", "Podium"]),
         new Gta5ModsFields("someauthor", "1.2", ["Car", "Add-On"], DateTimeOffset.UnixEpoch, null),
     ];

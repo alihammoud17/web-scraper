@@ -26,7 +26,7 @@ public sealed partial class SiteConfig
     {
         if (!SiteKey().IsMatch(id ?? string.Empty))
         {
-            throw new ArgumentException("A site id is a short lowercase key such as 'gtacars'.", nameof(id));
+            throw new ArgumentException("A site id is a short lowercase key such as 'gtaboom'.", nameof(id));
         }
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(baseUrl);
@@ -54,7 +54,7 @@ public sealed partial class SiteConfig
         MaxPages = maxPages;
     }
 
-    /// <summary>Readable natural key, e.g. <c>gtacars</c>, <c>newswire</c>, <c>gta5mods</c>.</summary>
+    /// <summary>Readable natural key, e.g. <c>gtaboom</c>, <c>newswire</c>, <c>gta5mods</c>.</summary>
     public string Id { get; private set; } = null!;
 
     public string Name { get; private set; } = null!;

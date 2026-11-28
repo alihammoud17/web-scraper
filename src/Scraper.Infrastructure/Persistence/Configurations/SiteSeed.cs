@@ -12,9 +12,15 @@ internal static class SiteSeed
 {
     public static readonly SiteConfig[] All =
     [
-        Site("gtacars", "GTACars.net", "https://gtacars.net/", [], FetchMode.Http, 0.5m, maxDepth: 3, maxPages: 1000),
+        // Vehicle pages link to no other vehicles, so they're reached through the database pages: page N is at depth N - 1
+        // and its 48 vehicles one level deeper. Depth 3 = database pages 1-4 and the 144 vehicles of pages 1-3
+        // (about 155 requests, 5-6 min at 0.5 req/s); 200 pages leaves headroom. See docs/compliance/sites.md.
+        Site("gtaboom", "GTA BOOM", "https://www.gtaboom.com/", ["/vehicles", "/gta-v-vehicles-database-1fbe"], FetchMode.Http, 0.5m,
+            maxDepth: 3, maxPages: 200, seedUrls: ["https://www.gtaboom.com/gta-v-vehicles-database-1fbe"]),
         Site("newswire", "Rockstar Newswire", "https://www.rockstargames.com/newswire", ["/newswire"], FetchMode.Browser, 0.2m, maxDepth: 2, maxPages: 200),
-        Site("gta5mods", "GTA5-Mods.com", "https://www.gta5-mods.com/vehicles", ["/vehicles"], FetchMode.Http, 0.5m, maxDepth: 2, maxPages: 1000),
+        // Depth 1 until P8: listing seeds -> mod pages. At depth 2 the tag and sort links of every listing page would use up
+        // the whole budget; P8 replaces this with pagination-aware depth.
+        Site("gta5mods", "GTA5-Mods.com", "https://www.gta5-mods.com/vehicles", ["/vehicles"], FetchMode.Http, 0.5m, maxDepth: 1, maxPages: 1000),
 
         // Local test site (tools/Scraper.TestSite, the "testsite" compose service): rate-limit proof, failure demos
         // and the 585-page benchmark tree. Only reachable inside the compose network.
@@ -28,9 +34,10 @@ internal static class SiteSeed
 
     private static SiteConfig Site(
         string id, string name, string baseUrl, string[] allowedPathPrefixes, FetchMode fetchMode,
-        decimal requestsPerSecond, int maxDepth, int maxPages)
+        decimal requestsPerSecond, int maxDepth, int maxPages, string[]? seedUrls = null)
     {
         var url = NormalizedUrl.Create(baseUrl);
-        return new SiteConfig(id, name, url, [url], allowedPathPrefixes, fetchMode, new RateLimit(requestsPerSecond), maxDepth, maxPages);
+        NormalizedUrl[] seeds = seedUrls is null ? [url] : [.. seedUrls.Select(NormalizedUrl.Create)];
+        return new SiteConfig(id, name, url, seeds, allowedPathPrefixes, fetchMode, new RateLimit(requestsPerSecond), maxDepth, maxPages);
     }
 }

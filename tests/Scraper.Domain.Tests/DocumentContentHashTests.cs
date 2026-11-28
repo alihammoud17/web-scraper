@@ -4,7 +4,8 @@ namespace Scraper.Domain.Tests;
 
 public class DocumentContentHashTests
 {
-    private static readonly GtaCarsFields AdderFields = new("Truffade", "Super", 1_000_000, 250.5m, TimeSpan.FromSeconds(62.4));
+    private static readonly GtaBoomFields AdderFields =
+        new("Truffade", "Super", "Car", 1_000_000, 203.2m, new TimeSpan(0, 0, 1, 4, 365), 2, "AWD", "BASE GAME");
 
     [Fact]
     public void Same_content_gives_the_same_hash()
@@ -114,7 +115,7 @@ public class DocumentContentHashTests
         string title = "Truffade Adder",
         string paragraph = "The fastest car in the game.",
         TableBlock? table = null,
-        GtaCarsFields? fields = null) =>
+        GtaBoomFields? fields = null) =>
         new(title, "Adder", null, fields ?? AdderFields,
             [ContentBlock.Heading("Overview", 2), ContentBlock.Paragraph(paragraph), table ?? Stats("250.5")]);
 

@@ -561,15 +561,15 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Id = "gtacars",
-                            AllowedPathPrefixes = new string[0],
-                            BaseUrl = "https://gtacars.net/",
+                            Id = "gtaboom",
+                            AllowedPathPrefixes = new[] { "/vehicles", "/gta-v-vehicles-database-1fbe" },
+                            BaseUrl = "https://www.gtaboom.com/",
                             FetchMode = "Http",
                             MaxDepth = 3,
-                            MaxPages = 1000,
-                            Name = "GTACars.net",
+                            MaxPages = 200,
+                            Name = "GTA BOOM",
                             RateLimit = 0.5m,
-                            SeedUrls = new[] { "https://gtacars.net/" }
+                            SeedUrls = new[] { "https://www.gtaboom.com/gta-v-vehicles-database-1fbe" }
                         },
                         new
                         {
@@ -589,7 +589,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             AllowedPathPrefixes = new[] { "/vehicles" },
                             BaseUrl = "https://www.gta5-mods.com/vehicles",
                             FetchMode = "Http",
-                            MaxDepth = 2,
+                            MaxDepth = 1,
                             MaxPages = 1000,
                             Name = "GTA5-Mods.com",
                             RateLimit = 0.5m,
