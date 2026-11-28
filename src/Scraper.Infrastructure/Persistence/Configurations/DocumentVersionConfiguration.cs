@@ -22,6 +22,8 @@ internal sealed class DocumentVersionConfiguration : IEntityTypeConfiguration<Do
 
         // Unchanged content creates no new version: ON CONFLICT (document_id, content_hash) DO NOTHING.
         builder.HasIndex(v => new { v.DocumentId, v.ContentHash }).IsUnique();
+        // Version 1, 2, 3, … per document (max + 1 under the document's row lock).
+        builder.HasIndex(v => new { v.DocumentId, v.VersionNumber }).IsUnique();
         // Phase 2 joins the three sites on the vehicle name.
         builder.HasIndex(v => v.VehicleName);
 

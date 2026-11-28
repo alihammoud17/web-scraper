@@ -16,6 +16,9 @@ public sealed class DocumentVersion
 
     public Guid DocumentId { get; private set; }
 
+    /// <summary>1, 2, 3, … per document, in the order the versions were first seen (assigned by the store).</summary>
+    public int VersionNumber { get; private set; }
+
     public ContentHash ContentHash { get; private set; } = null!;
 
     public DateTimeOffset CapturedAt { get; private set; }
@@ -32,13 +35,15 @@ public sealed class DocumentVersion
     /// <summary>Blocks in document order (<see cref="Block.Ordinal"/> 0, 1, 2, …).</summary>
     public IReadOnlyList<Block> Blocks => _blocks;
 
-    public static DocumentVersion Create(Guid documentId, DocumentContent content, DateTimeOffset capturedAt)
+    public static DocumentVersion Create(Guid documentId, int versionNumber, DocumentContent content, DateTimeOffset capturedAt)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(versionNumber, 1);
         ArgumentNullException.ThrowIfNull(content);
         var version = new DocumentVersion
         {
             Id = Guid.CreateVersion7(),
             DocumentId = documentId,
+            VersionNumber = versionNumber,
             ContentHash = content.ComputeHash(),
             CapturedAt = capturedAt,
             Title = content.Title,

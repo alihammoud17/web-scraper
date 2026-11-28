@@ -33,7 +33,7 @@ change detection). Playwright, the new Site B (Plebmasters Forge) and pagination
 
 ## Steps (one commit each; each updates `docs/CHANGELOG.md`)
 - [x] 1. `feat(sites): replace Site A GTACars with GTA BOOM`
-- [ ] 2. `feat(domain): add version numbers, rejections and test-site fields`
+- [x] 2. `feat(domain): add version numbers, rejections and test-site fields`
 - [ ] 3. `feat(application): add processing ports, validator and in-transaction processing`
 - [ ] 4. `feat(infrastructure): add AngleSharp HTML cleaner`
 - [ ] 5. `feat(infrastructure): add GTA BOOM extractor with raw-response fixtures`
@@ -419,3 +419,19 @@ select downloads, likes, captured_at from metrics_snapshots order by captured_at
   - Verified: Release build and format clean; `dotnet test` 304 passed, 0 skipped (integration variables set); the migrator
     applied `UpdateSiteSeedsForContentPipeline` to the Compose database, and `sites` shows `gtaboom` (0.5 req/s, depth 3,
     200 pages, seed = the database page) and `gta5mods` at depth 1.
+- **2026-11-29: step 2, the migration moved here from step 7.**
+  - The new entity members change the EF model, and `ModelTests.Migrations_match_the_model` fails without a migration,
+    so **`AddContentProcessing`** (planned in step 7) is part of this commit, together with the EF mapping
+    (`DocumentRejectionConfiguration`, the `(document_id, version_number)` unique index, the `DbSet`, `TestSiteFields` in the
+    jsonb converter). Step 7 now only writes the store code.
+  - EF adds `version_number` with `DEFAULT 0` to fill existing rows (there are none). The migration then drops the
+    default, so an insert that forgets the number fails instead of creating "version 0". README's manual SQL example
+    (step 4) now inserts `version_number = 1`, and step 2 counts 12 tables.
+  - The "newest fetch wins" rule lives in the domain too: `Document.SetCurrentVersion(version, fetchedAt)` ignores an
+    older fetch, and `IsNewerOrSame` lets the store check before writing. The store still takes the row lock (step 7).
+  - `DocumentVersion.Create` takes the version number (≥ 1); the store computes it under the lock and then builds the
+    entity, so the invariant stays in the domain.
+  - The GTA5-Mods `datePublished` → `PublishedAt` mapping in the plan's step 2 is extractor work and happens in step 6.
+  - Verified: `dotnet test` 318 passed, 0 skipped; the migrator applied `AddContentProcessing`; `\d document_rejections`
+    shows the unique `crawl_task_id`, the `(site_id, rejected_at)` index and three RESTRICT foreign keys; `version_number`
+    is `NOT NULL` with no default.

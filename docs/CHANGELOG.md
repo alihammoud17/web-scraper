@@ -15,6 +15,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - P7 plan `docs/plans/2026-11-29-p7-processing.md` (processing: cleaning, extractors, validation, change detection and
   versioning).
 
+- Domain: `DocumentVersion.VersionNumber` (1, 2, 3, … per document, assigned by the store); `Document.LastProcessedAt`
+  with `SetCurrentVersion(version, fetchedAt)`, so the newest fetch wins and a revert points back to the earlier version;
+  `DocumentRejection` (a candidate that failed validation, with its reasons; one per crawl task); `TestSiteFields` and
+  `DocumentKind.Page` for TestSite's editable pages, so versioning can be demonstrated end to end.
+- Tests: `DocumentVersioningTests` (version numbers, newest fetch wins, revert, rejection reasons, TestSite hashing) and model
+  tests for the new unique keys and the `TestSiteFields` jsonb round trip.
+
 ### Changed
 - **Site A is now GTA BOOM** (`gtaboom`, `https://www.gtaboom.com/`) instead of GTACars.net: GTACars has no terms page,
   while GTA BOOM licenses its own content CC BY-NC-SA 4.0 and has one server-rendered page per vehicle (the Phase 2 join
@@ -30,6 +37,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   allowed, accounts and `/api` disallowed, and `Allow: /api/cheats/` winning over `Disallow: /api`.
 
 ### Database
+- Migration `AddContentProcessing`: `document_versions.version_number` (`NOT NULL`, no default, unique per document),
+  `documents.last_processed_at`, and the `document_rejections` table (reasons `text[]`, unique `crawl_task_id`, index
+  `(site_id, rejected_at)`, RESTRICT foreign keys to tasks, pages and sites).
 - Migration `UpdateSiteSeedsForContentPipeline`: deletes the `gtacars` site (nothing references it), inserts `gtaboom`,
   sets `gta5mods.max_depth` to 1.
 

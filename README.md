@@ -122,12 +122,12 @@ print each check and a final `RESULT: PASS` or `FAIL`.
 
 ### 1. Migrations applied
 ```bash
-docker compose logs migrator   # "Applying migration ..." up to UpdateSiteSeedsForContentPipeline, then "Migrations applied; exiting"
+docker compose logs migrator   # "Applying migration ..." up to AddContentProcessing, then "Migrations applied; exiting"
 ```
 
 ### 2. Inspect the database
 ```sql
-\dt                                   -- 11 tables + __EFMigrationsHistory
+\dt                                   -- 12 tables + __EFMigrationsHistory
 \d pages                              -- unique (site_id, url), FK ... ON DELETE RESTRICT
 \d document_versions                  -- unique (document_id, content_hash), index on vehicle_name
 select id, fetch_mode, requests_per_second, max_depth, max_pages from sites;   -- 5 rows (testsite: 5 req/s; testsite-bench: 200 req/s; both 1000 pages)
@@ -148,8 +148,8 @@ select count(*) from pages;           -- 1
 insert into documents (id, page_id, kind, first_seen_at)
 select gen_random_uuid(), id, 'Vehicle', now() from pages limit 1;
 
-insert into document_versions (id, document_id, content_hash, captured_at, title, site_fields)
-select gen_random_uuid(), id, repeat('a', 64), now(), 'Adder', '{"site":"gtaboom"}' from documents
+insert into document_versions (id, document_id, version_number, content_hash, captured_at, title, site_fields)
+select gen_random_uuid(), id, 1, repeat('a', 64), now(), 'Adder', '{"site":"gtaboom"}' from documents
 on conflict (document_id, content_hash) do nothing;
 -- run it again: INSERT 0 0
 ```
