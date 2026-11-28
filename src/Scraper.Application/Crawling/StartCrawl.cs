@@ -54,13 +54,22 @@ public sealed class StartCrawl(ICrawlStore store, ISiteCatalog sites, ITaskQueue
         job.Start(now);
         var seeds = requested.Select(NormalizedUrl.Create).Distinct().Take(site.MaxPages).ToList();
         var tasks = seeds.Select(url => CrawlTask.Enqueue(job.Id, url, depth: 0, now)).ToList();
+        if (command.Mode == CrawlMode.Incremental)
+        {
+            // Every known page is re-checked with its validators (a 304 costs the site almost nothing), so a page that
+            // disappeared answers 404/410 and is marked removed. Known pages sit at the depth limit: fetched, not expanded.
+            // New pages are still found from the seeds at depth 0.
+            var known = await store.GetKnownPageUrlsAsync(site.Id, site.MaxPages, cancellationToken);
+            tasks.AddRange(known.Where(site.IsInScope).Except(seeds).Take(site.MaxPages - tasks.Count)
+                .Select(url => CrawlTask.Enqueue(job.Id, url, depth: site.MaxDepth, now)));
+        }
 
         await store.CreateJobAsync(job, tasks, cancellationToken);
         await budget.TryReserveAsync(job.Id, site.MaxPages, tasks.Count, cancellationToken);
-        await seen.MarkSeenAsync(job.Id, seeds, cancellationToken);
+        await seen.MarkSeenAsync(job.Id, [.. tasks.Select(t => t.Url)], cancellationToken);
         try
         {
-            await queue.PublishAsync([.. tasks.Select(t => new CrawlTaskMessage(t.Id, job.Id, site.Id, t.Url.Value, 0, 1))], cancellationToken);
+            await queue.PublishAsync([.. tasks.Select(t => new CrawlTaskMessage(t.Id, job.Id, site.Id, t.Url.Value, t.Depth, 1))], cancellationToken);
         }
 #pragma warning disable CA1031 // Any publish failure means the job can't run; record that and report it.
         catch (Exception) when (!cancellationToken.IsCancellationRequested)

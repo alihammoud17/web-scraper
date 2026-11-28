@@ -39,7 +39,7 @@ change detection). Playwright, the new Site B (Plebmasters Forge) and pagination
 - [x] 5. `feat(infrastructure): add GTA BOOM extractor with raw-response fixtures`
 - [x] 6. `feat(infrastructure): add GTA5-Mods extractor with raw-response fixtures`
 - [x] 7. `feat(infrastructure): store documents, versions, metrics and rejections idempotently`
-- [ ] 8. `feat(application): re-queue known pages in incremental crawls`
+- [x] 8. `feat(application): re-queue known pages in incremental crawls`
 - [ ] 9. `feat(scripts): add content demo and versioning demo`
 - [ ] 10. `docs: add ADR 0013 and P7 manual tests`
 
@@ -508,3 +508,9 @@ select downloads, likes, captured_at from metrics_snapshots order by captured_at
   - **Mutation check:** disabling the race guard made exactly `An_older_fetch_committing_after_a_newer_one_does_not_move_the_current_version`
     fail; the guard was restored.
   - Verified: 8 new store tests; full suite 386 passed, 0 skipped; format and Release build clean.
+- **2026-11-29: step 8, incremental re-queue.**
+  - Known pages are filtered by the site's current scope (a page found under an old prefix isn't re-queued) and don't
+    duplicate a seed; seeds come first, and the total stays within `MaxPages`. All start tasks are marked seen.
+  - Fixed on the way: `StartCrawl` published every start message with depth 0 regardless of the task; it now uses the
+    task's depth (otherwise known pages would have been expanded by the worker, which reads the depth from the message).
+  - Verified: 3 use-case tests + 1 store test; full suite 390 passed, 0 skipped; format and Release build clean.

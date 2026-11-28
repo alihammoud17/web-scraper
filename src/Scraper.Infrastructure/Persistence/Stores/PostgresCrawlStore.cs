@@ -161,6 +161,13 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
         return new RetryDeadLetterResult.Requeued(new CrawlTaskMessage(taskId, task.JobId, task.SiteId, task.Url, task.Depth, Attempt: 1));
     }
 
+    public async Task<IReadOnlyList<Domain.Urls.NormalizedUrl>> GetKnownPageUrlsAsync(string siteId, int limit, CancellationToken cancellationToken)
+    {
+        var urls = await db.Database.SqlQuery<string>(
+            $"SELECT url AS \"Value\" FROM pages WHERE site_id = {siteId} ORDER BY first_seen_at, id LIMIT {limit}").ToListAsync(cancellationToken);
+        return [.. urls.Select(Domain.Urls.NormalizedUrl.Create)];
+    }
+
     public async Task<bool> TryCompleteJobAsync(Guid jobId, CancellationToken cancellationToken) =>
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE crawl_jobs SET status = {nameof(CrawlJobStatus.Completed)}, finished_at = now()
