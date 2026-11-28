@@ -50,7 +50,7 @@ tools/check-rate.sh                 proves the shared rate limit from TestSite's
 scripts/                            fault-tolerance demos (worker kill, timeout, 429, DLQ), demo-versioning.sh, demo-content.sh (live sites)
                                     + benchmark (benchmark-tree.sh [workers] [testsite|bench]), each prints PASS/FAIL
 tests/*                             xUnit test projects
-docs/decisions                      ADRs 0001–0012
+docs/decisions                      ADRs 0001–0013
 docs/plans                          approved step plans (saved with /save-plan); index + numbering in docs/plans/README.md
 docs/compliance/sites.md            robots.txt / terms / rate limits per site
 docs/CHANGELOG.md                   every notable change, newest first
