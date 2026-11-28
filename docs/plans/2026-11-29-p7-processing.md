@@ -38,7 +38,7 @@ change detection). Playwright, the new Site B (Plebmasters Forge) and pagination
 - [x] 4. `feat(infrastructure): add AngleSharp HTML cleaner`
 - [x] 5. `feat(infrastructure): add GTA BOOM extractor with raw-response fixtures`
 - [x] 6. `feat(infrastructure): add GTA5-Mods extractor with raw-response fixtures`
-- [ ] 7. `feat(infrastructure): store documents, versions, metrics and rejections idempotently`
+- [x] 7. `feat(infrastructure): store documents, versions, metrics and rejections idempotently`
 - [ ] 8. `feat(application): re-queue known pages in incremental crawls`
 - [ ] 9. `feat(scripts): add content demo and versioning demo`
 - [ ] 10. `docs: add ADR 0013 and P7 manual tests`
@@ -496,3 +496,15 @@ select downloads, likes, captured_at from metrics_snapshots order by captured_at
     Every other value is checked with scripts removed.
   - The synthetic description fixture edits both copies of the sentence (desktop and mobile).
   - Verified: 14 extractor tests; full suite 378 passed, 0 skipped; format and Release build clean.
+- **2026-11-29: step 7, storing content.**
+  - Versions and blocks are written with raw `INSERT … ON CONFLICT` (ADR 0010's rule), not EF's `Add`: site fields with the
+    jsonb converter's options, table header/rows with the same JSON options as the EF mapping, so EF reads them back
+    (the block test loads them through EF).
+  - The **metrics snapshot is written even when the fetch lost the race**: it's an observation of that task (unique per
+    task), and the "newest fetch wins" rule is about the current version, not about counters. An older fetch writes no
+    version at all (not even a non-current one).
+  - Content is written only for `TaskOutcome.Succeeded` with a page row; a removed page (404/410) or a skipped task writes
+    none, even if a caller passed content.
+  - **Mutation check:** disabling the race guard made exactly `An_older_fetch_committing_after_a_newer_one_does_not_move_the_current_version`
+    fail; the guard was restored.
+  - Verified: 8 new store tests; full suite 386 passed, 0 skipped; format and Release build clean.

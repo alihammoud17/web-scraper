@@ -57,6 +57,17 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   sentence changed) and `Gta5ModsExtractorTests`: "a changed download count does NOT create a version", a changed
   description does, and the static check (markup values, and JSON-LD dates in the raw response).
 
+- `PostgresCrawlStore` writes the processed content in the completion transaction (same commit as page, fetch, links and
+  children, before the ack): the document (`ON CONFLICT (page_id)`), a row lock on it, the metrics snapshot (one per
+  task), then, if this fetch is the newest, the version for the content hash (`version_number` = max + 1 only for new
+  content; unchanged content and reverts reuse the existing version) with its blocks, and `current_version_id` /
+  `last_processed_at`. Rejections go to `document_rejections` (one per task; long titles trimmed to 300). Every write is
+  `INSERT … ON CONFLICT`, so a redelivered task changes nothing. Crawls now store documents.
+- `PostgresContentStoreTests` (real PostgreSQL): idempotent redelivery, blocks in order with their types and table cells,
+  version 2 on changed content, a changed download count adds a snapshot but no version, revert → version 1 current,
+  an older fetch committing late doesn't move the current version, rejections stored once and countable, and no content
+  for a removed page.
+
 ### Changed
 - **Site A is now GTA BOOM** (`gtaboom`, `https://www.gtaboom.com/`) instead of GTACars.net: GTACars has no terms page,
   while GTA BOOM licenses its own content CC BY-NC-SA 4.0 and has one server-rendered page per vehicle (the Phase 2 join
