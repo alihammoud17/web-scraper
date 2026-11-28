@@ -1,3 +1,4 @@
+using Scraper.Application.Content;
 using Scraper.Domain.Crawling;
 using Scraper.Domain.Sites;
 using Scraper.Domain.Urls;
@@ -8,13 +9,16 @@ namespace Scraper.Application.Crawling;
 /// Processes one task message and tells the consumer what to do with it. The rule that makes crashes safe:
 /// <see cref="TaskDisposition.Ack"/> is returned only after the database transaction has committed and the
 /// task's children have been published (confirmed). Anything earlier is lost with the worker and redone
-/// on redelivery; the database writes are idempotent, so redoing them changes nothing.
+/// on redelivery; the database writes are idempotent, so redoing them changes nothing. Content processing (extract,
+/// validate, hash) happens in memory before that commit, so a page's document is committed with its fetch (ADR 0013).
 /// </summary>
 public sealed class ProcessCrawlTask(
     ICrawlStore store,
     ISiteCatalog sites,
     PoliteFetcher fetcher,
     ILinkExtractor links,
+    IEnumerable<IContentExtractor> extractors,
+    IDocumentValidator validator,
     ISeenUrlStore seen,
     ICrawlBudget budget,
     ITaskQueue queue,
@@ -22,6 +26,8 @@ public sealed class ProcessCrawlTask(
     IFailureClassifier failures,
     TimeProvider time)
 {
+    private readonly Dictionary<string, IContentExtractor> _extractors = extractors.ToDictionary(e => e.SiteId);
+
     public async Task<TaskDisposition> HandleAsync(CrawlTaskMessage message, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);
@@ -63,6 +69,7 @@ public sealed class ProcessCrawlTask(
             ? new FetchRequest(url, context.ETag, context.LastModified)
             : new FetchRequest(url);
         var outcome = await fetcher.FetchAsync(request, cancellationToken);
+        var fetchedAt = time.GetUtcNow();
 
         var decision = policy.Decide(outcome, message.Attempt);
         switch (decision)
@@ -70,8 +77,12 @@ public sealed class ProcessCrawlTask(
             case TaskDecision.Succeed succeed:
                 var found = outcome.Kind == PoliteFetchKind.Fetched ? ExtractLinks(outcome.Result!, url) : [];
                 var children = await ChooseChildrenAsync(message, site, outcome, found, cancellationToken);
+                var content = !succeed.PageRemoved && outcome.Kind == PoliteFetchKind.Fetched
+                    ? ProcessContent(site, url, outcome.Result!, fetchedAt)
+                    : new TaskContent.None();
                 return await CompleteAsync(
-                    message, succeed.PageRemoved ? TaskOutcome.PageRemoved : TaskOutcome.Succeeded, outcome.Result, site, found, children, null, cancellationToken);
+                    message, succeed.PageRemoved ? TaskOutcome.PageRemoved : TaskOutcome.Succeeded, outcome.Result, site, found, children, null,
+                    cancellationToken, fetchedAt, content);
             case TaskDecision.Skip skip:
                 return await CompleteAsync(message, TaskOutcome.Skipped, null, site, [], [], skip.Reason, cancellationToken);
             default:
@@ -81,9 +92,11 @@ public sealed class ProcessCrawlTask(
 
     private async Task<TaskDisposition> CompleteAsync(
         CrawlTaskMessage message, TaskOutcome outcome, FetchResult? result, SiteConfig? site,
-        IReadOnlyList<DiscoveredLink> found, IReadOnlyList<ChildTask> children, string? skipReason, CancellationToken cancellationToken)
+        IReadOnlyList<DiscoveredLink> found, IReadOnlyList<ChildTask> children, string? skipReason, CancellationToken cancellationToken,
+        DateTimeOffset? at = null, TaskContent? content = null)
     {
-        var completion = new TaskCompletion(message, outcome, result, site?.FetchMode ?? FetchMode.Http, found, children, skipReason, time.GetUtcNow());
+        var completion = new TaskCompletion(
+            message, outcome, result, site?.FetchMode ?? FetchMode.Http, found, children, skipReason, at ?? time.GetUtcNow(), content);
 
         // 1. Commit (one transaction). 2. Mark seen, publish children. 3. Only then ack.
         var queued = await store.CompleteTaskAsync(completion, cancellationToken);
@@ -93,11 +106,51 @@ public sealed class ProcessCrawlTask(
         return TaskDisposition.Ack;
     }
 
-    private IReadOnlyList<DiscoveredLink> ExtractLinks(FetchResult result, NormalizedUrl url)
+    private IReadOnlyList<DiscoveredLink> ExtractLinks(FetchResult result, NormalizedUrl url) =>
+        IsHtml(result) && result.Body is { Length: > 0 } body ? links.Extract(body, url) : [];
+
+    /// <summary>
+    /// Extract → validate → hash, in memory. A 2xx HTML body of a site with an extractor gives a document or a rejection;
+    /// anything else gives none. An extractor exception becomes a rejection: a parser bug must not dead-letter a good fetch.
+    /// </summary>
+    private TaskContent ProcessContent(SiteConfig site, NormalizedUrl url, FetchResult result, DateTimeOffset fetchedAt)
     {
-        var isHtml = !result.Headers.TryGetValue("content-type", out var type) || type.Contains("html", StringComparison.OrdinalIgnoreCase);
-        return isHtml && result.Body is { Length: > 0 } body ? links.Extract(body, url) : [];
+        if (!result.IsSuccess || !IsHtml(result) || result.Body is not { Length: > 0 } body || !_extractors.TryGetValue(site.Id, out var extractor))
+        {
+            return new TaskContent.None();
+        }
+
+        ExtractionResult extraction;
+        try
+        {
+            extraction = extractor.Extract(body, url);
+        }
+#pragma warning disable CA1031 // Any extractor failure is recorded as a rejection instead of failing the task.
+        catch (Exception exception) when (exception is not OperationCanceledException)
+#pragma warning restore CA1031
+        {
+            return new TaskContent.Rejected([$"extractor error: {exception.GetType().Name}: {exception.Message}"], null);
+        }
+
+        switch (extraction)
+        {
+            case ExtractionResult.Extracted extracted:
+                var candidate = extracted.Candidate with { CapturedAt = fetchedAt };
+                return validator.Validate(candidate) switch
+                {
+                    ValidationResult.Valid valid => new TaskContent.Document(valid.Document),
+                    ValidationResult.Invalid invalid => new TaskContent.Rejected(invalid.Reasons, candidate.Title),
+                    _ => throw new InvalidOperationException("Unexpected validation result."),
+                };
+            case ExtractionResult.Failed failed:
+                return new TaskContent.Rejected([failed.Reason], null);
+            default:
+                return new TaskContent.None();
+        }
     }
+
+    private static bool IsHtml(FetchResult result) =>
+        !result.Headers.TryGetValue("content-type", out var type) || type.Contains("html", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>In scope, within the depth limit, not seen in this job, and within the page budget.</summary>
     private async Task<IReadOnlyList<ChildTask>> ChooseChildrenAsync(

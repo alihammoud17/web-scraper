@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
 using Polly;
 using Polly.Timeout;
+using Scraper.Application.Content;
 using Scraper.Application.Crawling;
 using Scraper.Infrastructure.Messaging;
 
@@ -54,6 +55,7 @@ public static class CrawlerServiceCollectionExtensions
         services.AddSingleton<IRobotsPolicy, RedisRobotsPolicy>();
         services.AddSingleton<ILinkExtractor, AngleSharpLinkExtractor>();
         services.AddSingleton<PoliteFetcher>();
+        services.AddSingleton<IDocumentValidator, DocumentValidator>();
         services.AddScoped<ProcessCrawlTask>();
 
         var attemptTimeout = int.TryParse(configuration["Crawler:AttemptTimeoutSeconds"], out var seconds) && seconds > 0

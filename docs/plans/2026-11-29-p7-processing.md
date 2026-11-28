@@ -34,7 +34,7 @@ change detection). Playwright, the new Site B (Plebmasters Forge) and pagination
 ## Steps (one commit each; each updates `docs/CHANGELOG.md`)
 - [x] 1. `feat(sites): replace Site A GTACars with GTA BOOM`
 - [x] 2. `feat(domain): add version numbers, rejections and test-site fields`
-- [ ] 3. `feat(application): add processing ports, validator and in-transaction processing`
+- [x] 3. `feat(application): add processing ports, validator and in-transaction processing`
 - [ ] 4. `feat(infrastructure): add AngleSharp HTML cleaner`
 - [ ] 5. `feat(infrastructure): add GTA BOOM extractor with raw-response fixtures`
 - [ ] 6. `feat(infrastructure): add GTA5-Mods extractor with raw-response fixtures`
@@ -435,3 +435,16 @@ select downloads, likes, captured_at from metrics_snapshots order by captured_at
   - Verified: `dotnet test` 318 passed, 0 skipped; the migrator applied `AddContentProcessing`; `\d document_rejections`
     shows the unique `crawl_task_id`, the `(site_id, rejected_at)` index and three RESTRICT foreign keys; `version_number`
     is `NOT NULL` with no default.
+- **2026-11-29: step 3, candidate and validation shapes.**
+  - `DocumentCandidate` carries nullable fields (the domain's `DocumentContent` refuses a blank title, so a candidate
+    can't be one). The validator builds the `DocumentContent` and its hash only for a valid candidate and returns them as
+    a `ValidDocument`; that's where "content hash present" is guaranteed. Metrics travel on the candidate
+    (`ContentMetrics`) and are never part of the hash.
+  - `CapturedAt` is the **fetch time**, taken once right after the fetch and also used as the completion's `At`, so the
+    version's capture time and the "newest fetch wins" comparison use the same clock reading.
+  - `TaskCompletion.Content` is an optional last parameter (null = none), so existing callers and store tests are
+    unchanged. `PostgresCrawlStore` doesn't write content yet: storing documents, versions, metrics and rejections is
+    step 7. Until then a crawl behaves exactly as before.
+  - No content extractors are registered yet (the `IEnumerable<IContentExtractor>` is empty); `DocumentValidator` is
+    registered in `AddCrawler()`.
+  - Verified: Release build and format clean; `dotnet test` 336 passed, 0 skipped (18 new Application tests).
