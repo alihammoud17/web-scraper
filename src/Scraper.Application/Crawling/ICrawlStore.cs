@@ -39,6 +39,12 @@ public interface ICrawlStore
     /// <summary>Re-queues a dead-lettered task from attempt 1 and reopens its job.</summary>
     Task<RetryDeadLetterResult> ResetDeadLetterAsync(Guid taskId, DateTimeOffset at, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The site's known page URLs, oldest first, at most <paramref name="limit"/>, including pages marked removed (an
+    /// incremental crawl re-checks them, so a page that came back is restored).
+    /// </summary>
+    Task<IReadOnlyList<Domain.Urls.NormalizedUrl>> GetKnownPageUrlsAsync(string siteId, int limit, CancellationToken cancellationToken);
+
     /// <summary>Marks a running job completed when none of its tasks is queued, in progress or awaiting a retry.</summary>
     Task<bool> TryCompleteJobAsync(Guid jobId, CancellationToken cancellationToken);
 }

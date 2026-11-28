@@ -68,6 +68,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   an older fetch committing late doesn't move the current version, rejections stored once and countable, and no content
   for a removed page.
 
+- **Incremental crawls re-check every known page** (`StartCrawl`, mode `Incremental`): the seeds at depth 0 plus the
+  site's known pages (`ICrawlStore.GetKnownPageUrlsAsync`, removed pages included, in scope, up to `MaxPages`) at depth
+  `MaxDepth`, so they are fetched with their validators but not expanded. A page that disappeared answers 404/410 and is
+  marked removed; a later 200 restores it. A full crawl still enqueues only the seeds. Tests: `StartCrawlIncrementalTests`
+  and a store test for the known-page query.
+
 ### Changed
 - **Site A is now GTA BOOM** (`gtaboom`, `https://www.gtaboom.com/`) instead of GTACars.net: GTACars has no terms page,
   while GTA BOOM licenses its own content CC BY-NC-SA 4.0 and has one server-rendered page per vehicle (the Phase 2 join
@@ -86,6 +92,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   section for GTACars. CLAUDE.md, README (target sites, SQL examples, migration name) updated.
 - robots.txt fixture `gtacars.txt` replaced by `gtaboom.txt` (captured 2026-11-29); its tests check the vehicle pages
   allowed, accounts and `/api` disallowed, and `Allow: /api/cheats/` winning over `Disallow: /api`.
+
+### Fixed
+- `StartCrawl` published every start task with depth 0, whatever the task's depth; it now publishes the task's own depth
+  (it mattered once incremental crawls enqueue known pages at the depth limit).
 
 ### Database
 - Migration `AddContentProcessing`: `document_versions.version_number` (`NOT NULL`, no default, unique per document),

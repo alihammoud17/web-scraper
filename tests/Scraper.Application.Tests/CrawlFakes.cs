@@ -113,6 +113,11 @@ internal sealed class CrawlFakes
             return Task.FromResult(queued);
         }
 
+        public List<string> KnownPages { get; } = [];
+
+        public Task<IReadOnlyList<NormalizedUrl>> GetKnownPageUrlsAsync(string siteId, int limit, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<NormalizedUrl>>([.. KnownPages.Take(limit).Select(NormalizedUrl.Create)]);
+
         public Task<IReadOnlyList<CrawlTaskMessage>> GetQueuedChildrenAsync(Guid parentTaskId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<CrawlTaskMessage>>(AlreadyQueuedChildren);
 

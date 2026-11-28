@@ -149,6 +149,23 @@ public sealed class PostgresContentStoreTests(PostgresDatabase database) : IClas
         Assert.False(await db.Documents.AnyAsync(d => db.Pages.Any(p => p.Id == d.PageId && p.Url == NormalizedUrl.Create(url))));
     }
 
+    [PostgresFact]
+    public async Task Known_page_urls_include_removed_pages_only_for_that_site_and_honour_the_limit()
+    {
+        var live = NewUrl();
+        var gone = NewUrl();
+        await Store().CompleteTaskAsync(await CompletionAsync(live, "Here.", T0), CancellationToken.None);
+        var (job, task) = await NewTaskAsync(gone);
+        await Store().CompleteTaskAsync(Completion(job, task, T0, new TaskContent.None(), outcome: TaskOutcome.PageRemoved, status: 410), CancellationToken.None);
+
+        var known = await Store().GetKnownPageUrlsAsync("testsite", 10_000, CancellationToken.None);
+
+        Assert.Contains(NormalizedUrl.Create(live), known);
+        Assert.Contains(NormalizedUrl.Create(gone), known); // removed pages are re-checked, so they can come back
+        Assert.Empty(await Store().GetKnownPageUrlsAsync("gtaboom", 10, CancellationToken.None));
+        Assert.Single(await Store().GetKnownPageUrlsAsync("testsite", 1, CancellationToken.None));
+    }
+
     private PostgresCrawlStore Store() => new(database.CreateContext());
 
     private static string NewUrl() => $"http://testsite:8080/editable/{Guid.NewGuid():N}";
