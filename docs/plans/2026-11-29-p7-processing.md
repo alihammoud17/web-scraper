@@ -5,7 +5,7 @@
 - **Branch:** `p7-processing` (from `main` at `43cd35b`)
 - **Goal:** Turn every successful fetch into a validated, structured, versioned document, using only selectors,
   parsers and rules (no LLM or AI extraction). Replace Site A (GTACars.net → GTA BOOM) first.
-- **Status:** in-progress
+- **Status:** done (pending PR)
 - **Approval:** approved in plan mode (2026-11-29)
 
 ## Context
@@ -41,7 +41,7 @@ change detection). Playwright, the new Site B (Plebmasters Forge) and pagination
 - [x] 7. `feat(infrastructure): store documents, versions, metrics and rejections idempotently`
 - [x] 8. `feat(application): re-queue known pages in incremental crawls`
 - [x] 9. `feat(scripts): add content demo and versioning demo`
-- [ ] 10. `docs: add ADR 0013 and P7 manual tests`
+- [x] 10. `docs: add ADR 0013 and P7 manual tests`
 
 The plan file itself is committed with step 1 (as in P6).
 
@@ -534,3 +534,12 @@ select downloads, likes, captured_at from metrics_snapshots order by captured_at
     page 3. The budget did its job (bounded at 200 requests, about 7 minutes at 0.5 req/s).
   - README Manual testing step 10 (both demos, queries, full vs incremental) is in this commit, with the step-2 counts
     (6 sites) and the content tables named; CLAUDE.md layout lists the new scripts and aliases.
+- **2026-11-29: step 10, docs.**
+  - ADR 0013 records the pipeline as built, including what the real pages changed (manufacturer optional, `dl` captions,
+    sections inside lists, the third TestSite alias).
+  - README Manual testing step 10 went in with step 9 (CLAUDE.md's rule: a testable change updates the manual tests in
+    the same commit); this step updates the status line, the "current" plan and the ADR range.
+  - The plan index shows P7 in progress (it becomes ✅ in the close-out after the PR is merged, as with P5 and P6) and names
+    Plebmasters Forge as P8's Site B candidate, pending its compliance check.
+  - The CHANGELOG's P6 close-out line sat under a second "Changed" heading in `Unreleased`; it's merged into the first.
+  - Verified: old-label grep from P6 still empty; Release build 0 warnings, format clean; full suite 397 passed, 0 skipped.

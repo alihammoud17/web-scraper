@@ -12,6 +12,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- ADR 0013 "Content processing pipeline": processing inside the completion transaction, the cleaner's rules, per-site
+  extractors, validation and rejections, versioning (numbers, newest fetch wins, reverts), full vs incremental crawls,
+  each decision with its rejected alternative.
 - P7 plan `docs/plans/2026-11-29-p7-processing.md` (processing: cleaning, extractors, validation, change detection and
   versioning).
 
@@ -85,6 +88,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `start_crawl` in `lib.sh` takes a mode. README Manual testing step 10 (content, demos, queries, full vs incremental).
 
 ### Changed
+- P6 closed out: its items moved from `Unreleased` into `[P6 · M2] … (PR #4)` below; CLAUDE.md ticks P6, which
+  completes milestone M2, and the plan index marks it done.
+- README status names P7 (processing and versioning, milestone M3); the plan index marks P7 in progress and names
+  Plebmasters Forge as P8's Site B candidate; CLAUDE.md and README list ADRs 0001–0013.
 - **Site A is now GTA BOOM** (`gtaboom`, `https://www.gtaboom.com/`) instead of GTACars.net: GTACars has no terms page,
   while GTA BOOM licenses its own content CC BY-NC-SA 4.0 and has one server-rendered page per vehicle (the Phase 2 join
   key). Seeded at 0.5 req/s from the vehicles database page, allowed prefixes `/vehicles` and
@@ -114,10 +121,6 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - Migration `AddVersioningTestSite`: seeds the `testsite-versions` site.
 - Migration `UpdateSiteSeedsForContentPipeline`: deletes the `gtacars` site (nothing references it), inserts `gtaboom`,
   sets `gta5mods.max_depth` to 1.
-
-### Changed
-- P6 closed out: its items moved from `Unreleased` into `[P6 · M2] … (PR #4)` below; CLAUDE.md ticks P6, which
-  completes milestone M2, and the plan index marks it done.
 
 ### Configuration
 - `docker-compose.yml`: the `testsite` service gets a second network alias, `testsite-versions` (no new container, no

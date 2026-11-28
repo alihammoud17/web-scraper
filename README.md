@@ -3,10 +3,12 @@
 A distributed crawler for **GTA V vehicles and updates**, built on .NET 10. Workers share a RabbitMQ
 queue and Redis state, results go into PostgreSQL, and a Blazor dashboard shows them.
 
-**Status:** Phase 1, P6 alignment (milestone M2, distributed crawl core): stateless workers consume a RabbitMQ work
-queue, crawl politely (robots.txt, a rate limit shared by all workers, retries), store pages, fetches and links
-idempotently, and survive killed workers, timeouts, 429s and failing URLs. Processing and versioning (P7) and the
-Playwright fetcher (P8) come next. Plans and milestones: [`docs/plans/README.md`](docs/plans/README.md).
+**Status:** Phase 1, P7 processing (milestone M3, content pipeline): stateless workers consume a RabbitMQ work queue,
+crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers, timeouts, 429s and
+failing URLs. Every fetched GTA BOOM vehicle page and GTA5-Mods mod page is cleaned, extracted with CSS selectors,
+validated and stored as a versioned document with structured blocks (ADR 0013); counters go to metrics snapshots, and
+incremental crawls mark pages that disappeared as removed. The Playwright fetcher for the new Site B and 500+ page
+pagination (P8) come next. Plans and milestones: [`docs/plans/README.md`](docs/plans/README.md).
 
 ## Contents
 
@@ -115,7 +117,7 @@ CI (GitHub Actions) runs the format check, build and all tests on every push, an
 
 ## Manual testing
 
-Step-by-step checks for what is implemented so far (current: **P6, alignment**; everything up to P5 is testable).
+Step-by-step checks for what is implemented so far (current: **P7, processing and versioning**).
 Start with a running stack ([Getting started](#getting-started)) and the [automated tests](#tests)
 passing. Steps 2–5 use the SQL shell from [Everyday commands](#everyday-commands). Steps 7–8 are scripts that
 print each check and a final `RESULT: PASS` or `FAIL`.
@@ -274,7 +276,7 @@ When you're done, clean up with `docker compose down -v`.
 
 | Where | What |
 |---|---|
-| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0012) |
+| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0013) |
 | [`docs/plans/`](docs/plans/) | Approved plan for each step, with what changed during implementation; [index and numbering](docs/plans/README.md) |
 | [`docs/compliance/sites.md`](docs/compliance/sites.md) | robots.txt, terms and rate limits per site |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Every notable change, newest first |
