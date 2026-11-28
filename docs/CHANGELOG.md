@@ -16,19 +16,42 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   compliance values).
 - Plan index `docs/plans/README.md`: every plan (P1–P13) by milestone (M1–M6) with status and link, the record of P1/P2
   (no plan files), and the rule for new plans (`YYYY-MM-DD-pN-<slug>.md`, a `Milestone:` header line).
+- `testsite-bench` site (`http://testsite-bench:8080/`, 200 req/s, depth 3, 1000 pages): the same TestSite container
+  under a compose network alias. `testsite` is capped at 5 req/s, so a 1/2/4-worker benchmark there only measures the
+  rate limit; sites are matched by authority, so the alias gets its own row, token bucket and robots.txt cache with no
+  new code path, and `testsite` keeps 5 req/s for the politeness demos.
+- `scripts/benchmark-tree.sh [workers] [testsite|bench]`: the `bench` profile crawls `testsite-bench` with 50 ms of
+  simulated latency per page (`/delay/50/tree/…`) and prints a `BENCH …` summary line; `start_crawl` takes a site id.
+  Measured: 1 worker 15.0 pages/s, 4 workers 58.5 pages/s (3.9×).
+- TestSite logs the request host (`HIT <time> <host> <path> <user-agent>`), so the two site profiles can be told apart.
+- Tests: `RateLimitTests`, `SiteCatalogTests` (both TestSite profiles resolve by authority and id, with their own
+  limits; real Postgres), model tests that the real sites are seeded at ≤ 1 req/s and the bench site on its own host,
+  and `Test_site_profiles_have_separate_buckets` (real Redis).
 
 ### Changed
 - P5 closed out: its items moved from `Unreleased` into `[P5 · M2] … (PR #3)` below; CLAUDE.md ticks P5.
 - Labels moved to the P/M numbering scheme (P = one plan, numbered once; M = a milestone grouping plans by area), so
   plans and milestones are no longer paired one to one: CLAUDE.md milestone list (M1–M6 with P1–P13) and plan-changes
-  rule, README status line, settings table and Manual testing, CHANGELOG headings and old entries (with a Numbering note), ADR 0008
-  (auth in P9), a `Milestone: M2` line in the P3/P4/P5 plan headers (P3 status: done, PR #1), and a renumbering note in
-  the P5 plan's Changes.
+  rule, README status line, settings table and Manual testing, CHANGELOG headings and old entries (with a Numbering
+  note), ADR 0008 (auth in P9), a `Milestone: M2` line in the P3/P4/P5 plan headers (P3 status: done, PR #1), and a
+  renumbering note in the P5 plan's Changes.
 - `StartCrawl` tells API callers the Playwright fetcher arrives in P8 (was P6); `.env.example` and `CrawlEndpoints`
   comments name P9 for auth.
+- `RateLimit.MaxRequestsPerSecond` 5 → 200 (room for `testsite-bench`); the "real sites stay polite" guard moved
+  into a model test on the seeded sites (≤ 1 req/s).
+- `tools/check-rate.sh` counts only requests to `testsite:8080`, so benchmark traffic in the same log can't fail the
+  5 req/s proof (on a mixed log it would see 73 requests in one second).
 
 ### Fixed
 - ADR 0010 said the upsert write paths were P4; they were built in P5.
+
+### Database
+- Migration `AddTestSiteBenchProfile`: `sites.requests_per_second` widened from `numeric(4,2)` to `numeric(6,2)`
+  (lossless) and the `testsite-bench` row seeded.
+
+### Configuration
+- `docker-compose.yml`: the `testsite` service gets the network alias `testsite-bench` (no new container, no host port,
+  no new setting).
 
 ## [P5 · M2] Queue, workers and fault tolerance: 2026-11-27 (PR #3)
 

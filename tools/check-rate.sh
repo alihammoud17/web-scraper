@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Proves the shared rate limit from TestSite's request log: every request is logged as
-# "HIT <UTC time> <path> <user-agent>", whichever worker sent it. Only requests carrying the crawler's
-# User-Agent count (manual curl requests to TestSite aren't the crawler's). For a clean measurement, start
-# from a fresh log: docker compose up -d --force-recreate testsite
+# "HIT <UTC time> <host> <path> <user-agent>", whichever worker sent it. Only the crawler's requests to the
+# testsite:8080 host count: manual curl requests aren't the crawler's, and testsite-bench:8080 (the same container
+# under the benchmark alias, 200 req/s) has its own limit. For a clean measurement, start from a fresh log:
+# docker compose up -d --force-recreate testsite
 # Usage: tools/check-rate.sh [expected requests per second, default 5 (TestSite's seeded limit)]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 limit="${1:-5}"
 bot=$(grep '^CRAWLER_USER_AGENT=' .env | cut -d= -f2- | cut -d/ -f1)
 
-docker compose logs --no-log-prefix testsite | grep '^HIT ' | grep -F -- "$bot" | python3 -c '
+docker compose logs --no-log-prefix testsite | grep '^HIT ' | awk '$3 == "testsite:8080"' | grep -F -- "$bot" | python3 -c '
 import sys
 from datetime import datetime
 

@@ -122,6 +122,12 @@ services:
       dockerfile: tools/Scraper.TestSite/Dockerfile
     ports:
       - "8090:8080"
+    networks:
+      default:
+        # Second host name for the same container: the "testsite-bench" site (200 req/s) used by the worker
+        # benchmark, while "testsite" keeps its 5 req/s limit for the politeness demos.
+        aliases:
+          - testsite-bench
 
 volumes:
   pgdata:

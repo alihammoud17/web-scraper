@@ -77,7 +77,7 @@ Robots.txt rules, terms and rate limits per site are in [`docs/compliance/sites.
 | PostgreSQL (from the host) | `localhost:5434` (database, user and password from `.env`) |
 | Redis (from the host) | `localhost:6381` |
 | RabbitMQ AMQP (from the host) | `localhost:5673` (credentials from `.env`) |
-| Test site | http://localhost:8090 |
+| Test site | http://localhost:8090 (inside the compose network also as `testsite-bench:8080`, the benchmark alias; no extra host port) |
 
 Inside the compose network the services keep their default ports (`postgres:5432`, `redis:6379`, `rabbitmq:5672`).
 
@@ -122,7 +122,7 @@ print each check and a final `RESULT: PASS` or `FAIL`.
 
 ### 1. Migrations applied
 ```bash
-docker compose logs migrator   # "Applying migration ..." up to AddTaskLineageAndBenchmarkSite, then "Migrations applied; exiting"
+docker compose logs migrator   # "Applying migration ..." up to AddTestSiteBenchProfile, then "Migrations applied; exiting"
 ```
 
 ### 2. Inspect the database
@@ -130,7 +130,7 @@ docker compose logs migrator   # "Applying migration ..." up to AddTaskLineageAn
 \dt                                   -- 11 tables + __EFMigrationsHistory
 \d pages                              -- unique (site_id, url), FK ... ON DELETE RESTRICT
 \d document_versions                  -- unique (document_id, content_hash), index on vehicle_name
-select id, fetch_mode, requests_per_second, max_depth, max_pages from sites;   -- 4 rows (testsite: 5 req/s, 1000 pages)
+select id, fetch_mode, requests_per_second, max_depth, max_pages from sites;   -- 5 rows (testsite: 5 req/s; testsite-bench: 200 req/s; both 1000 pages)
 ```
 Crawls (step 7) fill `crawl_jobs`, `crawl_tasks`, `pages`, `page_fetches` and `links`. Content blocks and versions come with processing (P7).
 
@@ -190,6 +190,8 @@ Each script sets up its own workers (and restores 2 workers with default setting
 | `scripts/demo-429.sh` | 429 with `Retry-After: 3`, twice | Requests about 3 s apart (e.g. 0.0, 3.0, 6.1 s), then 200; task `Succeeded` |
 | `scripts/demo-dlq.sh` | A URL that always returns 500 (tiers 2/4/8 s, 4 attempts), then fixed | Dead-lettered in about 15 s with `gave up after 4 attempts: HTTP 500`; after `POST /dead-letters/{taskId}/retry` it succeeds |
 | `scripts/benchmark-tree.sh` | 4 workers crawl the 585-page TestSite tree | 585/585 tasks, 0 duplicates, about 4.8 pages/s (TestSite allows 5 req/s) in about 2 minutes |
+| `scripts/benchmark-tree.sh 1 bench` | 1 worker crawls the tree on `testsite-bench` (200 req/s, 50 ms simulated latency per page) | 585/585 tasks, 0 duplicates, about 15 pages/s (about 39 s); last line `BENCH profile=bench workers=1 …` |
+| `scripts/benchmark-tree.sh 4 bench` | The same with 4 workers | 585/585 tasks, 0 duplicates, about 58 pages/s (about 10 s): about 3.9× one worker, because the rate limit no longer sets the pace |
 
 Watch it live: `docker compose logs -f worker` (Processing / done / will retry / dead-lettered lines).
 
@@ -200,7 +202,7 @@ shared Redis token bucket → HTTP). TestSite allows 5 req/s and logs a timestam
 docker compose up -d --force-recreate testsite   # fresh request log
 CRAWLER_PROBE_URL=http://testsite:8080/pages/1 docker compose up -d --scale worker=8
 docker compose logs -f worker | grep Probe       # each worker: "Probe Fetched status=200 ..." (Ctrl+C to stop)
-tools/check-rate.sh                              # after a minute or two (counts only the crawler's requests)
+tools/check-rate.sh                              # after a minute or two (counts only the crawler's requests to testsite:8080)
 ```
 Expected (numbers vary slightly):
 ```
@@ -211,7 +213,8 @@ smallest gap:        0.188 s (nominal 0.200 s; a few ms of network jitter is nor
 RESULT:              PASS (all workers together stayed within the limit)
 ```
 A token bucket with capacity 1 allows at most ⌊rate × W⌋ + 1 requests in any W-second window; that's what the
-script checks. Then:
+script checks. TestSite logs the host of each request, and the script ignores `testsite-bench:8080` (the benchmark
+alias, 200 req/s), so it still passes after a benchmark run. Then:
 ```bash
 docker compose logs --no-log-prefix testsite | grep -c ' /robots.txt '   # at most 1: cached in Redis for 24 h
 docker compose up -d --scale worker=2 worker                            # without the variable: probe off

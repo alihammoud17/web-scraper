@@ -32,7 +32,7 @@ internal sealed class SiteConfigConfiguration : IEntityTypeConfiguration<SiteCon
         builder.Property(s => s.RateLimit)
             .HasConversion(r => r.RequestsPerSecond, value => new RateLimit(value))
             .HasColumnName("requests_per_second")
-            .HasPrecision(4, 2);
+            .HasPrecision(6, 2); // up to 9999.99; the domain caps it at 200
 
         builder.HasData(SiteSeed.All);
     }

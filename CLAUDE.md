@@ -42,9 +42,10 @@ src/Scraper.Contracts               API DTOs (HealthResponse)
 src/Scraper.Api                     minimal API: /health (+queueLength), POST /crawls, POST /dead-letters/{taskId}/retry, --migrate-only
 src/Scraper.Worker                  CrawlTaskConsumerService, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
 src/Scraper.Web                     Blazor dashboard; calls the API via named HttpClient "Api"
-tools/Scraper.TestSite              local site: robots.txt, /pages, /tree (585 pages), failure endpoints (/delay, /flaky, /hang, /fail), /editable, HIT log
+tools/Scraper.TestSite              local site: robots.txt, /pages, /tree (585 pages), failure endpoints (/delay, /flaky, /hang, /fail), /editable, HIT log (with host)
+                                    two sites in one container: testsite:8080 (5 req/s) and the compose alias testsite-bench:8080 (200 req/s, benchmark)
 tools/check-rate.sh                 proves the shared rate limit from TestSite's log
-scripts/                            fault-tolerance demos (worker kill, timeout, 429, DLQ) + benchmark, each prints PASS/FAIL
+scripts/                            fault-tolerance demos (worker kill, timeout, 429, DLQ) + benchmark (benchmark-tree.sh [workers] [testsite|bench]), each prints PASS/FAIL
 tests/*                             xUnit test projects
 docs/decisions                      ADRs 0001–0012
 docs/plans                          approved step plans (saved with /save-plan); index + numbering in docs/plans/README.md

@@ -50,7 +50,7 @@ git switch -c p6-alignment
 ## Steps (one commit each; each updates `docs/CHANGELOG.md`)
 - [x] 1. `docs: close out P5 in changelog and milestones`
 - [x] 2. `docs: apply P/M numbering scheme and add plan index`
-- [ ] 3. `feat(testsite): add testsite-bench profile for the worker benchmark`
+- [x] 3. `feat(testsite): add testsite-bench profile for the worker benchmark`
 - [ ] 4. `docs(compliance): settle rate limits and record terms of use`
 
 The close-out comes **first** (not after the numbering, as in your list). That way `Unreleased` holds only P5 items
@@ -265,3 +265,26 @@ catalog in every worker, and could leave `testsite` fast by mistake during a pol
     milestone list, README status, CHANGELOG headings and notes, ADR 0008, plan index) all use the new meanings.
     `dotnet build -c Release` 0 errors, `dotnet test` 249 passed (38 integration tests skipped locally, as usual),
     `dotnet format --verify-no-changes` clean.
+- **2026-11-28: step 3, bench profile built and measured.**
+  - Migration `20261128212356_AddTestSiteBenchProfile`, as planned (widen `requests_per_second` to `numeric(6,2)`,
+    seed `testsite-bench`). EF flags "possible data loss" only for `Down`, which narrows the column back after
+    deleting the 200 req/s row; the remaining values (≤ 5) fit. `Down` would fail on purpose (RESTRICT) if jobs
+    reference `testsite-bench`.
+  - Model tests read the seed data from EF's **design-time model** (`GetService<IDesignTimeModel>()`): `HasData` rows
+    aren't kept in the read-optimized runtime model, and the first version of the tests failed with exactly that error.
+  - `Test_site_profiles_have_separate_buckets` uses the real authorities (`testsite:8080`, `testsite-bench:8080`) and
+    resets their bucket keys before and after, so it shouldn't run while a crawl uses the same Redis. Its timing bound
+    is loose (20 bench tokens < 600 ms; the next testsite token ≥ 150 ms after the first).
+  - `benchmark-tree.sh` also prints the seconds, and its job timeout went from 600 s to 900 s (a 1-worker run on the
+    5 req/s profile would still take only about 2 minutes, but slow machines get room).
+  - Verified: `dotnet build -c Release` 0 errors, `dotnet format` clean, `dotnet test` **301 passed, 0 skipped**
+    (Redis, Postgres and RabbitMQ variables set). `docker compose up --build -d` applied the migration; `sites` has 5
+    rows; both host names resolve to the TestSite container inside a worker.
+  - **Benchmark (done criterion ≥ 2.5×):** `benchmark-tree.sh 1 bench` → 39 s and 38 s = **15.0 / 15.4 pages/s**;
+    `benchmark-tree.sh 4 bench` → 10 s twice = **58.5 pages/s**, about **3.9×**, tasks spread 143–153 per worker. All
+    four runs: 585/585 succeeded, 0 duplicates, 585 fetch rows. Timing is in whole seconds (±1 s on the 10 s run, i.e.
+    53–65 pages/s); P11 measures this properly.
+  - `benchmark-tree.sh` (default `testsite`) unchanged: 122 s = 4.80 pages/s, PASS. Afterwards the TestSite log held
+    2341 `testsite-bench:8080` and 586 `testsite:8080` requests; `check-rate.sh` → PASS (max 5 in any 1 s, 49 in any
+    10 s, 4.836 req/s). The same log without the host filter shows 73 requests in one second, so the filter is
+    what keeps the proof valid.
