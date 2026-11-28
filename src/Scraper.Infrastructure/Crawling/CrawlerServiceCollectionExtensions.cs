@@ -60,6 +60,7 @@ public static class CrawlerServiceCollectionExtensions
         services.AddSingleton<IHtmlCleaner>(provider => provider.GetRequiredService<AngleSharpHtmlCleaner>());
         services.AddSingleton<IDocumentValidator, DocumentValidator>();
         services.AddSingleton<IContentExtractor, GtaBoomExtractor>();
+        services.AddSingleton<IContentExtractor, Gta5ModsExtractor>();
         services.AddScoped<ProcessCrawlTask>();
 
         var attemptTimeout = int.TryParse(configuration["Crawler:AttemptTimeoutSeconds"], out var seconds) && seconds > 0

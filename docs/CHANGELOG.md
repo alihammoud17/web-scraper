@@ -48,6 +48,15 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   2026-11-29 with curl) with `Fixtures/README.md`, and `GtaBoomExtractorTests` including the **static check**: every
   extracted value and table cell is in the raw response's markup with scripts removed (no browser involved).
 
+- `Gta5ModsExtractor`: mod pages (`/vehicles/<slug>`) → title, author, publish and update dates from the JSON-LD
+  `CreativeWork`; version (`h1 span.version`); tags (`#tag-list`, de-duplicated: the page repeats them for mobile);
+  vehicle name (the title without bracketed groups, a candidate Phase 2 key); downloads and likes from `.file-stats` as
+  metrics (not hashed); blocks = the description only. Listing, sort, tag and download pages have no document. Registered
+  in `AddCrawler()`.
+- GTA5-Mods fixtures (listing page 1, two mods, plus two synthetic copies with only the counts or one description
+  sentence changed) and `Gta5ModsExtractorTests`: "a changed download count does NOT create a version", a changed
+  description does, and the static check (markup values, and JSON-LD dates in the raw response).
+
 ### Changed
 - **Site A is now GTA BOOM** (`gtaboom`, `https://www.gtaboom.com/`) instead of GTACars.net: GTACars has no terms page,
   while GTA BOOM licenses its own content CC BY-NC-SA 4.0 and has one server-rendered page per vehicle (the Phase 2 join

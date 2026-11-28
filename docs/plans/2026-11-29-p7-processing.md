@@ -37,7 +37,7 @@ change detection). Playwright, the new Site B (Plebmasters Forge) and pagination
 - [x] 3. `feat(application): add processing ports, validator and in-transaction processing`
 - [x] 4. `feat(infrastructure): add AngleSharp HTML cleaner`
 - [x] 5. `feat(infrastructure): add GTA BOOM extractor with raw-response fixtures`
-- [ ] 6. `feat(infrastructure): add GTA5-Mods extractor with raw-response fixtures`
+- [x] 6. `feat(infrastructure): add GTA5-Mods extractor with raw-response fixtures`
 - [ ] 7. `feat(infrastructure): store documents, versions, metrics and rejections idempotently`
 - [ ] 8. `feat(application): re-queue known pages in incremental crawls`
 - [ ] 9. `feat(scripts): add content demo and versioning demo`
@@ -482,3 +482,17 @@ select downloads, likes, captured_at from metrics_snapshots order by captured_at
     with a shared helper (`FixtureFiles.AssertInRawMarkup`) instead of a separate `RawResponseTests` class. It removes
     `<script>` contents first, so a value only passes if it is in the HTML markup, not merely in Next.js's embedded data.
   - Verified: 11 extractor tests + 4 new cleaner tests; full suite 364 passed, 0 skipped; format and Release build clean.
+- **2026-11-29: step 6, GTA5-Mods extractor.**
+  - Fixtures (3 requests, 3 s apart, all 200, no challenge): `listing-page-1.html`, `mod-oracle.html` and
+    `mod-stanier-remake.html`. No mod on listing page 1 carries a "Replace" tag, so the third fixture is a mod **without**
+    the "Add-On" tag (the usual sign of a replacement); it confirms there's no "replaces" field to read.
+  - Between the planning check and the capture the Oracle's downloads went from 964 to 969: real proof that counters move
+    on their own and must stay out of the hash.
+  - The page repeats its tags, description and version list for the mobile layout, so the extractor takes the first
+    description, de-duplicates tags, and reads the counters only inside `.file-stats` (the version rows reuse the
+    `num-downloads` class). Slugs may contain `_` (`gta-vi-grotti_vi`).
+  - The dates come from JSON-LD (inside a `<script type="application/ld+json">`). The static check gained
+    `AssertInRawResponse` for them: JSON-LD is plain data in the response and needs no JavaScript, but it isn't markup.
+    Every other value is checked with scripts removed.
+  - The synthetic description fixture edits both copies of the sentence (desktop and mobile).
+  - Verified: 14 extractor tests; full suite 378 passed, 0 skipped; format and Release build clean.
