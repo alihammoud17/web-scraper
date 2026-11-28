@@ -74,6 +74,7 @@ public sealed class RedisRateLimiterTests : IDisposable
         try
         {
             await limiter.AcquireAsync(testsite, new RateLimit(5m), CancellationToken.None); // testsite's bucket is now empty
+            var testsiteBucket = await database.HashGetAllAsync(RedisRateLimiter.Key(testsite));
 
             var clock = Stopwatch.StartNew();
             for (var i = 0; i < 20; i++)
@@ -82,14 +83,15 @@ public sealed class RedisRateLimiterTests : IDisposable
             }
             var benchElapsed = clock.Elapsed;
 
-            clock.Restart();
-            await limiter.AcquireAsync(testsite, new RateLimit(5m), CancellationToken.None);
-            var testsiteWait = clock.Elapsed;
+            // Separation, checked on the bucket state itself (no timing): 20 bench tokens left testsite's bucket untouched.
+            Assert.True(await database.KeyExistsAsync(RedisRateLimiter.Key(bench)));
+            Assert.Equal(
+                testsiteBucket.OrderBy(e => e.Name.ToString()).Select(e => $"{e.Name}={e.Value}"),
+                (await database.HashGetAllAsync(RedisRateLimiter.Key(testsite))).OrderBy(e => e.Name.ToString()).Select(e => $"{e.Name}={e.Value}"));
 
-            // 20 tokens at 200/s ≈ 95 ms (the first is free); testsite's next token is due 200 ms after its first one.
-            Assert.True(benchElapsed < TimeSpan.FromMilliseconds(600), $"20 bench tokens took {benchElapsed.TotalMilliseconds:F0} ms.");
-            Assert.True(testsiteWait > TimeSpan.Zero && benchElapsed + testsiteWait >= TimeSpan.FromMilliseconds(150),
-                $"testsite's second token came after {(benchElapsed + testsiteWait).TotalMilliseconds:F0} ms; bench tokens must not refill it.");
+            // And bench really runs at its own rate: about 95 ms of refills plus up to 25 ms of jitter per wait. At testsite's
+            // 5 req/s the same 20 tokens would take 3.8 s, so the bound is loose enough for a busy CI runner.
+            Assert.True(benchElapsed < TimeSpan.FromSeconds(2), $"20 bench tokens took {benchElapsed.TotalMilliseconds:F0} ms.");
         }
         finally
         {

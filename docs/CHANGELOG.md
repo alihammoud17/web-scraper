@@ -53,6 +53,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ### Fixed
 - ADR 0010 said the upsert write paths were P4; they were built in P5.
+- `Test_site_profiles_have_separate_buckets` was timing-based and failed once in CI ("20 bench tokens took 631 ms",
+  bound 600 ms: each wait adds up to 25 ms of jitter). It now compares testsite's bucket state in Redis before and after
+  20 bench tokens (deterministic), and keeps only a loose timing bound (< 2 s; 3.8 s if bench were held to 5 req/s).
 
 ### Database
 - Migration `AddTestSiteBenchProfile`: `sites.requests_per_second` widened from `numeric(4,2)` to `numeric(6,2)`

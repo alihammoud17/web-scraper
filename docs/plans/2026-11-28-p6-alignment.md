@@ -308,3 +308,10 @@ catalog in every worker, and could leave `testsite` fast by mistake during a pol
     Reworded to "by the P6 alignment plan".
   - Verified: the old-label grep from the Verification section is empty; `dotnet build -c Release` and `dotnet format`
     clean (docs-only step).
+- **2026-11-28: PR #4 CI, flaky bucket-separation test fixed.**
+  - The pull_request run of `build-test` failed `Test_site_profiles_have_separate_buckets` with "20 bench tokens took
+    631 ms" (bound 600 ms); the push run of the same commit passed. Each limiter wait adds up to 25 ms of jitter, so
+    19 waits on a busy runner can exceed the bound: the test was timing a property it should check directly.
+  - It now snapshots `ratelimit:testsite:8080` after testsite's token and asserts the hash is unchanged after 20 bench
+    tokens (a shared bucket would rewrite its `tokens`/`ts`), plus a loose `< 2 s` bound showing bench runs at its own
+    rate (at 5 req/s it would take 3.8 s). Ran 5 times in a row locally: all passed.
