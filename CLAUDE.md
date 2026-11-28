@@ -37,7 +37,7 @@ src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, 
                                     Crawling/: HttpFetcher, Redis rate limiter (token-bucket.lua), seen set, budget, robots cache, link extractor
                                     Messaging/: RabbitMQ topology, consumer, confirmed publisher; Persistence/Stores/: PostgresCrawlStore
                                     AddCrawlQueue() (API + worker), AddCrawler() (worker)
-src/Scraper.Infrastructure.Browser  Playwright (empty in M2)
+src/Scraper.Infrastructure.Browser  Playwright (empty until P8)
 src/Scraper.Contracts               API DTOs (HealthResponse)
 src/Scraper.Api                     minimal API: /health (+queueLength), POST /crawls, POST /dead-letters/{taskId}/retry, --migrate-only
 src/Scraper.Worker                  CrawlTaskConsumerService, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
@@ -47,7 +47,7 @@ tools/check-rate.sh                 proves the shared rate limit from TestSite's
 scripts/                            fault-tolerance demos (worker kill, timeout, 429, DLQ) + benchmark, each prints PASS/FAIL
 tests/*                             xUnit test projects
 docs/decisions                      ADRs 0001–0012
-docs/plans                          approved step plans (saved with /save-plan)
+docs/plans                          approved step plans (saved with /save-plan); index + numbering in docs/plans/README.md
 docs/compliance/sites.md            robots.txt / terms / rate limits per site
 docs/CHANGELOG.md                   every notable change, newest first
 ```
@@ -76,7 +76,8 @@ section at the end of the file** (create the section if it's missing), as the P3
 dated entry (`- **YYYY-MM-DD: <short title>.**`) with sub-bullets for each change: what was done
 differently from the approved plan or added to it (extra files, tests, renamed columns, new
 decisions) and **why**, plus how it was verified. Also tick off finished steps and keep the plan's
-status current (`planned` → `in-progress` → `done`). The plan explains the *why* for that step; the
+status current (`planned` → `in-progress` → `done`) here and in `docs/plans/README.md`. New plans are named
+`YYYY-MM-DD-pN-<slug>.md` and have a `- **Milestone:** Mx <name>` line after the date. The plan explains the *why* for that step; the
 changelog lists the *what* across the project.
 
 ## Configuration rules
@@ -102,14 +103,29 @@ snapshots** and keep them **out of the content hash**, so re-crawls don't create
 - Never delete pages or content: set `pages.removed_at`. All FKs are `ON DELETE RESTRICT`.
 - Site-specific fields go in `document_versions.site_fields` (jsonb) via the typed `*Fields` records only.
 
-## Milestones
-- [x] M1: Planning and decisions (theme, sites, stack, layout)
-- [x] M2: Skeleton: solution, Docker Compose, CI, docs, health + heartbeat
-- [x] M3 (P3): Domain model & persistence: entities, value objects, EF Core mapping, first real migration (plan: `docs/plans/2026-11-26-p3-domain-model-persistence.md`)
-- [x] M4 (P4): Crawl core & politeness: robots.txt, seen set, shared rate limit, resilient HTTP fetch, Newswire headless check (plan: `docs/plans/2026-11-27-p4-crawl-core-politeness.md`)
-- [x] M5 (P5): Queue, workers & fault tolerance: RabbitMQ topology (quorum + delay tiers + DLQ), ack-after-commit consumer, idempotent stores, minimal frontier, POST /crawls, demo scripts (plan: `docs/plans/2026-11-27-p5-queue-workers-fault-tolerance.md`)
-- [ ] M6+: Site parsers (content blocks, versions), Playwright fetcher for Newswire, pagination-aware depth
-- [ ] Later: auth (JWT roles), dashboard pages, full-text search
+## Milestones and plans
+**P = one plan**, numbered once across the project; **M = a milestone** grouping plans by area (scheme since
+2026-11-28). Index with status and links: [`docs/plans/README.md`](docs/plans/README.md).
+
+- **M1 Foundations**
+  - [x] P1: Planning and decisions (theme, sites, stack, layout; ADRs 0001–0009)
+  - [x] P2: Skeleton: solution, Docker Compose, CI, docs, health + heartbeat
+- **M2 Distributed crawl core**
+  - [x] P3: Domain model & persistence: entities, value objects, EF Core mapping, first real migration
+  - [x] P4: Crawl core & politeness: robots.txt, seen set, shared rate limit, resilient HTTP fetch, Newswire headless check
+  - [x] P5: Queue, workers & fault tolerance: RabbitMQ topology (quorum + delay tiers + DLQ), ack-after-commit consumer, idempotent stores, minimal frontier, POST /crawls, demo scripts
+  - [ ] P6: Alignment: P/M numbering, P5 close-out, `testsite-bench` benchmark site, compliance values
+- **M3 Content pipeline**
+  - [ ] P7: Processing: cleaning, site extractors (content blocks), validation, change detection, versioning, removed pages
+  - [ ] P8: JS rendering (Playwright fetcher for Newswire, browser sites in `POST /crawls`) and pagination-aware depth for GTA5-Mods (500+ pages)
+- **M4 Serving**
+  - [ ] P9: API: JWT roles, the brief's endpoints with their exact paths, full-text search
+  - [ ] P10: Web UI (Blazor dashboard pages)
+- **M5 Evaluation & delivery**
+  - [ ] P11: Benchmark (1/2/4 workers) and sample data export
+  - [ ] P12: Report and video
+- **M6 Bonus**
+  - [ ] P13: Autoscaling on queue length
 
 ## Commands
 `dotnet build` · `dotnet test` · `dotnet format --verify-no-changes` ·

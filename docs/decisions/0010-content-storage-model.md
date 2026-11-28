@@ -43,4 +43,4 @@ fixes how. ADR 0009 defines what goes into the content hash.
 - Postgres doesn't type-check the `jsonb` site fields; the typed records are the only writer.
 - A content revert (A → B → A) points the document back to version A instead of adding a row, so
   the history doesn't record when the revert happened.
-- EF Core has no native upsert, so the write paths (P4) use explicit SQL.
+- EF Core has no native upsert, so the write paths (P5) use explicit SQL.

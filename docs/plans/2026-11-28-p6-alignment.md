@@ -49,7 +49,7 @@ git switch -c p6-alignment
 
 ## Steps (one commit each; each updates `docs/CHANGELOG.md`)
 - [x] 1. `docs: close out P5 in changelog and milestones`
-- [ ] 2. `docs: apply P/M numbering scheme and add plan index`
+- [x] 2. `docs: apply P/M numbering scheme and add plan index`
 - [ ] 3. `feat(testsite): add testsite-bench profile for the worker benchmark`
 - [ ] 4. `docs(compliance): settle rate limits and record terms of use`
 
@@ -254,3 +254,14 @@ catalog in every worker, and could leave `testsite` fast by mistake during a pol
   - The plan file wasn't listed under step 1; it goes into the first P6 commit so the work is traceable from the
     start, with its own CHANGELOG line (as P5 did with its plan).
   - Verified: `git diff` shows only the `Unreleased` rename, the new `Unreleased` section and the P5 tick in CLAUDE.md.
+- **2026-11-28: step 2, numbering applied.**
+  - Two extra hits beyond the plan's table: `README.md:50` (settings table, "Auth (later milestone)" → "from P9 on")
+    and the README Documentation table, which now links the plan index. CLAUDE.md's old "Later: auth, dashboard,
+    full-text search" line is dropped: P9/P10 cover it.
+  - The Numbering notes in the CHANGELOG and `docs/plans/README.md` mention the old labels without brackets or
+    parentheses (`M4/P4`), so they explain the change without matching the verification grep.
+  - The CHANGELOG gets a **Fixed** line for ADR 0010 (P4 → P5): it corrects a fact, it isn't a relabel.
+  - Verified: the old-label grep from the Verification section returns nothing; the `\bM[1-6]\b` hits (CLAUDE.md
+    milestone list, README status, CHANGELOG headings and notes, ADR 0008, plan index) all use the new meanings.
+    `dotnet build -c Release` 0 errors, `dotnet test` 249 passed (38 integration tests skipped locally, as usual),
+    `dotnet format --verify-no-changes` clean.

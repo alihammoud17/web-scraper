@@ -1,6 +1,7 @@
 # P4: Crawl core and politeness
 
 - **Date:** 2026-11-27
+- **Milestone:** M2 Distributed crawl core
 - **Branch:** `p4-crawl-core` (to be created from `main`, which already contains P3)
 - **Goal:** A correct, polite fetch pipeline for a single URL (scope → robots.txt → shared rate
   limit → resilient HTTP fetch), behind Application ports with Infrastructure adapters, plus a

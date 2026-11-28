@@ -1,6 +1,7 @@
 # P5: Queue, workers and fault tolerance
 
 - **Date:** 2026-11-27
+- **Milestone:** M2 Distributed crawl core
 - **Branch:** `p5-queue-workers` (to be created from `main`)
 - **Goal:** Stateless worker containers that share only RabbitMQ, Postgres and Redis, ack only after
   the database commit, process tasks idempotently, and survive every failure scenario in the brief
@@ -405,3 +406,8 @@ depth, auth, dashboard pages, a dead-letter listing endpoint, and job cancellati
     plus average ≤ limit. README step 9 tells you to recreate TestSite first for a fresh log.
   - The README moved from the plan's step 13 to this step, as planned: the settings, test variables, crawl step,
     demo table and the updated rate proof.
+- **2026-11-28: renumbered (P6 alignment).**
+  - Plans now use the P/M scheme (`docs/plans/README.md`); this plan is **P5 in milestone M2** (header line added).
+  - This plan's forward references to "P6" now mean: parsers, content blocks and versions → **P7** (processing and
+    versioning); the Playwright fetcher for Newswire and pagination-aware depth for GTA5-Mods → **P8**. The text
+    above is left as written; the `StartCrawl` error message now names P8.
