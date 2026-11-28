@@ -4,8 +4,9 @@ namespace Scraper.Application.Content;
 
 /// <summary>
 /// The required fields of a document, as rules. Every document needs a site, URL, title (at most 300 characters), at least
-/// one block, a crawl time and site fields for its own site; each site adds its own required fields. A rejected candidate
-/// lists every problem, so a broken selector is easy to spot in the rejection reasons.
+/// one block, a crawl time and site fields for its own site; each site adds its own required fields (GTA BOOM: vehicle name,
+/// class and a spec table; the manufacturer is optional, since most aircraft show "-"). A rejected candidate lists every
+/// problem, so a broken selector is easy to spot in the rejection reasons.
 /// </summary>
 public sealed class DocumentValidator : IDocumentValidator
 {
@@ -71,10 +72,6 @@ public sealed class DocumentValidator : IDocumentValidator
                 if (string.IsNullOrWhiteSpace(candidate.VehicleName))
                 {
                     yield return "missing vehicle name";
-                }
-                if (string.IsNullOrWhiteSpace(boom.Manufacturer))
-                {
-                    yield return "missing manufacturer";
                 }
                 if (string.IsNullOrWhiteSpace(boom.VehicleClass))
                 {

@@ -49,7 +49,7 @@ public class DocumentValidatorTests
     }
 
     [Fact]
-    public void Gtaboom_needs_vehicle_name_manufacturer_class_and_a_table()
+    public void Gtaboom_needs_vehicle_name_class_and_a_table_but_not_a_manufacturer()
     {
         var candidate = Adder() with
         {
@@ -58,7 +58,7 @@ public class DocumentValidatorTests
             Blocks = [ContentBlock.Heading("Truffade Adder", 1)],
         };
 
-        Assert.Equal(["missing vehicle name", "missing manufacturer", "missing vehicle class", "no table block (spec lists)"], Reasons(candidate));
+        Assert.Equal(["missing vehicle name", "missing vehicle class", "no table block (spec lists)"], Reasons(candidate));
     }
 
     [Fact]

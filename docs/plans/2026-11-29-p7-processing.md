@@ -36,7 +36,7 @@ change detection). Playwright, the new Site B (Plebmasters Forge) and pagination
 - [x] 2. `feat(domain): add version numbers, rejections and test-site fields`
 - [x] 3. `feat(application): add processing ports, validator and in-transaction processing`
 - [x] 4. `feat(infrastructure): add AngleSharp HTML cleaner`
-- [ ] 5. `feat(infrastructure): add GTA BOOM extractor with raw-response fixtures`
+- [x] 5. `feat(infrastructure): add GTA BOOM extractor with raw-response fixtures`
 - [ ] 6. `feat(infrastructure): add GTA5-Mods extractor with raw-response fixtures`
 - [ ] 7. `feat(infrastructure): store documents, versions, metrics and rejections idempotently`
 - [ ] 8. `feat(application): re-queue known pages in incremental crawls`
@@ -461,3 +461,24 @@ select downloads, likes, captured_at from metrics_snapshots order by captured_at
   - Noise words are matched against whole id/class words split on spaces, `-` and `_` ("cookie-banner" → "cookie"), not
     as substrings, so Tailwind classes such as `shadow-md` or `border` never match.
   - Verified: 13 cleaner tests; full suite 349 passed, 0 skipped; format and Release build clean.
+- **2026-11-29: step 5, GTA BOOM extractor and what the fixtures taught.**
+  - Fixtures (3 requests, 3 s apart, our User-Agent, all 200): `vehicle-adder.html`, `vehicle-akula.html` (a helicopter,
+    instead of "an aircraft") and `database-page-1.html`, 1.85 MB in total. The test project copies `Fixtures/**` to its
+    output.
+  - **The manufacturer is not required.** The Akula shows "Manufacturer: -". Requiring it (plan step 3) would reject most
+    aircraft, so `DocumentValidator` now requires only vehicle name, class and a table block for GTA BOOM; "-", "N/A" and
+    similar placeholders are read as missing.
+  - **Cleaner fixes found on the real page** (each with a cleaner test):
+    - the lap-time label contains a hidden tooltip, so `[role=tooltip]` is removed;
+    - the "Buy" section is an `ol` whose items hold `dl`s, which had become one jammed list item ("Step 1Buy Adder…"):
+      such lists are now walked as sections;
+    - `TextContent` glues neighbouring block elements, so headings, items, cells and labels use `TextOf`, which inserts
+      a space at block boundaries;
+    - the coefficients `dl` sits in `<details><summary>Advanced Stats</summary><p>description.</p><dl>`: captions skip
+      sentences ending in "." and accept `summary`/`legend`/`label`.
+  - Blocks keep page order, so the release badge and the class label come **before** the `h1` (as on the page). The
+    plan's JSON example started at the heading; the real order is "★ BASE GAME", "Super", heading, price, "Buy" …
+  - The static check lives in `GtaBoomExtractorTests.Every_extracted_value_is_in_the_raw_response` (a theory per fixture)
+    with a shared helper (`FixtureFiles.AssertInRawMarkup`) instead of a separate `RawResponseTests` class. It removes
+    `<script>` contents first, so a value only passes if it is in the HTML markup, not merely in Next.js's embedded data.
+  - Verified: 11 extractor tests + 4 new cleaner tests; full suite 364 passed, 0 skipped; format and Release build clean.
