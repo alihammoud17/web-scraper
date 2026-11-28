@@ -2,9 +2,12 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using NpgsqlTypes;
+using Scraper.Application.Content;
 using Scraper.Application.Crawling;
+using Scraper.Domain.Content;
 using Scraper.Domain.Crawling;
 using Scraper.Domain.Pages;
+using Scraper.Infrastructure.Persistence.Converters;
 
 namespace Scraper.Infrastructure.Persistence.Stores;
 
@@ -65,6 +68,7 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
                 pageId = await UpsertPageAsync(message, result, completion.At, cancellationToken);
                 await InsertFetchAsync(pageId.Value, completion, result, cancellationToken);
                 await UpsertLinksAsync(pageId.Value, completion.Links, completion.At, cancellationToken);
+                await WriteContentAsync(pageId.Value, completion, cancellationToken);
             }
             await InsertChildrenAsync(message, completion.Children, completion.At, cancellationToken);
 
@@ -240,6 +244,123 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
             ON CONFLICT (crawl_job_id, url) DO NOTHING
             """, cancellationToken);
     }
+
+    private Task WriteContentAsync(Guid pageId, TaskCompletion completion, CancellationToken cancellationToken) => completion.Content switch
+    {
+        TaskContent.Document document when completion.Outcome == TaskOutcome.Succeeded =>
+            WriteDocumentAsync(pageId, completion.Message.TaskId, document.Valid, cancellationToken),
+        TaskContent.Rejected rejected when completion.Outcome == TaskOutcome.Succeeded =>
+            WriteRejectionAsync(pageId, completion, rejected, cancellationToken),
+        _ => Task.CompletedTask,
+    };
+
+    /// <summary>
+    /// Document (one per page) → row lock → metrics (an observation of this task) → if this fetch is the newest: a version
+    /// for this content hash (a new number only for new content; a revert reuses the old version) and its blocks, and the
+    /// document points at it. Every insert is ON CONFLICT on a natural key, so a redelivered task changes nothing.
+    /// </summary>
+    private async Task WriteDocumentAsync(Guid pageId, Guid taskId, ValidDocument valid, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO documents (id, page_id, kind, first_seen_at)
+            VALUES ({Guid.CreateVersion7()}, {pageId}, {valid.Kind.ToString()}, {valid.CapturedAt})
+            ON CONFLICT (page_id) DO NOTHING
+            """, cancellationToken);
+        var document = (await db.Database.SqlQuery<DocumentRow>($"""
+            SELECT id AS document_id, last_processed_at AS last_processed_at FROM documents WHERE page_id = {pageId} FOR UPDATE
+            """).ToListAsync(cancellationToken)).Single(); // not composed: EF would wrap FOR UPDATE in a subquery
+
+        if (valid.Metrics is { } metrics)
+        {
+            var snapshot = MetricsSnapshot.Capture(document.DocumentId, taskId, valid.CapturedAt, metrics.Downloads, metrics.Likes, metrics.Views);
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO metrics_snapshots (id, document_id, crawl_task_id, captured_at, downloads, likes, views)
+                VALUES ({snapshot.Id}, {snapshot.DocumentId}, {snapshot.CrawlTaskId}, {snapshot.CapturedAt}, {snapshot.Downloads}, {snapshot.Likes}, {snapshot.Views})
+                ON CONFLICT (crawl_task_id) DO NOTHING
+                """, cancellationToken);
+        }
+
+        if (document.LastProcessedAt is { } last && valid.CapturedAt < last)
+        {
+            return; // an older fetch lost the race: it must not move the current version back
+        }
+
+        var next = (await db.Database.SqlQuery<int>($"""
+            SELECT COALESCE(MAX(version_number), 0) + 1 AS "Value" FROM document_versions WHERE document_id = {document.DocumentId}
+            """).ToListAsync(cancellationToken)).Single();
+        var version = DocumentVersion.Create(document.DocumentId, next, valid.Content, valid.CapturedAt);
+        var siteFields = Jsonb(JsonSerializer.Serialize(version.SiteFields, SiteFieldsJsonConverter.Options));
+        var inserted = await db.Database.SqlQuery<Guid>($"""
+            INSERT INTO document_versions (id, document_id, version_number, content_hash, captured_at, title, vehicle_name, published_at, site_fields)
+            VALUES ({version.Id}, {version.DocumentId}, {version.VersionNumber}, {version.ContentHash.Value}, {version.CapturedAt},
+                    {version.Title}, {version.VehicleName}, {version.PublishedAt}, {siteFields})
+            ON CONFLICT (document_id, content_hash) DO NOTHING
+            RETURNING id AS "Value"
+            """).ToListAsync(cancellationToken);
+
+        Guid versionId;
+        if (inserted.Count == 1)
+        {
+            versionId = inserted[0];
+            foreach (var block in version.Blocks)
+            {
+                await InsertBlockAsync(versionId, block, cancellationToken);
+            }
+        }
+        else
+        {
+            // Unchanged content (or a revert to earlier content): the version with this hash already exists.
+            versionId = (await db.Database.SqlQuery<Guid>($"""
+                SELECT id AS "Value" FROM document_versions WHERE document_id = {document.DocumentId} AND content_hash = {version.ContentHash.Value}
+                """).ToListAsync(cancellationToken)).Single();
+        }
+
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE documents SET current_version_id = {versionId}, last_processed_at = {valid.CapturedAt} WHERE id = {document.DocumentId}
+            """, cancellationToken);
+    }
+
+    /// <summary>Blocks are written only together with a new version (ordinal is unique per version).</summary>
+    private Task InsertBlockAsync(Guid versionId, Block block, CancellationToken cancellationToken) => block switch
+    {
+        TableBlock table => db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO content_blocks (id, document_version_id, ordinal, block_type, caption, header, rows)
+            VALUES ({table.Id}, {versionId}, {table.Ordinal}, 'table', {table.Caption},
+                    {Jsonb(JsonSerializer.Serialize(table.Header, TableJson))}, {Jsonb(JsonSerializer.Serialize(table.Rows, TableJson))})
+            ON CONFLICT (document_version_id, ordinal) DO NOTHING
+            """, cancellationToken),
+        ContentBlock content => db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO content_blocks (id, document_version_id, ordinal, block_type, kind, text, heading_level, list_items, list_ordered, code_language)
+            VALUES ({content.Id}, {versionId}, {content.Ordinal}, 'content', {content.Kind.ToString()}, {content.Text}, {content.HeadingLevel},
+                    {TextArray(content.ListItems)}, {content.ListOrdered}, {content.CodeLanguage})
+            ON CONFLICT (document_version_id, ordinal) DO NOTHING
+            """, cancellationToken),
+        _ => throw new InvalidOperationException($"Unknown block type {block.GetType().Name}."),
+    };
+
+    /// <summary>One rejection per task: the reasons (and the title, if any) are what the selector-breakage query counts.</summary>
+    private Task WriteRejectionAsync(Guid pageId, TaskCompletion completion, TaskContent.Rejected rejected, CancellationToken cancellationToken)
+    {
+        var title = rejected.Title is { Length: > DocumentValidator.MaxTitleLength } longTitle ? longTitle[..DocumentValidator.MaxTitleLength] : rejected.Title;
+        var rejection = DocumentRejection.Record(
+            completion.Message.TaskId, pageId, completion.Message.SiteId, Domain.Urls.NormalizedUrl.Create(completion.Message.Url),
+            rejected.Reasons, title, completion.At);
+        return db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO document_rejections (id, crawl_task_id, page_id, site_id, url, reasons, title, rejected_at)
+            VALUES ({rejection.Id}, {rejection.CrawlTaskId}, {rejection.PageId}, {rejection.SiteId}, {rejection.Url.Value},
+                    {rejection.Reasons.ToArray()}, {rejection.Title}, {rejection.RejectedAt})
+            ON CONFLICT (crawl_task_id) DO NOTHING
+            """, cancellationToken);
+    }
+
+    private static readonly JsonSerializerOptions TableJson = new(JsonSerializerDefaults.Web);
+
+    private static NpgsqlParameter Jsonb(string json) => new() { NpgsqlDbType = NpgsqlDbType.Jsonb, Value = json };
+
+    private static NpgsqlParameter TextArray(IReadOnlyList<string>? items) =>
+        new() { NpgsqlDbType = NpgsqlDbType.Array | NpgsqlDbType.Text, Value = items is null ? DBNull.Value : items.ToArray() };
+
+    private sealed record DocumentRow(Guid DocumentId, DateTimeOffset? LastProcessedAt);
 
     private sealed record ContextRow(string JobStatus, string Mode, string? ETag, DateTimeOffset? LastModified);
 
