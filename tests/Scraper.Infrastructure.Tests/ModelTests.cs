@@ -1,8 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Scraper.Domain.Content;
 using Scraper.Domain.Crawling;
 using Scraper.Domain.Pages;
+using Scraper.Domain.Sites;
+using Scraper.Domain.Urls;
 using Scraper.Infrastructure.Persistence;
 
 namespace Scraper.Infrastructure.Tests;
@@ -56,6 +59,25 @@ public sealed class ModelTests : IDisposable
         Assert.True(offenders.Count == 0, "Foreign keys without Restrict: " + string.Join(", ", offenders));
     }
 
+    // The typo guard for real sites: RateLimit's ceiling (200 req/s) exists for the local benchmark site, so the
+    // politeness of the three public sites is checked here, on the migration's seed data.
+    [Theory]
+    [InlineData("gtacars")]
+    [InlineData("newswire")]
+    [InlineData("gta5mods")]
+    public void Real_sites_stay_polite(string siteId)
+    {
+        Assert.InRange(SeededRate(siteId), 0.01m, 1m);
+    }
+
+    [Fact]
+    public void Test_site_profiles_are_seeded_on_separate_hosts()
+    {
+        Assert.Equal(5m, SeededRate("testsite"));
+        Assert.Equal(200m, SeededRate("testsite-bench"));
+        Assert.Equal("testsite-bench:8080", ((NormalizedUrl)SeededSite("testsite-bench")[nameof(SiteConfig.BaseUrl)]!).Authority);
+    }
+
     [Theory]
     [MemberData(nameof(SiteFieldsSamples))]
     public void Site_fields_round_trip_through_the_jsonb_converter(SiteFields fields)
@@ -79,6 +101,13 @@ public sealed class ModelTests : IDisposable
     ];
 
     public void Dispose() => _context.Dispose();
+
+    // Seed data (HasData) lives only in the design-time model, not in the read-optimized runtime model.
+    private IDictionary<string, object?> SeededSite(string siteId) =>
+        _context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(SiteConfig))!.GetSeedData()
+            .Single(row => (string)row[nameof(SiteConfig.Id)]! == siteId);
+
+    private decimal SeededRate(string siteId) => ((RateLimit)SeededSite(siteId)[nameof(SiteConfig.RateLimit)]!).RequestsPerSecond;
 
     private IProperty SiteFieldsProperty() =>
         _context.Model.FindEntityType(typeof(DocumentVersion))!.FindProperty(nameof(DocumentVersion.SiteFields))!;

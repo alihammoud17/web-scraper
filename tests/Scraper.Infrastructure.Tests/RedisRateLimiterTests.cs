@@ -62,6 +62,41 @@ public sealed class RedisRateLimiterTests : IDisposable
         await _connections[0].GetDatabase().KeyDeleteAsync(RedisRateLimiter.Key(otherAuthority));
     }
 
+    [RedisFact]
+    public async Task Test_site_profiles_have_separate_buckets()
+    {
+        // The real authorities of the two TestSite profiles (same container, different host names). Their bucket keys
+        // are reset before and deleted after the test, so run it against a Redis with no crawl in progress.
+        const string testsite = "testsite:8080", bench = "testsite-bench:8080";
+        var limiter = new RedisRateLimiter(Connect());
+        var database = _connections[0].GetDatabase();
+        await database.KeyDeleteAsync([RedisRateLimiter.Key(testsite), RedisRateLimiter.Key(bench)]);
+        try
+        {
+            await limiter.AcquireAsync(testsite, new RateLimit(5m), CancellationToken.None); // testsite's bucket is now empty
+
+            var clock = Stopwatch.StartNew();
+            for (var i = 0; i < 20; i++)
+            {
+                await limiter.AcquireAsync(bench, new RateLimit(200m), CancellationToken.None);
+            }
+            var benchElapsed = clock.Elapsed;
+
+            clock.Restart();
+            await limiter.AcquireAsync(testsite, new RateLimit(5m), CancellationToken.None);
+            var testsiteWait = clock.Elapsed;
+
+            // 20 tokens at 200/s ≈ 95 ms (the first is free); testsite's next token is due 200 ms after its first one.
+            Assert.True(benchElapsed < TimeSpan.FromMilliseconds(600), $"20 bench tokens took {benchElapsed.TotalMilliseconds:F0} ms.");
+            Assert.True(testsiteWait > TimeSpan.Zero && benchElapsed + testsiteWait >= TimeSpan.FromMilliseconds(150),
+                $"testsite's second token came after {(benchElapsed + testsiteWait).TotalMilliseconds:F0} ms; bench tokens must not refill it.");
+        }
+        finally
+        {
+            await database.KeyDeleteAsync([RedisRateLimiter.Key(testsite), RedisRateLimiter.Key(bench)]);
+        }
+    }
+
     public void Dispose()
     {
         if (_connections.Count > 0)

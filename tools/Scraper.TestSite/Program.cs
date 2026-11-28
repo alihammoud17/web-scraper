@@ -1,7 +1,8 @@
 // Local site the crawler runs against in tests and demos: robots.txt, simple pages, failure endpoints for the
 // fault-tolerance demos (scripts/), editable pages for change detection, and a 585-page benchmark tree.
-// Every request is logged as "HIT <UTC time> <path> <user-agent>", so tools/check-rate.sh and the demo scripts can
-// prove from `docker compose logs testsite` what the crawler actually requested and when.
+// Every request is logged as "HIT <UTC time> <host> <path> <user-agent>", so tools/check-rate.sh and the demo scripts
+// can prove from `docker compose logs testsite` what the crawler actually requested and when. The host tells the two
+// site profiles apart: testsite:8080 (5 req/s) and testsite-bench:8080 (the benchmark alias, 200 req/s).
 // All state is in memory and resets when the container restarts.
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -16,7 +17,7 @@ var editable = new ConcurrentDictionary<string, EditablePage>();
 app.Use(async (context, next) =>
 {
     var time = DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);
-    await Console.Out.WriteLineAsync($"HIT {time} {context.Request.Path}{context.Request.QueryString} {context.Request.Headers.UserAgent}");
+    await Console.Out.WriteLineAsync($"HIT {time} {context.Request.Host} {context.Request.Path}{context.Request.QueryString} {context.Request.Headers.UserAgent}");
     await next(context);
 });
 

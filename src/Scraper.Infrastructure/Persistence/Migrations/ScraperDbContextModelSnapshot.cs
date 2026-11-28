@@ -544,8 +544,8 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasColumnName("name");
 
                     b.Property<decimal>("RateLimit")
-                        .HasPrecision(4, 2)
-                        .HasColumnType("numeric(4,2)")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
                         .HasColumnName("requests_per_second");
 
                     b.Property<string[]>("SeedUrls")
@@ -606,6 +606,18 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             Name = "Scraper Test Site",
                             RateLimit = 5m,
                             SeedUrls = new[] { "http://testsite:8080/" }
+                        },
+                        new
+                        {
+                            Id = "testsite-bench",
+                            AllowedPathPrefixes = new string[0],
+                            BaseUrl = "http://testsite-bench:8080/",
+                            FetchMode = "Http",
+                            MaxDepth = 3,
+                            MaxPages = 1000,
+                            Name = "Scraper Test Site (benchmark profile)",
+                            RateLimit = 200m,
+                            SeedUrls = new[] { "http://testsite-bench:8080/" }
                         });
                 });
 
