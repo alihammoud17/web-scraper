@@ -26,7 +26,7 @@ The **vehicle name** is the shared key across the three sites.
 
 | Site | Kind | How it's fetched |
 |---|---|---|
-| **GTACars.net** | Mostly static HTML | Plain HTTP |
+| **GTA BOOM** (replaced GTACars.net) | Mostly static HTML (server-rendered Next.js) | Plain HTTP |
 | **Rockstar Newswire**, being replaced (P8): its terms forbid AI use of its content | JS-rendered single-page app | Headless browser (Playwright) |
 | **GTA5-Mods.com** | Paginated, 500+ listing pages | Plain HTTP |
 
@@ -122,7 +122,7 @@ print each check and a final `RESULT: PASS` or `FAIL`.
 
 ### 1. Migrations applied
 ```bash
-docker compose logs migrator   # "Applying migration ..." up to AddTestSiteBenchProfile, then "Migrations applied; exiting"
+docker compose logs migrator   # "Applying migration ..." up to UpdateSiteSeedsForContentPipeline, then "Migrations applied; exiting"
 ```
 
 ### 2. Inspect the database
@@ -137,7 +137,7 @@ Crawls (step 7) fill `crawl_jobs`, `crawl_tasks`, `pages`, `page_fetches` and `l
 ### 3. Idempotency: the same write twice adds one row
 ```sql
 insert into pages (id, site_id, url, first_seen_at)
-values (gen_random_uuid(), 'gtacars', 'https://gtacars.net/gta5/adder', now())
+values (gen_random_uuid(), 'gtaboom', 'https://www.gtaboom.com/vehicles/adder-80bd', now())
 on conflict (site_id, url) do nothing;
 -- run it again: INSERT 0 0
 select count(*) from pages;           -- 1
@@ -149,7 +149,7 @@ insert into documents (id, page_id, kind, first_seen_at)
 select gen_random_uuid(), id, 'Vehicle', now() from pages limit 1;
 
 insert into document_versions (id, document_id, content_hash, captured_at, title, site_fields)
-select gen_random_uuid(), id, repeat('a', 64), now(), 'Adder', '{"site":"gtacars"}' from documents
+select gen_random_uuid(), id, repeat('a', 64), now(), 'Adder', '{"site":"gtaboom"}' from documents
 on conflict (document_id, content_hash) do nothing;
 -- run it again: INSERT 0 0
 ```
@@ -157,7 +157,7 @@ on conflict (document_id, content_hash) do nothing;
 ### 5. Pages are marked removed, never deleted
 ```sql
 update pages set removed_at = now();                 -- how "removed" is recorded
-delete from sites where id = 'gtacars';              -- ERROR: still referenced (RESTRICT)
+delete from sites where id = 'gtaboom';              -- ERROR: still referenced (RESTRICT)
 delete from pages;                                   -- ERROR: referenced by documents
 ```
 

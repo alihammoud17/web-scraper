@@ -9,12 +9,12 @@ Theme: **GTA V vehicles and updates.** The **vehicle name is the shared key** ac
 
 | Site | Requirement | Target | Notes |
 |---|---|---|---|
-| A | Mostly static HTML | GTACars.net | Server-rendered (Nuxt). Class, price, top speed, lap time, plus stats **tables** (extra content type) |
+| A | Mostly static HTML | GTA BOOM (`gtaboom.com`, since 2026-11-29; replaced GTACars.net) | Server-rendered (Next.js). One page per vehicle: manufacturer, class, price, top speed, lap time, plus spec lists stored as **tables** (extra content type). Content CC BY-NC-SA 4.0: credit and link the source, never store comments or images |
 | B | JS-rendered | ~~Rockstar Newswire~~ **being replaced** (first step of P8) | Its Terms of Service forbid using content for generative AI (Phase 2 RAG); see `docs/compliance/sites.md`. Still seeded as `newswire` until P8 |
 | C | Paginated, 500+ pages | GTA5-Mods.com | `/vehicles/N` listings (884+ pages) plus mod detail pages |
 
-Compliance notes per site: `docs/compliance/sites.md` (never call GTACars `/api/`, never follow
-GTA5-Mods download links, never bypass a bot challenge).
+Compliance notes per site: `docs/compliance/sites.md` (never call GTA BOOM's `/api`, never store
+its comments or images, never follow GTA5-Mods download links, never bypass a bot challenge).
 
 Stack: .NET 10 / C# 14, ASP.NET Core minimal API, Worker Service, Blazor Web App (Interactive
 Server), RabbitMQ 4 (quorum queues + DLX) via raw `RabbitMQ.Client` 7 (no MassTransit), Redis,

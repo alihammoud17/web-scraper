@@ -11,6 +11,28 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Added
+- P7 plan `docs/plans/2026-11-29-p7-processing.md` (processing: cleaning, extractors, validation, change detection and
+  versioning).
+
+### Changed
+- **Site A is now GTA BOOM** (`gtaboom`, `https://www.gtaboom.com/`) instead of GTACars.net: GTACars has no terms page,
+  while GTA BOOM licenses its own content CC BY-NC-SA 4.0 and has one server-rendered page per vehicle (the Phase 2 join
+  key). Seeded at 0.5 req/s from the vehicles database page, allowed prefixes `/vehicles` and
+  `/gta-v-vehicles-database-1fbe`, depth 3 and 200 pages (database pages 1–4, 144 vehicle pages).
+- `GtaCarsFields` renamed to `GtaBoomFields` (discriminator `gtaboom`), with the fields GTA BOOM shows: manufacturer,
+  class, vehicle type, price, tested top speed and lap time, seats, drive train, release.
+- `gta5mods` max depth 2 → 1 until P8 (listing seeds → mod pages; at depth 2 the tag and sort links use up the budget).
+- `docs/compliance/sites.md`: GTA BOOM row (robots.txt, terms read in full on 2026-11-29, rate and limits), its licence
+  conditions (credit and source URL, no comments or Q&A, no images, CC BY-NC-SA 4.0 on exports), and a new "Replaced"
+  section for GTACars. CLAUDE.md, README (target sites, SQL examples, migration name) updated.
+- robots.txt fixture `gtacars.txt` replaced by `gtaboom.txt` (captured 2026-11-29); its tests check the vehicle pages
+  allowed, accounts and `/api` disallowed, and `Allow: /api/cheats/` winning over `Disallow: /api`.
+
+### Database
+- Migration `UpdateSiteSeedsForContentPipeline`: deletes the `gtacars` site (nothing references it), inserts `gtaboom`,
+  sets `gta5mods.max_depth` to 1.
+
 ### Changed
 - P6 closed out: its items moved from `Unreleased` into `[P6 · M2] … (PR #4)` below; CLAUDE.md ticks P6, which
   completes milestone M2, and the plan index marks it done.

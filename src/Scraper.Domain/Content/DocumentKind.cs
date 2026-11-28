@@ -2,7 +2,7 @@ namespace Scraper.Domain.Content;
 
 public enum DocumentKind
 {
-    /// <summary>A GTACars.net vehicle page.</summary>
+    /// <summary>A GTA BOOM vehicle page.</summary>
     Vehicle,
 
     /// <summary>A Rockstar Newswire article.</summary>

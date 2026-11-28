@@ -7,7 +7,7 @@ public class RobotsTxtTests
 {
     private const string Us = "DistributedScraperBot";
 
-    // ---- Captured fixtures (tests/Scraper.Domain.Tests/Fixtures/robots, captured 2026-11-27) ----
+    // ---- Captured fixtures (tests/Scraper.Domain.Tests/Fixtures/robots, captured 2026-11-27, gtaboom 2026-11-29) ----
 
     [Theory]
     [InlineData("/")]
@@ -29,22 +29,18 @@ public class RobotsTxtTests
     }
 
     [Theory]
-    [InlineData("/api/vehicles", false)]
-    [InlineData("/api/", false)]
-    [InlineData("/gta5/adder", true)]
     [InlineData("/", true)]
-    public void Gtacars_disallows_only_the_api_for_us(string path, bool allowed)
+    [InlineData("/vehicles/adder-80bd", true)]
+    [InlineData("/gta-v-vehicles-database-1fbe/page/2", true)]
+    [InlineData("/account", false)]
+    [InlineData("/account-deletion", false)]
+    [InlineData("/newsletter/weekly", false)]
+    [InlineData("/api", false)]
+    [InlineData("/api/vehicles", false)]
+    [InlineData("/api/cheats/gta5", true)] // the longer Allow wins over Disallow: /api
+    public void Gtaboom_allows_the_vehicle_pages_and_disallows_accounts_and_the_api(string path, bool allowed)
     {
-        Assert.Equal(allowed, Fixture("gtacars").IsAllowed(Us, path));
-    }
-
-    [Theory]
-    [InlineData("AhrefsBot")]
-    [InlineData("SemrushBot")]
-    [InlineData("Seekport Crawler")]
-    public void Gtacars_blocks_every_agent_of_its_multi_agent_group(string bot)
-    {
-        Assert.False(Fixture("gtacars").IsAllowed(bot, "/gta5/adder"));
+        Assert.Equal(allowed, Fixture("gtaboom").IsAllowed(Us, path));
     }
 
     [Theory]
