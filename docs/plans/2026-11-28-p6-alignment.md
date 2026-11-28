@@ -5,7 +5,7 @@
 - **Branch:** `p6-alignment` (from an up-to-date `main`)
 - **Goal:** Apply the new P/M numbering everywhere, close out P5, add a fast benchmark site so the 1/2/4-worker
   benchmark (P11) can show a speedup, and settle the compliance values.
-- **Status:** in-progress
+- **Status:** done (pending PR)
 - **Approval:** approved in plan mode (2026-11-28)
 
 ## Context
@@ -51,7 +51,7 @@ git switch -c p6-alignment
 - [x] 1. `docs: close out P5 in changelog and milestones`
 - [x] 2. `docs: apply P/M numbering scheme and add plan index`
 - [x] 3. `feat(testsite): add testsite-bench profile for the worker benchmark`
-- [ ] 4. `docs(compliance): settle rate limits and record terms of use`
+- [x] 4. `docs(compliance): settle rate limits and record terms of use`
 
 The close-out comes **first** (not after the numbering, as in your list). That way `Unreleased` holds only P5 items
 when they're moved, and P6's own entries start in a clean `Unreleased`.
@@ -288,3 +288,23 @@ catalog in every worker, and could leave `testsite` fast by mistake during a pol
     2341 `testsite-bench:8080` and 586 `testsite:8080` requests; `check-rate.sh` → PASS (max 5 in any 1 s, 49 in any
     10 s, 4.836 req/s). The same log without the host filter shows 73 requests in one second, so the filter is
     what keeps the proof valid.
+- **2026-11-28: step 4, terms read; the plan's stop condition was hit and resolved.**
+  - GTA5-Mods: Terms of Use and Privacy Policy read in full through the web-fetch tool (no challenge). No clause on
+    automated access or AI.
+  - Rockstar: `/legal` is rendered by JavaScript (a plain fetch returned a 24-character shell, and `/legal/terms` is
+    a 404), so the Terms were read with **one** headless load, like the P4 Newswire check: a throwaway .NET console in
+    `mcr.microsoft.com/playwright/dotnet:v1.65.1-noble` (job scratch directory, not committed), our User-Agent,
+    images/fonts/media blocked, HTTP 200, no challenge, about 79 KB of text (version "Last Updated: February 28, 2025").
+  - **Stop condition:** §2.3 explicitly prohibits using the Content as source material for Generative AI Tools (Phase
+    2 RAG), and §6.4(3) covers information-collecting bots. Work stopped and was reported. **Decided (user, 2026-11-28):
+    option A, replace Site B.** Rejected: keeping Newswire without Phase 2 RAG (the "updates" half of the theme would
+    never reach Phase 2, and §6.4(3) stays grey), and asking Rockstar for permission (slow, uncertain).
+  - Not in the original step 4: CLAUDE.md's site table and P8 line, the README's target-sites table and the plan
+    index now say Site B is being replaced. The switch itself (new site, robots/terms/headless check, seed migration,
+    ADR 0005's "only Rockstar Newswire" line) is the first step of **P8**, which already owns the Browser fetcher:
+    no new plan number. `sites.md` keeps the Newswire row (marked) and adds it to "Ruled out".
+  - Also in this commit, from step 2: `docs/plans/README.md` said "introduced on 2026-11-28 (P6)", which the
+    verification grep (`\(P6\)`) flags. Step 2 had checked that then-untracked file with a shorter pattern list.
+    Reworded to "by the P6 alignment plan".
+  - Verified: the old-label grep from the Verification section is empty; `dotnet build -c Release` and `dotnet format`
+    clean (docs-only step).

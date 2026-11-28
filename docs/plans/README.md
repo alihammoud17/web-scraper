@@ -7,7 +7,7 @@ plan's `## Changes` section records what was done differently and why (see the p
 - **P = one plan**, numbered once, in order, across the whole project.
 - **M = a milestone**, grouping plans by area of the brief.
 
-This scheme was introduced on 2026-11-28 (P6). Before that, milestones and plans were paired one to one
+This scheme was introduced on 2026-11-28 by the P6 alignment plan. Before that, milestones and plans were paired one to one
 (`M3/P3`, `M4/P4`, `M5/P5`, then `M6` and later for everything else). The P3–P5 plan files keep their original
 text, so they still use the old labels in places; the P5 plan's `## Changes` section maps its forward references
 to the new numbers.
@@ -22,7 +22,7 @@ to the new numbers.
 | | P5 Queue, workers & fault tolerance | ✅ done (PR #3) | [2026-11-27-p5-queue-workers-fault-tolerance.md](2026-11-27-p5-queue-workers-fault-tolerance.md) |
 | | P6 Alignment | 🔄 in progress | [2026-11-28-p6-alignment.md](2026-11-28-p6-alignment.md) |
 | **M3 Content pipeline** | P7 Processing & versioning | ⏳ planned | |
-| | P8 JS rendering & 500+ pages | ⏳ planned | |
+| | P8 JS rendering & 500+ pages (starts by replacing Site B, see `docs/compliance/sites.md`) | ⏳ planned | |
 | **M4 Serving** | P9 API, auth & search | ⏳ planned | |
 | | P10 Web UI | ⏳ planned | |
 | **M5 Evaluation & delivery** | P11 Benchmark & data export | ⏳ planned | |

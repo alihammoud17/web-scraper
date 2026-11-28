@@ -27,7 +27,7 @@ The **vehicle name** is the shared key across the three sites.
 | Site | Kind | How it's fetched |
 |---|---|---|
 | **GTACars.net** | Mostly static HTML | Plain HTTP |
-| **Rockstar Newswire** | JS-rendered single-page app | Headless browser (Playwright) |
+| **Rockstar Newswire**, being replaced (P8): its terms forbid AI use of its content | JS-rendered single-page app | Headless browser (Playwright) |
 | **GTA5-Mods.com** | Paginated, 500+ listing pages | Plain HTTP |
 
 Robots.txt rules, terms and rate limits per site are in [`docs/compliance/sites.md`](docs/compliance/sites.md).

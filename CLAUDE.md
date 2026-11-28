@@ -10,7 +10,7 @@ Theme: **GTA V vehicles and updates.** The **vehicle name is the shared key** ac
 | Site | Requirement | Target | Notes |
 |---|---|---|---|
 | A | Mostly static HTML | GTACars.net | Server-rendered (Nuxt). Class, price, top speed, lap time, plus stats **tables** (extra content type) |
-| B | JS-rendered | Rockstar Newswire (`rockstargames.com/newswire`) | SPA: raw HTML has no articles until JS runs → Playwright |
+| B | JS-rendered | ~~Rockstar Newswire~~ **being replaced** (first step of P8) | Its Terms of Service forbid using content for generative AI (Phase 2 RAG); see `docs/compliance/sites.md`. Still seeded as `newswire` until P8 |
 | C | Paginated, 500+ pages | GTA5-Mods.com | `/vehicles/N` listings (884+ pages) plus mod detail pages |
 
 Compliance notes per site: `docs/compliance/sites.md` (never call GTACars `/api/`, never follow
@@ -118,7 +118,7 @@ snapshots** and keep them **out of the content hash**, so re-crawls don't create
   - [ ] P6: Alignment: P/M numbering, P5 close-out, `testsite-bench` benchmark site, compliance values
 - **M3 Content pipeline**
   - [ ] P7: Processing: cleaning, site extractors (content blocks), validation, change detection, versioning, removed pages
-  - [ ] P8: JS rendering (Playwright fetcher for Newswire, browser sites in `POST /crawls`) and pagination-aware depth for GTA5-Mods (500+ pages)
+  - [ ] P8: JS rendering (choose a replacement Site B and check its robots.txt/terms/headless load, Playwright fetcher, browser sites in `POST /crawls`) and pagination-aware depth for GTA5-Mods (500+ pages)
 - **M4 Serving**
   - [ ] P9: API: JWT roles, the brief's endpoints with their exact paths, full-text search
   - [ ] P10: Web UI (Blazor dashboard pages)
