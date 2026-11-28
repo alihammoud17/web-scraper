@@ -29,7 +29,7 @@ public sealed partial class AngleSharpHtmlCleaner : IHtmlCleaner
         "script", "style", "noscript", "template", "svg", "iframe", "object", "embed", "canvas",
         "img", "picture", "figure", "video", "audio", "source",
         "nav", "header", "footer", "aside", "form", "button", "input", "select", "textarea", "dialog",
-        "[role=navigation]", "[role=banner]", "[role=contentinfo]", "[role=complementary]", "[role=dialog]",
+        "[role=navigation]", "[role=banner]", "[role=contentinfo]", "[role=complementary]", "[role=dialog]", "[role=tooltip]",
         "[aria-hidden=true]", "[hidden]", ".sr-only");
 
     /// <summary>Whole words in an id or class (split on spaces, '-' and '_') that mark non-content.</summary>
@@ -46,6 +46,8 @@ public sealed partial class AngleSharpHtmlCleaner : IHtmlCleaner
     };
 
     private const string BlockDescendants = "h1, h2, h3, h4, h5, h6, p, ul, ol, pre, table, dl, div, section, article, blockquote";
+
+    private const string StructuredItems = "li dl, li table, li h1, li h2, li h3, li h4, li h5, li h6, li p, li pre";
 
     public IReadOnlyList<Block> ToBlocks(string html, string? rootSelector = null)
     {
@@ -70,6 +72,44 @@ public sealed partial class AngleSharpHtmlCleaner : IHtmlCleaner
 
     /// <summary>Whitespace collapsed to single spaces and trimmed (entities are already decoded by the parser).</summary>
     public static string Clean(string? text) => text is null ? string.Empty : Whitespace().Replace(text, " ").Trim();
+
+    /// <summary>
+    /// An element's text with a space wherever a block element or line break separates words (<c>TextContent</c> would
+    /// glue "Step 1" and "Buy Adder" into "Step 1Buy Adder"), whitespace-collapsed.
+    /// </summary>
+    public static string TextOf(INode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        var text = new StringBuilder();
+        AppendText(node, text);
+        return Clean(text.ToString());
+    }
+
+    private static void AppendText(INode node, StringBuilder text)
+    {
+        foreach (var child in node.ChildNodes)
+        {
+            switch (child)
+            {
+                case IText t:
+                    text.Append(t.Data);
+                    break;
+                case IElement { LocalName: "br" }:
+                    text.Append(' ');
+                    break;
+                case IElement e when Inline.Contains(e.LocalName):
+                    AppendText(e, text);
+                    break;
+                case IElement e:
+                    text.Append(' ');
+                    AppendText(e, text);
+                    text.Append(' ');
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
 
     private static void RemoveNoise(IElement root)
     {
@@ -145,7 +185,7 @@ public sealed partial class AngleSharpHtmlCleaner : IHtmlCleaner
                     return;
                 case "h1" or "h2" or "h3" or "h4" or "h5" or "h6":
                     Flush();
-                    var heading = Clean(element.TextContent);
+                    var heading = TextOf(element);
                     if (heading.Length > 0)
                     {
                         _lastHeading = heading;
@@ -155,6 +195,12 @@ public sealed partial class AngleSharpHtmlCleaner : IHtmlCleaner
                 case "p":
                     Flush();
                     Walk(element); // keeps <br><br> paragraph breaks inside a <p>
+                    Flush();
+                    return;
+                case "ul" or "ol" when element.QuerySelector(StructuredItems) is not null:
+                    // Items holding spec lists, tables, headings or paragraphs are sections, not list entries.
+                    Flush();
+                    Walk(element);
                     Flush();
                     return;
                 case "ul" or "ol":
@@ -226,7 +272,7 @@ public sealed partial class AngleSharpHtmlCleaner : IHtmlCleaner
                 {
                     sublist.Remove();
                 }
-                var text = Clean(own.TextContent);
+                var text = TextOf(own);
                 if (text.Length > 0)
                 {
                     yield return text;
@@ -240,7 +286,7 @@ public sealed partial class AngleSharpHtmlCleaner : IHtmlCleaner
 
         private void AddTable(IElement table)
         {
-            var caption = Clean(table.QuerySelector("caption")?.TextContent);
+            var caption = table.QuerySelector("caption") is { } c ? TextOf(c) : string.Empty;
             var rows = table.QuerySelectorAll("tr").Where(r => r.Closest("table") == table).ToList();
             if (rows.Count == 0)
             {
@@ -265,7 +311,7 @@ public sealed partial class AngleSharpHtmlCleaner : IHtmlCleaner
 
         private static IReadOnlyList<string> Cells(IElement row) =>
             [.. row.Children.Where(c => c.LocalName is "td" or "th")
-                .SelectMany(c => Enumerable.Repeat(Clean(c.TextContent), Math.Max(1, int.TryParse(c.GetAttribute("colspan"), out var span) ? span : 1)))];
+                .SelectMany(c => Enumerable.Repeat(TextOf(c), Math.Max(1, int.TryParse(c.GetAttribute("colspan"), out var span) ? span : 1)))];
 
         /// <summary>Each dt with the dd(s) after it becomes a row; the caption is the label just before the list.</summary>
         private void AddDefinitionList(IElement list)
@@ -274,7 +320,7 @@ public sealed partial class AngleSharpHtmlCleaner : IHtmlCleaner
             string? term = null;
             foreach (var element in list.QuerySelectorAll("dt, dd").Where(e => e.Closest("dl") == list))
             {
-                var text = Clean(element.TextContent);
+                var text = TextOf(element);
                 if (element.LocalName == "dt")
                 {
                     term = text;
@@ -291,13 +337,25 @@ public sealed partial class AngleSharpHtmlCleaner : IHtmlCleaner
             }
         }
 
+        /// <summary>
+        /// The nearest short label before the list (a heading, summary, legend or label, or a p/span/div of at most 80
+        /// characters that isn't a sentence ending in "."), otherwise the last heading: "Tested Performance", "Advanced Stats".
+        /// </summary>
         private string? Caption(IElement list)
         {
-            var previous = list.PreviousElementSibling;
-            var label = previous is null ? string.Empty : Clean(previous.TextContent);
-            return previous is not null && label.Length is > 0 and <= 80 && previous.LocalName is "p" or "span" or "div" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6"
-                ? label
-                : _lastHeading;
+            for (var previous = list.PreviousElementSibling; previous is not null; previous = previous.PreviousElementSibling)
+            {
+                if (previous.LocalName is not ("p" or "span" or "div" or "summary" or "legend" or "label" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6"))
+                {
+                    break;
+                }
+                var label = TextOf(previous);
+                if (label.Length is > 0 and <= 80 && !label.EndsWith('.'))
+                {
+                    return label;
+                }
+            }
+            return _lastHeading;
         }
     }
 }

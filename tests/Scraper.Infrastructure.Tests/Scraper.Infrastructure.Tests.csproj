@@ -20,4 +20,8 @@
     <ProjectReference Include="..\..\src\Scraper.Infrastructure\Scraper.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Raw HTTP responses captured once from the live sites (see Fixtures/README.md); tests never call live sites. -->
+    <None Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

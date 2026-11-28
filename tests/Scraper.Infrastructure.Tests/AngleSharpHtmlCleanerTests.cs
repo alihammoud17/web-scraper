@@ -149,6 +149,48 @@ public sealed class AngleSharpHtmlCleanerTests
     }
 
     [Fact]
+    public void A_list_whose_items_hold_spec_lists_is_walked_as_sections()
+    {
+        var blocks = _cleaner.ToBlocks("""
+            <h2>Buy</h2>
+            <ol><li><div><dl><div><dt>Step 1</dt><dd>Buy Adder</dd></div><div><dt>Purchase</dt><dd>$1,000,000</dd></div></dl></div></li></ol>
+            """);
+
+        var table = Assert.IsType<TableBlock>(blocks[^1]);
+        Assert.Equal("Buy", table.Caption);
+        Assert.Equal([["Step 1", "Buy Adder"], ["Purchase", "$1,000,000"]], table.Rows.Select(r => r.ToArray()).ToArray());
+    }
+
+    [Fact]
+    public void Text_from_neighbouring_elements_keeps_a_space_between_them()
+    {
+        var blocks = _cleaner.ToBlocks("<ul><li><div>Step 1</div><div>Buy Adder</div></li></ul>");
+
+        Assert.Equal(["List(unordered): Step 1 Buy Adder"], Describe(blocks));
+    }
+
+    [Fact]
+    public void A_caption_skips_a_description_sentence_and_uses_the_summary_label()
+    {
+        var blocks = _cleaner.ToBlocks("""
+            <h2>Technical Specifications</h2>
+            <details><summary>Advanced Stats</summary><p>Technical values are useful for comparisons.</p>
+              <dl><dt>Top Speed Coefficient</dt><dd>160</dd></dl></details>
+            """);
+
+        Assert.Equal("Advanced Stats", Assert.IsType<TableBlock>(blocks[^1]).Caption);
+    }
+
+    [Fact]
+    public void Tooltips_are_not_part_of_a_label()
+    {
+        var table = Assert.IsType<TableBlock>(Assert.Single(_cleaner.ToBlocks(
+            """<dl><dt><span>Tested Lap Time</span><span role="tooltip">Best single-lap result.</span></dt><dd>1:04.365</dd></dl>""")));
+
+        Assert.Equal(["Tested Lap Time", "1:04.365"], Assert.Single(table.Rows));
+    }
+
+    [Fact]
     public void Two_line_breaks_split_loose_text_into_paragraphs_and_one_does_not()
     {
         var blocks = _cleaner.ToBlocks("""

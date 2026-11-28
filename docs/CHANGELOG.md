@@ -40,6 +40,14 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   or heading before them. Loose text splits into paragraphs at `<br><br>`. Works on a clone, so extractors can read
   fields from the same parsed page. 13 tests (`AngleSharpHtmlCleanerTests`), brief Task 1.5's HTML-cleaning tests.
 
+- `GtaBoomExtractor`: vehicle pages (`/vehicles/<name>-<4 hex>`) → title and vehicle name (`h1#vehicle-detail-heading`),
+  manufacturer, class, type, seats and drive train (by `dt` label), online price, tested top speed (km/h) and lap time,
+  and the release badge; blocks are the content of `main` cut before the "Tools" section. Database and tool pages have no
+  document; an unreadable lap time fails the extraction. Registered in `AddCrawler()`.
+- Raw-response fixtures `tests/Scraper.Infrastructure.Tests/Fixtures/gtaboom/` (Adder, Akula, database page 1, captured
+  2026-11-29 with curl) with `Fixtures/README.md`, and `GtaBoomExtractorTests` including the **static check**: every
+  extracted value and table cell is in the raw response's markup with scripts removed (no browser involved).
+
 ### Changed
 - **Site A is now GTA BOOM** (`gtaboom`, `https://www.gtaboom.com/`) instead of GTACars.net: GTACars has no terms page,
   while GTA BOOM licenses its own content CC BY-NC-SA 4.0 and has one server-rendered page per vehicle (the Phase 2 join
@@ -47,6 +55,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `/gta-v-vehicles-database-1fbe`, depth 3 and 200 pages (database pages 1–4, 144 vehicle pages).
 - `GtaCarsFields` renamed to `GtaBoomFields` (discriminator `gtaboom`), with the fields GTA BOOM shows: manufacturer,
   class, vehicle type, price, tested top speed and lap time, seats, drive train, release.
+- `DocumentValidator`: the manufacturer is no longer required for GTA BOOM (most aircraft show "-"; the Akula would have
+  been rejected). Vehicle name, class and a spec table stay required.
+- `AngleSharpHtmlCleaner`: tooltips (`role="tooltip"`) are removed; a list whose items hold spec lists, tables, headings or
+  paragraphs is walked as sections instead of becoming one list block; text keeps a space between neighbouring block
+  elements; a table caption skips description sentences and accepts `summary`/`legend`/`label` labels.
 - `gta5mods` max depth 2 → 1 until P8 (listing seeds → mod pages; at depth 2 the tag and sort links use up the budget).
 - `docs/compliance/sites.md`: GTA BOOM row (robots.txt, terms read in full on 2026-11-29, rate and limits), its licence
   conditions (credit and source URL, no comments or Q&A, no images, CC BY-NC-SA 4.0 on exports), and a new "Replaced"
