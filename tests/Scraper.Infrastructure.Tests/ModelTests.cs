@@ -34,6 +34,8 @@ public sealed class ModelTests : IDisposable
     [InlineData(typeof(Block), new[] { "DocumentVersionId", nameof(Block.Ordinal) })]
     [InlineData(typeof(MetricsSnapshot), new[] { nameof(MetricsSnapshot.CrawlTaskId) })]
     [InlineData(typeof(DeadLetterEntry), new[] { nameof(DeadLetterEntry.CrawlTaskId) })]
+    [InlineData(typeof(DocumentVersion), new[] { nameof(DocumentVersion.DocumentId), nameof(DocumentVersion.VersionNumber) })]
+    [InlineData(typeof(DocumentRejection), new[] { nameof(DocumentRejection.CrawlTaskId) })]
     public void Natural_keys_have_unique_indexes(Type entity, string[] properties)
     {
         var entityType = _context.Model.FindEntityType(entity);
@@ -114,6 +116,7 @@ public sealed class ModelTests : IDisposable
         new GtaBoomFields("Truffade", "Super", "Car", 1_000_000, 203.2m, new TimeSpan(0, 0, 1, 4, 365), 2, "AWD", "BASE GAME"),
         new NewswireFields("GTA Online", ["Bonuses", "Podium"]),
         new Gta5ModsFields("someauthor", "1.2", ["Car", "Add-On"], DateTimeOffset.UnixEpoch, null),
+        new TestSiteFields(),
     ];
 
     public void Dispose() => _context.Dispose();

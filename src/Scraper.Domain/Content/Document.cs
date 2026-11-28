@@ -21,17 +21,34 @@ public sealed class Document
 
     public DateTimeOffset FirstSeenAt { get; private set; }
 
+    /// <summary>
+    /// Fetch time of the newest processed response. An older fetch that commits later (it lost a race) must not move
+    /// <see cref="CurrentVersionId"/> back: newest fetch wins, as for pages.
+    /// </summary>
+    public DateTimeOffset? LastProcessedAt { get; private set; }
+
+    /// <summary>True when a response fetched at <paramref name="fetchedAt"/> is at least as new as the last one processed.</summary>
+    public bool IsNewerOrSame(DateTimeOffset fetchedAt) => LastProcessedAt is null || fetchedAt >= LastProcessedAt;
+
     public static Document Create(Guid pageId, DocumentKind kind, DateTimeOffset firstSeenAt) =>
         new() { Id = Guid.CreateVersion7(), PageId = pageId, Kind = kind, FirstSeenAt = firstSeenAt };
 
-    /// <summary>Points the document at a version (a new one, or an earlier one after a content revert).</summary>
-    public void SetCurrentVersion(DocumentVersion version)
+    /// <summary>
+    /// Points the document at a version (a new one, or an earlier one after a content revert) for a response fetched at
+    /// <paramref name="fetchedAt"/>. Ignored when an equally new or newer response was already processed.
+    /// </summary>
+    public void SetCurrentVersion(DocumentVersion version, DateTimeOffset fetchedAt)
     {
         ArgumentNullException.ThrowIfNull(version);
         if (version.DocumentId != Id)
         {
             throw new ArgumentException("The version belongs to another document.", nameof(version));
         }
+        if (!IsNewerOrSame(fetchedAt))
+        {
+            return;
+        }
         CurrentVersionId = version.Id;
+        LastProcessedAt = fetchedAt;
     }
 }

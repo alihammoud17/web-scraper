@@ -31,7 +31,7 @@ asserts, **no FluentAssertions**), GitHub Actions. Auth (later): API-issued JWT 
 
 ## Layout
 ```
-src/Scraper.Domain                  entities, value objects (NormalizedUrl, ContentHash, pages, documents, versions), RobotsTxt
+src/Scraper.Domain                  entities, value objects (NormalizedUrl, ContentHash, pages, documents, versions), RobotsTxt, document rejections
 src/Scraper.Application             crawl ports, PoliteFetcher, RetryPolicy, use cases (ProcessCrawlTask, StartCrawl, RetryDeadLetter, RecordDeadLetter)
 src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, migrations, snake_case), Redis, RabbitMQ; AddInfrastructure()
                                     Crawling/: HttpFetcher, Redis rate limiter (token-bucket.lua), seen set, budget, robots cache, link extractor

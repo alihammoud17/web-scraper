@@ -34,6 +34,8 @@ public sealed class ScraperDbContext(DbContextOptions<ScraperDbContext> options)
 
     public DbSet<MetricsSnapshot> MetricsSnapshots => Set<MetricsSnapshot>();
 
+    public DbSet<DocumentRejection> DocumentRejections => Set<DocumentRejection>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
         optionsBuilder.UseSnakeCaseNamingConvention();
 

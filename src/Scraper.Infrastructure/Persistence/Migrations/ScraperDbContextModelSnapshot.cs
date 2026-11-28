@@ -76,6 +76,10 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("kind");
 
+                    b.Property<DateTimeOffset?>("LastProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_processed_at");
+
                     b.Property<Guid>("PageId")
                         .HasColumnType("uuid")
                         .HasColumnName("page_id");
@@ -91,6 +95,62 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_documents_page_id");
 
                     b.ToTable("documents", (string)null);
+                });
+
+            modelBuilder.Entity("Scraper.Domain.Content.DocumentRejection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CrawlTaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("crawl_task_id");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("page_id");
+
+                    b.Property<string[]>("Reasons")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("reasons");
+
+                    b.Property<DateTimeOffset>("RejectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rejected_at");
+
+                    b.Property<string>("SiteId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("site_id");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_document_rejections");
+
+                    b.HasIndex("CrawlTaskId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_document_rejections_crawl_task_id");
+
+                    b.HasIndex("PageId")
+                        .HasDatabaseName("ix_document_rejections_page_id");
+
+                    b.HasIndex("SiteId", "RejectedAt")
+                        .HasDatabaseName("ix_document_rejections_site_id_rejected_at");
+
+                    b.ToTable("document_rejections", (string)null);
                 });
 
             modelBuilder.Entity("Scraper.Domain.Content.DocumentVersion", b =>
@@ -133,6 +193,10 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("vehicle_name");
 
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_number");
+
                     b.HasKey("Id")
                         .HasName("pk_document_versions");
 
@@ -142,6 +206,10 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                     b.HasIndex("DocumentId", "ContentHash")
                         .IsUnique()
                         .HasDatabaseName("ix_document_versions_document_id_content_hash");
+
+                    b.HasIndex("DocumentId", "VersionNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_document_versions_document_id_version_number");
 
                     b.ToTable("document_versions", (string)null);
                 });
@@ -704,6 +772,30 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_documents_pages_page_id");
+                });
+
+            modelBuilder.Entity("Scraper.Domain.Content.DocumentRejection", b =>
+                {
+                    b.HasOne("Scraper.Domain.Crawling.CrawlTask", null)
+                        .WithMany()
+                        .HasForeignKey("CrawlTaskId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_document_rejections_crawl_tasks_crawl_task_id");
+
+                    b.HasOne("Scraper.Domain.Pages.Page", null)
+                        .WithMany()
+                        .HasForeignKey("PageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_document_rejections_pages_page_id");
+
+                    b.HasOne("Scraper.Domain.Sites.SiteConfig", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_document_rejections_sites_site_id");
                 });
 
             modelBuilder.Entity("Scraper.Domain.Content.DocumentVersion", b =>
