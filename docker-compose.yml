@@ -128,6 +128,8 @@ services:
         # benchmark, while "testsite" keeps its 5 req/s limit for the politeness demos.
         aliases:
           - testsite-bench
+          # Third host name: the "testsite-versions" site (only /editable pages) for the versioning demo.
+          - testsite-versions
 
 volumes:
   pgdata:

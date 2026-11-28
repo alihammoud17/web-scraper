@@ -686,6 +686,18 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             Name = "Scraper Test Site (benchmark profile)",
                             RateLimit = 200m,
                             SeedUrls = new[] { "http://testsite-bench:8080/" }
+                        },
+                        new
+                        {
+                            Id = "testsite-versions",
+                            AllowedPathPrefixes = new[] { "/editable" },
+                            BaseUrl = "http://testsite-versions:8080/",
+                            FetchMode = "Http",
+                            MaxDepth = 0,
+                            MaxPages = 100,
+                            Name = "Scraper Test Site (versioning demo)",
+                            RateLimit = 5m,
+                            SeedUrls = new[] { "http://testsite-versions:8080/editable/demo" }
                         });
                 });
 

@@ -81,6 +81,17 @@ public class DocumentValidatorTests
         Assert.IsType<ValidationResult.Valid>(_validator.Validate(page));
     }
 
+    [Fact]
+    public void Test_site_fields_are_shared_by_the_local_test_site_aliases_only()
+    {
+        static DocumentCandidate Page(string site) => new(
+            site, NormalizedUrl.Create("http://testsite-versions:8080/editable/a"), DocumentKind.Page, "Editable a", null, null,
+            new TestSiteFields(), [ContentBlock.Paragraph("Text.")], CapturedAt: Now);
+
+        Assert.IsType<ValidationResult.Valid>(_validator.Validate(Page("testsite-versions")));
+        Assert.Equal(["site fields are for 'testsite', not 'gtaboom'"], Reasons(Page("gtaboom")));
+    }
+
     private IReadOnlyList<string> Reasons(DocumentCandidate candidate) =>
         Assert.IsType<ValidationResult.Invalid>(_validator.Validate(candidate)).Reasons;
 

@@ -1,8 +1,9 @@
 // Local site the crawler runs against in tests and demos: robots.txt, simple pages, failure endpoints for the
 // fault-tolerance demos (scripts/), editable pages for change detection, and a 585-page benchmark tree.
 // Every request is logged as "HIT <UTC time> <host> <path> <user-agent>", so tools/check-rate.sh and the demo scripts
-// can prove from `docker compose logs testsite` what the crawler actually requested and when. The host tells the two
-// site profiles apart: testsite:8080 (5 req/s) and testsite-bench:8080 (the benchmark alias, 200 req/s).
+// can prove from `docker compose logs testsite` what the crawler actually requested and when. The host tells the site
+// profiles apart: testsite:8080 (5 req/s), testsite-bench:8080 (the benchmark alias, 200 req/s) and
+// testsite-versions:8080 (the versioning demo alias: only /editable pages).
 // All state is in memory and resets when the container restarts.
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -125,11 +126,16 @@ app.MapPost("/fail/{key}/heal", (string key) =>
     return Results.NoContent();
 });
 
-// /editable/{id}: a page whose content can be changed with POST (body = new text). Sends ETag / Last-Modified and
-// answers 304 to a matching If-None-Match, for incremental crawls and content versioning.
+// /editable/{id}: a page whose content can be changed with POST (body = new text) and removed with DELETE (then it
+// answers 410 Gone until a POST brings it back). Sends ETag / Last-Modified and answers 304 to a matching If-None-Match,
+// for incremental crawls, content versioning and removed-page detection.
 app.MapGet("/editable/{id}", (string id, HttpRequest request, HttpResponse response) =>
 {
     var page = editable.GetOrAdd(id, _ => new EditablePage("Original content.", 1, DateTimeOffset.UtcNow));
+    if (page.Deleted)
+    {
+        return Results.StatusCode(410);
+    }
     var etag = $"\"v{page.Version}\"";
     response.Headers.ETag = etag;
     response.Headers.LastModified = page.ModifiedAt.ToString("R", CultureInfo.InvariantCulture);
@@ -145,6 +151,13 @@ app.MapPost("/editable/{id}", async (string id, HttpRequest request) =>
         _ => new EditablePage(text, 1, DateTimeOffset.UtcNow),
         (_, old) => new EditablePage(text, old.Version + 1, DateTimeOffset.UtcNow));
     return Results.Ok(new { page.Version });
+});
+app.MapDelete("/editable/{id}", (string id) =>
+{
+    var page = editable.AddOrUpdate(id,
+        _ => new EditablePage("Original content.", 1, DateTimeOffset.UtcNow, Deleted: true),
+        (_, old) => old with { Deleted = true, ModifiedAt = DateTimeOffset.UtcNow });
+    return Results.Ok(new { page.Version, page.Deleted });
 });
 
 await app.RunAsync();
@@ -162,4 +175,4 @@ static IResult Page(string title, string body) => Results.Content($"""
     </html>
     """, "text/html");
 
-internal sealed record EditablePage(string Text, int Version, DateTimeOffset ModifiedAt);
+internal sealed record EditablePage(string Text, int Version, DateTimeOffset ModifiedAt, bool Deleted = false);

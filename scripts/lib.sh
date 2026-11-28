@@ -45,10 +45,10 @@ wait_until() {
   done
 }
 
-# start_crawl <seed url> [site id, default testsite] → prints the job id
+# start_crawl <seed url> [site id, default testsite] [mode: Full (default) | Incremental] → prints the job id
 start_crawl() {
   curl -sf -X POST localhost:8080/crawls -H 'content-type: application/json' \
-    -d "{\"siteId\":\"${2:-testsite}\",\"seeds\":[\"$1\"]}" | python3 -c 'import sys,json; print(json.load(sys.stdin)["jobId"])'
+    -d "{\"siteId\":\"${2:-testsite}\",\"mode\":\"${3:-Full}\",\"seeds\":[\"$1\"]}" | python3 -c 'import sys,json; print(json.load(sys.stdin)["jobId"])'
 }
 
 # Prints the worker container whose log shows it processing the task (waits for the log line: console logging is async).
