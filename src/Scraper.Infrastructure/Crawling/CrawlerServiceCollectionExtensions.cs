@@ -7,6 +7,7 @@ using Polly;
 using Polly.Timeout;
 using Scraper.Application.Content;
 using Scraper.Application.Crawling;
+using Scraper.Infrastructure.Content;
 using Scraper.Infrastructure.Messaging;
 
 namespace Scraper.Infrastructure.Crawling;
@@ -55,6 +56,8 @@ public static class CrawlerServiceCollectionExtensions
         services.AddSingleton<IRobotsPolicy, RedisRobotsPolicy>();
         services.AddSingleton<ILinkExtractor, AngleSharpLinkExtractor>();
         services.AddSingleton<PoliteFetcher>();
+        services.AddSingleton<AngleSharpHtmlCleaner>();
+        services.AddSingleton<IHtmlCleaner>(provider => provider.GetRequiredService<AngleSharpHtmlCleaner>());
         services.AddSingleton<IDocumentValidator, DocumentValidator>();
         services.AddScoped<ProcessCrawlTask>();
 

@@ -35,7 +35,7 @@ change detection). Playwright, the new Site B (Plebmasters Forge) and pagination
 - [x] 1. `feat(sites): replace Site A GTACars with GTA BOOM`
 - [x] 2. `feat(domain): add version numbers, rejections and test-site fields`
 - [x] 3. `feat(application): add processing ports, validator and in-transaction processing`
-- [ ] 4. `feat(infrastructure): add AngleSharp HTML cleaner`
+- [x] 4. `feat(infrastructure): add AngleSharp HTML cleaner`
 - [ ] 5. `feat(infrastructure): add GTA BOOM extractor with raw-response fixtures`
 - [ ] 6. `feat(infrastructure): add GTA5-Mods extractor with raw-response fixtures`
 - [ ] 7. `feat(infrastructure): store documents, versions, metrics and rejections idempotently`
@@ -448,3 +448,16 @@ select downloads, likes, captured_at from metrics_snapshots order by captured_at
   - No content extractors are registered yet (the `IEnumerable<IContentExtractor>` is empty); `DocumentValidator` is
     registered in `AddCrawler()`.
   - Verified: Release build and format clean; `dotnet test` 336 passed, 0 skipped (18 new Application tests).
+- **2026-11-29: step 4, cleaner details.**
+  - Besides the port's `ToBlocks(html, rootSelector)`, the cleaner has `ToBlocks(IElement)` (Infrastructure only), so an
+    extractor parses the page once, reads its fields, then hands the content root over. The root is cloned, so the
+    extractor's document is never changed.
+  - Only `pre` becomes a code block; an inline `code` stays part of its paragraph's text (the plan's "`code` outside `p`"
+    would split sentences such as "set `topSpeed` to 160" into three blocks).
+  - A `dl`'s caption is the short label (≤ 80 characters) right before it, otherwise the last heading: GTA BOOM puts
+    "Tested Performance" in a `p` before its `dl`, and the other lists directly under an `h2`.
+  - `<br>` is kept as a marker character while text is collected, so source-code newlines stay plain whitespace while
+    `<br><br>` still separates paragraphs (GTA5-Mods descriptions are `<br>`-separated text in a `span`).
+  - Noise words are matched against whole id/class words split on spaces, `-` and `_` ("cookie-banner" → "cookie"), not
+    as substrings, so Tailwind classes such as `shadow-md` or `border` never match.
+  - Verified: 13 cleaner tests; full suite 349 passed, 0 skipped; format and Release build clean.
