@@ -21,6 +21,19 @@ internal static partial class FixtureFiles
         Assert.True(MarkupText(rawHtml).Contains(Squash(value), StringComparison.Ordinal), $"{what} '{value}' is not in the raw response.");
     }
 
+    /// <summary>
+    /// <paramref name="value"/> appears anywhere in the raw response, including data blocks such as JSON-LD (plain data
+    /// in the response; nothing has to run to read it). Whitespace is ignored.
+    /// </summary>
+    public static void AssertInRawResponse(string rawHtml, string? value, string what)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+        Assert.True(Squash(rawHtml).Contains(Squash(value), StringComparison.Ordinal), $"{what} '{value}' is not in the raw response.");
+    }
+
     private static readonly Dictionary<string, string> Cache = [];
 
     private static string MarkupText(string rawHtml)

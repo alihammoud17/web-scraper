@@ -12,5 +12,11 @@ Files marked *synthetic* are copies of a capture with one deliberate edit, for c
 | `gtaboom/vehicle-adder.html` | https://www.gtaboom.com/vehicles/adder-80bd | 2026-11-29 |
 | `gtaboom/vehicle-akula.html` | https://www.gtaboom.com/vehicles/akula-6fa1 (a helicopter: manufacturer "-", other spec rows) | 2026-11-29 |
 | `gtaboom/database-page-1.html` | https://www.gtaboom.com/gta-v-vehicles-database-1fbe | 2026-11-29 |
+| `gta5mods/listing-page-1.html` | https://www.gta5-mods.com/vehicles | 2026-11-29 |
+| `gta5mods/mod-oracle.html` | https://www.gta5-mods.com/vehicles/ubermacht-oracle-ii-xs-add-on-animated-legacy | 2026-11-29 |
+| `gta5mods/mod-stanier-remake.html` | https://www.gta5-mods.com/vehicles/vapid-stanier-remake (no "Add-On" tag) | 2026-11-29 |
+| `gta5mods/mod-oracle-counts-changed.html` | *synthetic:* `mod-oracle.html` with only the downloads (969 → 1,250) and likes (22 → 30) edited | 2026-11-29 |
+| `gta5mods/mod-oracle-description-changed.html` | *synthetic:* `mod-oracle.html` with one description sentence edited (both copies: desktop and mobile) | 2026-11-29 |
 
-GTA BOOM's own content is licensed CC BY-NC-SA 4.0 (© GTA BOOM); the fixtures are kept for testing only.
+GTA BOOM's own content is licensed CC BY-NC-SA 4.0 (© GTA BOOM); GTA5-Mods descriptions are their authors' text. The
+fixtures are kept for testing only and are never republished.
