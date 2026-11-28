@@ -42,6 +42,15 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - `tools/check-rate.sh` counts only requests to `testsite:8080`, so benchmark traffic in the same log can't fail the
   5 req/s proof (on a mixed log it would see 73 requests in one second).
 
+- `docs/compliance/sites.md`: rate TODOs replaced with the decided values and reasons (GTACars 0.5 req/s,
+  GTA5-Mods 0.5 req/s; Newswire 0.2 req/s, ≤ 200 pages, as seeded); local test sites listed. GTA5-Mods Terms of Use
+  and Privacy Policy read in full: nothing on robots, scraping, bots or AI. Rockstar Terms of Service (2025-02-28) read
+  in full: §2.3 explicitly forbids using the content as source material for Generative AI Tools (which Phase 2 RAG
+  does) and §6.4(3) covers information-collecting bots.
+- **Site B decision:** Rockstar Newswire will be replaced by another JS-rendered site whose terms allow crawling and AI
+  use; the switch is the first step of P8 (CLAUDE.md, README and the plan index say so). Newswire stays seeded until
+  then and can't be crawled meanwhile (`POST /crawls` rejects browser sites).
+
 ### Fixed
 - ADR 0010 said the upsert write paths were P4; they were built in P5.
 
