@@ -5,7 +5,7 @@
 - **Branch:** `p6-alignment` (from an up-to-date `main`)
 - **Goal:** Apply the new P/M numbering everywhere, close out P5, add a fast benchmark site so the 1/2/4-worker
   benchmark (P11) can show a speedup, and settle the compliance values.
-- **Status:** done (pending PR)
+- **Status:** done (PR #4)
 - **Approval:** approved in plan mode (2026-11-28)
 
 ## Context
@@ -315,3 +315,6 @@ catalog in every worker, and could leave `testsite` fast by mistake during a pol
   - It now snapshots `ratelimit:testsite:8080` after testsite's token and asserts the hash is unchanged after 20 bench
     tokens (a shared bucket would rewrite its `tokens`/`ts`), plus a loose `< 2 s` bound showing bench runs at its own
     rate (at 5 req/s it would take 3.8 s). Ran 5 times in a row locally: all passed.
+- **2026-11-29: closed out.** PR #4 was merged by rebase on 2026-11-28 (`41fdc1d`; same tree as the branch). The
+  CHANGELOG's `Unreleased` items moved to `[P6 · M2] Alignment: 2026-11-28 (PR #4)`; CLAUDE.md ticks P6 (milestone M2
+  complete) and the plan index marks it done. Committed on `p6-close-out`, as P5's close-out was its own commit.

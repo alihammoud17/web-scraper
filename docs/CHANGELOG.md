@@ -11,6 +11,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Changed
+- P6 closed out: its items moved from `Unreleased` into `[P6 · M2] … (PR #4)` below; CLAUDE.md ticks P6, which
+  completes milestone M2, and the plan index marks it done.
+
+## [P6 · M2] Alignment: 2026-11-28 (PR #4)
+
 ### Added
 - P6 plan `docs/plans/2026-11-28-p6-alignment.md` (alignment: numbering scheme, P5 close-out, benchmark site,
   compliance values).

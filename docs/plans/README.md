@@ -20,7 +20,7 @@ to the new numbers.
 | **M2 Distributed crawl core** | P3 Domain model & persistence | ✅ done (PR #1) | [2026-11-26-p3-domain-model-persistence.md](2026-11-26-p3-domain-model-persistence.md) |
 | | P4 Crawl core & politeness | ✅ done (PR #2) | [2026-11-27-p4-crawl-core-politeness.md](2026-11-27-p4-crawl-core-politeness.md) |
 | | P5 Queue, workers & fault tolerance | ✅ done (PR #3) | [2026-11-27-p5-queue-workers-fault-tolerance.md](2026-11-27-p5-queue-workers-fault-tolerance.md) |
-| | P6 Alignment | 🔄 in progress | [2026-11-28-p6-alignment.md](2026-11-28-p6-alignment.md) |
+| | P6 Alignment | ✅ done (PR #4) | [2026-11-28-p6-alignment.md](2026-11-28-p6-alignment.md) |
 | **M3 Content pipeline** | P7 Processing & versioning | ⏳ planned | |
 | | P8 JS rendering & 500+ pages (starts by replacing Site B, see `docs/compliance/sites.md`) | ⏳ planned | |
 | **M4 Serving** | P9 API, auth & search | ⏳ planned | |
