@@ -40,7 +40,7 @@ change detection). Playwright, the new Site B (Plebmasters Forge) and pagination
 - [x] 6. `feat(infrastructure): add GTA5-Mods extractor with raw-response fixtures`
 - [x] 7. `feat(infrastructure): store documents, versions, metrics and rejections idempotently`
 - [x] 8. `feat(application): re-queue known pages in incremental crawls`
-- [ ] 9. `feat(scripts): add content demo and versioning demo`
+- [x] 9. `feat(scripts): add content demo and versioning demo`
 - [ ] 10. `docs: add ADR 0013 and P7 manual tests`
 
 The plan file itself is committed with step 1 (as in P6).
@@ -514,3 +514,23 @@ select downloads, likes, captured_at from metrics_snapshots order by captured_at
   - Fixed on the way: `StartCrawl` published every start message with depth 0 regardless of the task; it now uses the
     task's depth (otherwise known pages would have been expanded by the worker, which reads the depth from the message).
   - Verified: 3 use-case tests + 1 store test; full suite 390 passed, 0 skipped; format and Release build clean.
+- **2026-11-29: step 9, demos, and a third TestSite alias.**
+  - **New site `testsite-versions`** (migration `AddVersioningTestSite`, compose alias, `/editable` only, depth 0): an
+    incremental crawl re-checks every known page of its site, and `testsite` already knows ~1,260 pages from benchmarks
+    and demos (1,000 re-checks at 5 req/s = over 3 minutes per crawl). The demo's site only ever knows editable pages,
+    so each incremental crawl takes about a second. Same reasoning as P6's `testsite-bench`: a separate authority gets its
+    own row, bucket and known pages with no new code path. `TestSiteFields` are shared by the local test sites
+    (`TestSiteFields.IsLocalTestSite`), so the validator accepts them for `testsite-*`.
+  - `TestSiteExtractor` (planned in the file list) came with this step; TestSite's `DELETE /editable/{id}` makes the
+    next GET answer 410 until a POST brings the page back.
+  - **`demo-versioning.sh` PASS in 8 s:** full → v1 "Original content."; POST + incremental → 200, 2 versions, v2 current;
+    incremental → 304, still 2; DELETE + incremental → 410, removed, 2 versions kept; POST + incremental → 200, removed
+    mark cleared, v3 "Restored content.".
+  - **`demo-content.sh` PASS in 542 s (live, 2026-11-29):** GTA BOOM 200 pages crawled, **190 vehicle documents**,
+    0 rejections; GTA5-Mods 71 pages, **40 mod documents**, 40 metrics snapshots, 0 rejections; no block contains an image
+    URL or a `/download/` link; the Adder has 29 blocks (Super, $1,000,000).
+  - **More GTA BOOM vehicles than estimated (190, not 144):** the database's `?view=list` variant (depth 1) lists about
+    100 vehicles instead of 48, so depth 2 held 148 vehicles and the 200-page budget ended the crawl before database
+    page 3. The budget did its job (bounded at 200 requests, about 7 minutes at 0.5 req/s).
+  - README Manual testing step 10 (both demos, queries, full vs incremental) is in this commit, with the step-2 counts
+    (6 sites) and the content tables named; CLAUDE.md layout lists the new scripts and aliases.

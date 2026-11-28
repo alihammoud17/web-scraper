@@ -130,9 +130,10 @@ docker compose logs migrator   # "Applying migration ..." up to AddContentProces
 \dt                                   -- 12 tables + __EFMigrationsHistory
 \d pages                              -- unique (site_id, url), FK ... ON DELETE RESTRICT
 \d document_versions                  -- unique (document_id, content_hash), index on vehicle_name
-select id, fetch_mode, requests_per_second, max_depth, max_pages from sites;   -- 5 rows (testsite: 5 req/s; testsite-bench: 200 req/s; both 1000 pages)
+select id, fetch_mode, requests_per_second, max_depth, max_pages from sites;   -- 6 rows: gtaboom, newswire, gta5mods, testsite (5 req/s), testsite-bench (200 req/s), testsite-versions (depth 0)
 ```
-Crawls (step 7) fill `crawl_jobs`, `crawl_tasks`, `pages`, `page_fetches` and `links`. Content blocks and versions come with processing (P7).
+Crawls (step 7) fill `crawl_jobs`, `crawl_tasks`, `pages`, `page_fetches` and `links`; content pages also fill `documents`,
+`document_versions`, `content_blocks`, `metrics_snapshots` or `document_rejections` (step 10).
 
 ### 3. Idempotency: the same write twice adds one row
 ```sql
@@ -218,6 +219,43 @@ alias, 200 req/s), so it still passes after a benchmark run. Then:
 ```bash
 docker compose logs --no-log-prefix testsite | grep -c ' /robots.txt '   # at most 1: cached in Redis for 24 h
 docker compose up -d --scale worker=2 worker                            # without the variable: probe off
+```
+
+### 10. Content: documents, versions and rejections
+Every successful HTML fetch of a site with an extractor (GTA BOOM, GTA5-Mods, TestSite's editable pages) is cleaned,
+extracted with CSS selectors, validated and hashed in the same transaction as the fetch (ADR 0013). A new content hash
+adds a version; unchanged content adds nothing; download and like counts go to `metrics_snapshots` and never change the
+hash. A candidate that fails validation is stored in `document_rejections` with its reasons.
+
+| Script | Scenario | Expected (RESULT: PASS) |
+|---|---|---|
+| `scripts/demo-versioning.sh` | TestSite's `/editable/<key>` on the `testsite-versions` alias: full crawl, edit, incremental crawls, delete, restore | Version 1 → edit → version 2 (version 1 kept) → no change → 304, still 2 versions → DELETE → 410, page marked removed (document kept) → POST → removed mark cleared, version 3. About 10 s |
+| `scripts/demo-content.sh` | **Live sites** (not in CI): GTA BOOM from the vehicles database, and GTA5-Mods listing pages 1–2, at 0.5 req/s each | GTA BOOM ≥ 100 vehicle documents (190 on 2026-11-29: 200 pages, the budget), GTA5-Mods 40 mod documents with 40 metrics snapshots, 0 blocks with image URLs or download links, 0 rejections. About 9 minutes |
+
+Look at the results:
+```sql
+select p.site_id, count(distinct d.id) as documents, count(v.id) as versions
+from documents d join pages p on p.id = d.page_id join document_versions v on v.document_id = d.id group by 1;
+
+select b.ordinal, b.block_type, b.kind, coalesce(b.text, b.caption) as text_or_caption
+from document_versions v join content_blocks b on b.document_version_id = v.id
+where v.vehicle_name = 'Truffade Adder' order by b.ordinal;                 -- headings, paragraphs and Spec/Value tables
+
+select v.title, v.site_fields from document_versions v where v.site_fields->>'site' = 'gta5mods' limit 3;   -- author, version, tags, dates
+select downloads, likes, captured_at from metrics_snapshots order by captured_at desc limit 5;              -- counters, outside the hash
+
+-- Rejection reasons: a broken selector after a site redesign shows up here as a jump
+select r.reason, count(*) from document_rejections, unnest(reasons) r(reason) group by 1 order by 2 desc;
+```
+
+**Full vs incremental crawls** (`"mode"` in `POST /crawls`):
+- **Full** (default): the seeds at depth 0, links followed up to the site's depth limit, no validators.
+- **Incremental:** the seeds at depth 0 **plus every known page of the site** (removed ones too, up to the page limit) at
+  the depth limit: each is fetched with `If-None-Match` / `If-Modified-Since` and not expanded. A 304 adds a fetch and no
+  content; a page that disappeared answers 404/410 and gets `pages.removed_at`; a later 200 clears it. Only an
+  incremental crawl notices that a page disappeared.
+```bash
+curl -X POST localhost:8080/crawls -H 'content-type: application/json' -d '{"siteId":"gtaboom","mode":"Incremental"}'
 ```
 
 When you're done, clean up with `docker compose down -v`.

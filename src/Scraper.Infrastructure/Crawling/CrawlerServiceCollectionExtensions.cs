@@ -61,6 +61,9 @@ public static class CrawlerServiceCollectionExtensions
         services.AddSingleton<IDocumentValidator, DocumentValidator>();
         services.AddSingleton<IContentExtractor, GtaBoomExtractor>();
         services.AddSingleton<IContentExtractor, Gta5ModsExtractor>();
+        // The local test sites' editable pages, for the versioning demo.
+        services.AddSingleton<IContentExtractor>(provider => new TestSiteExtractor(provider.GetRequiredService<AngleSharpHtmlCleaner>(), "testsite"));
+        services.AddSingleton<IContentExtractor>(provider => new TestSiteExtractor(provider.GetRequiredService<AngleSharpHtmlCleaner>(), "testsite-versions"));
         services.AddScoped<ProcessCrawlTask>();
 
         var attemptTimeout = int.TryParse(configuration["Crawler:AttemptTimeoutSeconds"], out var seconds) && seconds > 0

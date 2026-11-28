@@ -94,6 +94,10 @@ public sealed class ModelTests : IDisposable
         Assert.Equal(5m, SeededRate("testsite"));
         Assert.Equal(200m, SeededRate("testsite-bench"));
         Assert.Equal("testsite-bench:8080", ((NormalizedUrl)SeededSite("testsite-bench")[nameof(SiteConfig.BaseUrl)]!).Authority);
+        var versions = SeededSite("testsite-versions");
+        Assert.Equal("testsite-versions:8080", ((NormalizedUrl)versions[nameof(SiteConfig.BaseUrl)]!).Authority);
+        Assert.Equal(["/editable"], (IReadOnlyList<string>)versions[nameof(SiteConfig.AllowedPathPrefixes)]!);
+        Assert.Equal(0, versions[nameof(SiteConfig.MaxDepth)]); // editable pages are re-checked, never expanded
     }
 
     [Theory]

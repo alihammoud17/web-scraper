@@ -45,7 +45,8 @@ public sealed class DocumentValidator : IDocumentValidator
         {
             reasons.Add("missing site fields");
         }
-        else if (candidate.SiteFields.Site != candidate.SiteId)
+        else if (candidate.SiteFields.Site != candidate.SiteId
+            && !(candidate.SiteFields is TestSiteFields && TestSiteFields.IsLocalTestSite(candidate.SiteId)))
         {
             reasons.Add($"site fields are for '{candidate.SiteFields.Site}', not '{candidate.SiteId}'");
         }

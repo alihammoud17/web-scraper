@@ -74,6 +74,16 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   marked removed; a later 200 restores it. A full crawl still enqueues only the seeds. Tests: `StartCrawlIncrementalTests`
   and a store test for the known-page query.
 
+- `TestSiteExtractor`: TestSite's `/editable/{id}` pages as documents (kind `Page`) on `testsite` and the new
+  `testsite-versions` alias; TestSite's `/editable/{id}` also accepts `DELETE` (then answers 410 until a `POST`).
+- `testsite-versions` site (`http://testsite-versions:8080/`, `/editable` only, depth 0, 5 req/s): a third host name for
+  the TestSite container, because incremental crawls re-check every known page and `testsite` already knows ~1,000
+  benchmark pages. `TestSiteFields` are shared by the local test sites.
+- `scripts/demo-versioning.sh` (version 1 → edit → version 2 with version 1 kept → 304 → DELETE → removed → POST →
+  restored, version 3; PASS in 8 s) and `scripts/demo-content.sh` (live: GTA BOOM 190 vehicle documents, GTA5-Mods 40
+  mod documents with 40 metrics snapshots, 0 rejections, no image URLs or download links in any block; PASS in 9 min).
+  `start_crawl` in `lib.sh` takes a mode. README Manual testing step 10 (content, demos, queries, full vs incremental).
+
 ### Changed
 - **Site A is now GTA BOOM** (`gtaboom`, `https://www.gtaboom.com/`) instead of GTACars.net: GTACars has no terms page,
   while GTA BOOM licenses its own content CC BY-NC-SA 4.0 and has one server-rendered page per vehicle (the Phase 2 join
@@ -101,12 +111,17 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - Migration `AddContentProcessing`: `document_versions.version_number` (`NOT NULL`, no default, unique per document),
   `documents.last_processed_at`, and the `document_rejections` table (reasons `text[]`, unique `crawl_task_id`, index
   `(site_id, rejected_at)`, RESTRICT foreign keys to tasks, pages and sites).
+- Migration `AddVersioningTestSite`: seeds the `testsite-versions` site.
 - Migration `UpdateSiteSeedsForContentPipeline`: deletes the `gtacars` site (nothing references it), inserts `gtaboom`,
   sets `gta5mods.max_depth` to 1.
 
 ### Changed
 - P6 closed out: its items moved from `Unreleased` into `[P6 · M2] … (PR #4)` below; CLAUDE.md ticks P6, which
   completes milestone M2, and the plan index marks it done.
+
+### Configuration
+- `docker-compose.yml`: the `testsite` service gets a second network alias, `testsite-versions` (no new container, no
+  host port, no new setting).
 
 ## [P6 · M2] Alignment: 2026-11-28 (PR #4)
 

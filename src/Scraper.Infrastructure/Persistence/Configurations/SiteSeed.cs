@@ -30,6 +30,12 @@ internal static class SiteSeed
         // that the worker count, not the limit, sets the pace: only for the 1/2/4-worker benchmark. Sites are matched by
         // authority, so it gets its own row, token bucket and robots.txt cache, and testsite stays at 5 req/s.
         Site("testsite-bench", "Scraper Test Site (benchmark profile)", "http://testsite-bench:8080/", [], FetchMode.Http, 200m, maxDepth: 3, maxPages: 1000),
+
+        // A third host name for the same container, for the versioning demo: only /editable pages, never expanded (depth 0).
+        // Incremental crawls re-check every known page of a site, and testsite already knows ~1,000 benchmark pages
+        // (minutes at 5 req/s); this site only ever knows the demo's editable pages, so its incremental crawls take seconds.
+        Site("testsite-versions", "Scraper Test Site (versioning demo)", "http://testsite-versions:8080/", ["/editable"], FetchMode.Http, 5m,
+            maxDepth: 0, maxPages: 100, seedUrls: ["http://testsite-versions:8080/editable/demo"]),
     ];
 
     private static SiteConfig Site(
