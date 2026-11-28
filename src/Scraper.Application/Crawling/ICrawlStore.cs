@@ -56,7 +56,10 @@ public enum TaskOutcome
 /// <summary>A child URL to enqueue: a link one level deeper, or a redirect target at the same depth.</summary>
 public sealed record ChildTask(Domain.Urls.NormalizedUrl Url, int Depth);
 
-/// <summary>Everything one successful (or skipped) attempt writes, in a single transaction.</summary>
+/// <summary>
+/// Everything one successful (or skipped) attempt writes, in a single transaction: page, fetch, links, children, the
+/// task's status and the processed content (a document version, or a rejection). Null content means none.
+/// </summary>
 public sealed record TaskCompletion(
     CrawlTaskMessage Message,
     TaskOutcome Outcome,
@@ -65,7 +68,27 @@ public sealed record TaskCompletion(
     IReadOnlyList<DiscoveredLink> Links,
     IReadOnlyList<ChildTask> Children,
     string? SkipReason,
-    DateTimeOffset At);
+    DateTimeOffset At,
+    TaskContent? Content = null);
+
+/// <summary>What processing made of a fetched page.</summary>
+public abstract record TaskContent
+{
+    private TaskContent()
+    {
+    }
+
+    /// <summary>
+    /// Nothing to store: a listing or tool page, a 304/404/redirect, a non-HTML body, or a site without an extractor.
+    /// </summary>
+    public sealed record None : TaskContent;
+
+    /// <summary>A valid document: stored as a new version only if its content hash is new for the page.</summary>
+    public sealed record Document(Content.ValidDocument Valid) : TaskContent;
+
+    /// <summary>The candidate failed validation or the extractor failed: stored with its reasons.</summary>
+    public sealed record Rejected(IReadOnlyList<string> Reasons, string? Title) : TaskContent;
+}
 
 /// <summary>Why and after how many attempts a task was given up.</summary>
 public sealed record DeadLetterNotice(CrawlTaskMessage Message, string Reason);

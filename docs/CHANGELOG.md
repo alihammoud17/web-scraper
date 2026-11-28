@@ -22,6 +22,17 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - Tests: `DocumentVersioningTests` (version numbers, newest fetch wins, revert, rejection reasons, TestSite hashing) and model
   tests for the new unique keys and the `TestSiteFields` jsonb round trip.
 
+- Application `Content/` ports for processing: `IHtmlCleaner` (HTML → ordered blocks), `IContentExtractor` (one per site,
+  CSS selectors, pure) returning `NotADocument` / `Extracted(DocumentCandidate)` / `Failed`, and `IDocumentValidator`.
+- `DocumentValidator`: required site, URL, title (≤ 300 characters), ≥ 1 block, crawl time and site fields of the
+  page's own site; GTA BOOM also needs vehicle name, manufacturer, class and a table block; GTA5-Mods an author and a
+  publish date. A valid candidate comes back with its canonical content and hash; an invalid one with every reason.
+- `ProcessCrawlTask` processes content in memory before the commit: a 2xx HTML body of a site with an extractor →
+  extract → validate → `TaskCompletion.Content` (`Document` or `Rejected`). 304, 404/410, redirects, non-HTML bodies and
+  sites without an extractor carry no content. An extractor exception becomes a rejection ("extractor error: …"), so a
+  parser bug never dead-letters a good fetch. The version's capture time is the fetch time.
+- Tests: `DocumentValidatorTests` and `ProcessCrawlTaskContentTests`.
+
 ### Changed
 - **Site A is now GTA BOOM** (`gtaboom`, `https://www.gtaboom.com/`) instead of GTACars.net: GTACars has no terms page,
   while GTA BOOM licenses its own content CC BY-NC-SA 4.0 and has one server-rendered page per vehicle (the Phase 2 join

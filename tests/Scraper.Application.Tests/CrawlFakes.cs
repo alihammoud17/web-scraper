@@ -1,3 +1,4 @@
+using Scraper.Application.Content;
 using Scraper.Application.Crawling;
 using Scraper.Domain.Crawling;
 using Scraper.Domain.Sites;
@@ -34,6 +35,9 @@ internal sealed class CrawlFakes
 
     public FakeExtractor Extractor { get; } = new();
 
+    /// <summary>Content extractors by site; empty unless a test adds one.</summary>
+    public List<IContentExtractor> ContentExtractors { get; } = [];
+
     public CrawlFakes()
     {
         Store = new FakeStore(Events);
@@ -44,7 +48,7 @@ internal sealed class CrawlFakes
     }
 
     public ProcessCrawlTask Processor(RetryOptions? options = null) => new(
-        Store, Sites, new PoliteFetcher(Sites, Robots, Fetcher), Extractor, Seen, Budget, Queue,
+        Store, Sites, new PoliteFetcher(Sites, Robots, Fetcher), Extractor, ContentExtractors, new DocumentValidator(), Seen, Budget, Queue,
         new RetryPolicy(options ?? RetryOptions.Default), new FakeClassifier(), TimeProvider.System);
 
     public static CrawlTaskMessage Message(string url = "http://testsite:8080/pages/1", int depth = 0, int attempt = 1) =>
