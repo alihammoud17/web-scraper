@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>New Maven Version 3.10.2 not showing up for Maven Tooling - Using Jenkins - Jenkins</title>
+    <meta name="description" content="Jenkins setup: 2.580.2 
+Hello, 
+a new Maven version 3.10.2 was released on 22.11.2026: Pony Mail 
+Normally a new Maven version will become available shortly after the release in Jenkins for Maven Tooling, but it is not y…">
+    <meta name="generator" content="Discourse 2026.12.0-latest - https://github.com/discourse/discourse version 460e972fe000d9480f8591b4ba23d62e42862b94">
+<link rel="icon" type="image/svg+xml" href="https://europe1.discourse-cdn.com/flex013/uploads/jenkins/optimized/2X/d/d39b43eb9f2a7934a3a08f9a402f2408f591a6ec_2_32x32.svg">
+<link rel="apple-touch-icon" type="image/png" href="https://europe1.discourse-cdn.com/flex013/uploads/jenkins/optimized/2X/1/1bcbdb6131e5be3bfea30bf5e699a29f84e9236a_2_180x180.png">
+<meta name="theme-color" media="all" content="#ffffff">
+
+<meta name="color-scheme" content="light">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
+<link rel="canonical" href="https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742" />
+
+<meta name="discourse-track-view-session-id" content="BkcamjilCkqdy3HKpE4ZRXBd7L5sa2v2">
+  <link rel="search" type="application/opensearchdescription+xml" href="https://community.jenkins.io/opensearch.xml" title="Jenkins Search">
+
+    
+    <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/color_definitions_light_4_1_118b50aae67b6ac51efb4fda21f00987a30da4ea.css?__ws=community.jenkins.io" media="all" rel="stylesheet" class="light-scheme" data-scheme-id="4"/>
+
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common"  />
+
+
+
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/boards_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="boards"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/checklist_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="checklist"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-adplugin_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-adplugin"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-ai_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-ai"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-assign_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-assign"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-cakeday_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-cakeday"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-chat-integration_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-chat-integration"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-data-explorer_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-data-explorer"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-details_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-details"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-gamification_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-gamification"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-github_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-github"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-graphviz_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-graphviz"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-lazy-videos_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-lazy-videos"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-local-dates_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-local-dates"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-math_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-math"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-narrative-bot_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-narrative-bot"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-policy_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-policy"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-post-voting_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-post-voting"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-presence_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-presence"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-reactions_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-reactions"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-rewind_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-rewind"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-rss-polling_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-rss-polling"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-solved_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-solved"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-templates_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-templates"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-topic-voting_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-topic-voting"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-user-notes_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-user-notes"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-workflows_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-workflows"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-yearly-review_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-yearly-review"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/footnote_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="footnote"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/hosted-site_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="hosted-site"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/poll_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="poll"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/spoiler-alert_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="spoiler-alert"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-ai_mobile_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="discourse-ai_mobile"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-assign_mobile_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="discourse-assign_mobile"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-gamification_mobile_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="discourse-gamification_mobile"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-reactions_mobile_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="discourse-reactions_mobile"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-rewind_mobile_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="discourse-rewind_mobile"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-ai_desktop_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="discourse-ai_desktop"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-gamification_desktop_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="discourse-gamification_desktop"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-reactions_desktop_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="discourse-reactions_desktop"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/poll_desktop_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="poll_desktop"  />
+
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_2_701df0f9210b9010523eba580c5bd7bc363b2cb2.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="2" data-theme-name="custom header links"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_48_6809f0b42d1e330c514cdce73d39d73c5f1bc01a.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="48" data-theme-name="discourse-mermaid-theme-component"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_7_b50d58d104bd42152e57f7131d4ef54026dde1f3.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="7" data-theme-name="icon header links"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_35_1e2972f9a1da656f68499204a1f1f007a16e4613.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="35" data-theme-name="md-composer-extras"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_9_3c8b18c1ec07c4150b60da3c71f1c48f39e76dd4.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="9" data-theme-name="scroll to top"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_10_f0b4661f74ed1274705ac39eefe07ed3cd7f6306.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="10" data-theme-name="sidebar theme toggle"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_44_addd49287a71d756d215e794cde74c8cb4cd0f17.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="44" data-theme-name="unformatted code detector"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_11_ff89ea106578c4e815adb87d4b88af94cb32bd15.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="11" data-theme-name="user card directory"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_1_a50a9b6c6563bacf65b084af296877494a79da05.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="1" data-theme-name="default"/>
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/mobile_theme_35_183413dd6b43379d7e4d671b5e09105599010384.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="mobile_theme" data-theme-id="35" data-theme-name="md-composer-extras"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/mobile_theme_9_5226db7fa6c8ad41967e0b291ae789f67c1b53d4.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="mobile_theme" data-theme-id="9" data-theme-name="scroll to top"/>
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/desktop_theme_43_c4f1d2c4a74abe033b4557419277af152b4eb646.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="desktop_theme" data-theme-id="43" data-theme-name="discourse top contributors sidebar"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/desktop_theme_35_d3e3a18c2d94787bcd200f7eb0b81e7c0e809f2b.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="desktop_theme" data-theme-id="35" data-theme-name="md-composer-extras"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/desktop_theme_9_8466a95f4e4a8f46f32f05e221aff8527e7d3441.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="desktop_theme" data-theme-id="9" data-theme-name="scroll to top"/>
+
+
+
+
+    
+    
+        <link rel="alternate nofollow" type="application/rss+xml" title="RSS feed of &#39;New Maven Version 3.10.2 not showing up for Maven Tooling&#39;" href="https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742.rss" />
+    <meta property="og:site_name" content="Jenkins" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://europe1.discourse-cdn.com/flex013/uploads/jenkins/original/1X/8e361fce31aca57deff7a39d3c06f33c2f2f6d22.png" />
+<meta property="og:image" content="https://europe1.discourse-cdn.com/flex013/uploads/jenkins/original/1X/8e361fce31aca57deff7a39d3c06f33c2f2f6d22.png" />
+<meta property="og:url" content="https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742" />
+<meta name="twitter:url" content="https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742" />
+<meta property="og:title" content="New Maven Version 3.10.2 not showing up for Maven Tooling" />
+<meta name="twitter:title" content="New Maven Version 3.10.2 not showing up for Maven Tooling" />
+<meta property="og:description" content="Jenkins setup: 2.580.2  Hello,  a new Maven version 3.10.2 was released on 22.11.2026: Pony Mail  Normally a new Maven version will become available shortly after the release in Jenkins for Maven Tooling, but it is not yet there: https://updates.jenkins.io/updates/hudson.tasks.Maven.MavenInstaller.json  downloadService.post(&#39;hudson.tasks.Maven.MavenInstaller&#39;,{&quot;list&quot;: [     {     &quot;id&quot;: &quot;3.10.1&quot;,     &quot;name&quot;: &quot;3.10.1&quot;,     &quot;url&quot;: &quot;``https://repo.maven.apache.org/maven2/org/apache/maven/apache-mave..." />
+<meta name="twitter:description" content="Jenkins setup: 2.580.2  Hello,  a new Maven version 3.10.2 was released on 22.11.2026: Pony Mail  Normally a new Maven version will become available shortly after the release in Jenkins for Maven Tooling, but it is not yet there: https://updates.jenkins.io/updates/hudson.tasks.Maven.MavenInstaller.json  downloadService.post(&#39;hudson.tasks.Maven.MavenInstaller&#39;,{&quot;list&quot;: [     {     &quot;id&quot;: &quot;3.10.1&quot;,     &quot;name&quot;: &quot;3.10.1&quot;,     &quot;url&quot;: &quot;``https://repo.maven.apache.org/maven2/org/apache/maven/apache-mave..." />
+<meta property="og:article:section" content="Using Jenkins" />
+<meta property="og:article:section:color" content="0088CC" />
+<meta name="twitter:label1" value="Reading time" />
+<meta name="twitter:data1" value="1 min 🕑" />
+<meta name="twitter:label2" value="Likes" />
+<meta name="twitter:data2" value="1 ❤" />
+<meta property="article:published_time" content="2026-11-26T09:22:01+00:00" />
+<meta property="og:ignore_canonical" content="true" />
+
+
+    <link rel="alternate" type="text/markdown" href="https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742.md">
+    
+<script type="application/ld+json">{"@context":"http://schema.org","@type":"QAPage","name":"New Maven Version 3.10.2 not showing up for Maven Tooling","datePublished":"2026-11-26T09:22:01.388Z","mainEntity":{"@type":"Question","answerCount":3,"author":{"@type":"Person","name":"rmontag-ap","url":"https://community.jenkins.io/u/rmontag-ap"},"dateModified":"2026-11-26T09:44:27.910Z","datePublished":"2026-11-26T09:22:01.388Z","name":"New Maven Version 3.10.2 not showing up for Maven Tooling","text":"Jenkins setup: 2.580.2\n\nHello,\n\na new Maven version 3.10.2 was released on 22.11.2026: Pony Mail\n\nNormally a new Maven version will become available shortly after the release in Jenkins for Maven Tooling, but it is not yet there: https://updates.jenkins.io/updates/hudson.tasks.Maven.MavenInstaller.json\n\ndownloadService.post('hudson.tasks.Maven.MavenInstaller',{\"list\": [     {     \"id\": \"3.10.1\",     \"name\": \"3.10.1\",     \"url\": \"``https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.1/apache-maven-3.10.1-bin.zip``\"\n\n},...\n\nWhere on github/jira I can check/ask/report for this?\n\nGreetings,\n\nRainer","upvoteCount":0,"acceptedAnswer":[{"@type":"Answer","author":{"@type":"Person","name":"rachelwilson","url":"https://community.jenkins.io/u/rachelwilson"},"dateModified":"2026-11-26T12:09:49.087Z","datePublished":"2026-11-26T12:09:49.057Z","text":"you dont have to wait for that list, it lags behind central sometimes. add a maven installation with the zip extraction installer pointed at the 3.10.2 bin zip on central (i wrote up the exact fields here Jenkins Maven 3.10.2 not showing in Maven tool installations: installer list stops at 3.10.1 | Vectle if it helps) and builds can use it today, then switch back once 3.10.2 shows up in the apache list.","upvoteCount":0,"url":"https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742/2"}],"suggestedAnswer":[{"@type":"Answer","author":{"@type":"Person","name":"MarkEWaite","url":"https://community.jenkins.io/u/MarkEWaite"},"dateModified":"2026-11-26T13:17:49.283Z","datePublished":"2026-11-26T13:11:53.151Z","text":"The answer from @rachelwilson is excellent and is the correct configuration advice.\n\nThe Maven tool downloads Apache Maven from Maven Central.  Downloading Apache Maven from Maven central is NOT a good practice for production environments. It risks performing repeated downloads of the same file for each ephemeral agent that is started.  Maven Central intentionally applies rate limiting based on repeated downloads.  Downloading the Apache Maven tool from Maven central could rate limit a production Jenkins controller and block all downloads, including other artifacts.\n\nThe recommended and preferred approach is to download Apache Maven using other installers, for example downloading it from a URL hosted on your own network with ZIP Tool Installer, having it pre-installed in agent docker images, or executing a script to download from a URL hosted on your own network.\n\nMore information about Maven Central rate limiting is available in blog posts:\n\nOpen Infrastructure is Not Free: A Joint Statement on Sustainable Stewardship – Open Source Security Foundation\n\nThe Hidden Costs of Package Registries | OpenSSF Blog\n\nOpen is Not Costless: Reclaiming Sustainable Infrastructure\n\nThe Maven Central documentation provides details about the current implementation:\n\n429 Too Many Requests and Maven Central consumption limits - Documentation\n\n[image] rmontag-ap:\n\nWhere on github/jira I can check/ask/report for this?\n\nThe “Other notable content” section of the Jenkins update center page includes a link to the site layout page.  The site layout page includes a link to the crawler repository.  That is the repository that should receive issue reports.","upvoteCount":1,"url":"https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742/3"},{"@type":"Answer","author":{"@type":"Person","name":"rmontag-ap","url":"https://community.jenkins.io/u/rmontag-ap"},"dateModified":"2026-11-26T13:21:49.146Z","datePublished":"2026-11-26T13:21:49.033Z","text":"Thank you Mark for the advice on using Maven Tooling and for the link to the github crawler repository, that’s what I was looking for exactly.\n\nGreetings,\n\nRainer","upvoteCount":0,"url":"https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742/4"}]}}</script>
+  </head>
+  <body class="crawler ">
+    
+    <header>
+  <a href="/">Jenkins</a>
+</header>
+
+    <div id="main-outlet" class="wrap" role="main">
+        <div id="topic-title">
+    <h1>
+      <a href="/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742">New Maven Version 3.10.2 not showing up for Maven Tooling</a>
+    </h1>
+
+      <div class="topic-category" itemscope itemtype="http://schema.org/BreadcrumbList">
+          <span itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
+            <a href="/c/using-jenkins/7" class="badge-wrapper bullet" itemprop="item">
+              <span class='badge-category-bg' style='background-color: #0088CC'></span>
+              <span class='badge-category clear-badge'>
+                <span class='category-name' itemprop='name'>Using Jenkins</span>
+              </span>
+            </a>
+            <meta itemprop="position" content="1" />
+          </span>
+        <span itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
+          <meta itemprop="name" content="New Maven Version 3.10.2 not showing up for Maven Tooling" />
+          <link itemprop="item" href="https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742" />
+          <meta itemprop="position" content="2" />
+        </span>
+      </div>
+
+  </div>
+
+  
+
+    <div itemscope="itemscope" itemtype="https://schema.org/QAPage">
+      <meta itemprop='name' content='New Maven Version 3.10.2 not showing up for Maven Tooling'>
+      <link itemprop='url' href='https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742'>
+      <meta itemprop='datePublished' content='2026-11-26T09:22:01Z'>
+      <meta itemprop='keywords' content=''>
+
+      
+
+        <div itemprop="mainEntity" itemscope="itemscope" itemtype="https://schema.org/Question">
+          <meta itemprop='answerCount' content='3'><meta itemprop='datePublished' content='2026-11-26T09:22:01Z'><meta itemprop='name' content='New Maven Version 3.10.2 not showing up for Maven Tooling'><meta itemprop='upvoteCount' content='0'>
+
+
+          <div id='post_1' data-qa-question="true" class='topic-body crawler-post'>
+            <div class='crawler-post-meta'>
+              <span class="creator" itemprop="author" itemscope="itemscope" itemtype="http://schema.org/Person">
+                <a rel='nofollow' href='https://community.jenkins.io/u/rmontag-ap'><span itemprop="name">rmontag-ap</span></a>
+                  <meta itemprop='url' content='https://community.jenkins.io/u/rmontag-ap'>
+                (Rmontag Ap)
+              </span>
+
+
+
+              <span class="crawler-post-infos">
+                  <time  datetime='2026-11-26T09:22:01Z' class='post-time'>
+                    November 26, 2026,  9:22am
+                  </time>
+                  <meta itemprop='dateModified' content='2026-11-26T09:44:27Z'>
+              <span itemprop="position">1</span>
+              </span>
+            </div>
+            <div class='post' itemprop="text">
+              <p>Jenkins setup: 2.580.2</p>
+<p>Hello,<br>
+a new Maven version 3.10.2 was released on 22.11.2026: <a href="https://lists.apache.org/thread/p0zb6fr5oq72cryt67x3t14j5cz68dn8" class="inline-onebox" rel="noopener nofollow ugc">Pony Mail</a><br>
+Normally a new Maven version will become available shortly after the release in Jenkins for Maven Tooling, but it is not yet there: <a href="https://updates.jenkins.io/updates/hudson.tasks.Maven.MavenInstaller.json">https://updates.jenkins.io/updates/hudson.tasks.Maven.MavenInstaller.json</a></p>
+<p><code>downloadService.post('hudson.tasks.Maven.MavenInstaller',{"list": [     {     "id": "3.10.1",     "name": "3.10.1",     "url": "``https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.1/apache-maven-3.10.1-bin.zip``"</code><br>
+<code>  },...</code></p>
+<p>Where on github/jira I can check/ask/report for this?</p>
+<p>Greetings,<br>
+Rainer</p>
+            </div>
+
+
+
+            
+
+
+          </div>
+          <div id='post_2' itemprop="acceptedAnswer" itemscope="itemscope" itemtype="https://schema.org/Answer" class='topic-body crawler-post'>
+            <div class='crawler-post-meta'>
+              <span class="creator" itemprop="author" itemscope="itemscope" itemtype="http://schema.org/Person">
+                <a rel='nofollow' href='https://community.jenkins.io/u/rachelwilson'><span itemprop="name">rachelwilson</span></a>
+                  <meta itemprop='url' content='https://community.jenkins.io/u/rachelwilson'>
+                
+              </span>
+
+
+
+              <span class="crawler-post-infos">
+                  <time itemprop="datePublished" datetime='2026-11-26T12:09:49Z' class='post-time'>
+                    November 26, 2026, 12:09pm
+                  </time>
+                  <meta itemprop='dateModified' content='2026-11-26T12:09:49Z'>
+              <span itemprop="position">2</span>
+              </span>
+            </div>
+            <div class='post' itemprop="text">
+              <p>you dont have to wait for that list, it lags behind central sometimes. add a maven installation with the zip extraction installer pointed at the 3.10.2 bin zip on central (i wrote up the exact fields here <a href="https://vectle.com/skills/skl_nnnkyJbcxbdgQA-tVcFKaA" class="inline-onebox" rel="noopener nofollow ugc">Jenkins Maven 3.10.2 not showing in Maven tool installations: installer list stops at 3.10.1 | Vectle</a> if it helps) and builds can use it today, then switch back once 3.10.2 shows up in the apache list.</p>
+            </div>
+
+
+
+            
+
+<meta itemprop='upvoteCount' content='0'><meta itemprop='url' content='https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742/2'>
+          </div>
+          <div id='post_3' itemprop="suggestedAnswer" itemscope="itemscope" itemtype="https://schema.org/Answer" class='topic-body crawler-post'>
+            <div class='crawler-post-meta'>
+              <span class="creator" itemprop="author" itemscope="itemscope" itemtype="http://schema.org/Person">
+                <a rel='nofollow' href='https://community.jenkins.io/u/MarkEWaite'><span itemprop="name">MarkEWaite</span></a>
+                  <meta itemprop='url' content='https://community.jenkins.io/u/MarkEWaite'>
+                (Mark Waite)
+              </span>
+
+
+
+              <span class="crawler-post-infos">
+                  <time itemprop="datePublished" datetime='2026-11-26T13:11:53Z' class='post-time'>
+                    November 26, 2026,  1:11pm
+                  </time>
+                  <meta itemprop='dateModified' content='2026-11-26T13:17:49Z'>
+              <span itemprop="position">3</span>
+              </span>
+            </div>
+            <div class='post' itemprop="text">
+              <p>The answer from <a class="mention" href="/u/rachelwilson">@rachelwilson</a> is excellent and is the correct configuration advice.</p>
+<p>The Maven tool downloads Apache Maven from Maven Central.  Downloading Apache Maven from Maven central is <strong>NOT</strong> a good practice for production environments. It risks performing repeated downloads of the same file for each ephemeral agent that is started.  Maven Central intentionally applies rate limiting based on repeated downloads.  Downloading the Apache Maven tool from Maven central could rate limit a production Jenkins controller and block all downloads, including other artifacts.</p>
+<p>The recommended and preferred approach is to download Apache Maven using other installers, for example downloading it from a URL hosted on your own network with ZIP Tool Installer, having it pre-installed in agent docker images, or executing a script to download from a URL hosted on your own network.</p>
+<p>More information about Maven Central rate limiting is available in blog posts:</p>
+<ul>
+<li><a href="https://openssf.org/blog/2025/09/23/open-infrastructure-is-not-free-a-joint-statement-on-sustainable-stewardship/" class="inline-onebox">Open Infrastructure is Not Free: A Joint Statement on Sustainable Stewardship – Open Source Security Foundation</a></li>
+<li><a href="https://openssf.org/blog/2026/05/06/open-infrastructure-is-not-free-part-ii-the-hidden-cost-of-running-package-registries/" class="inline-onebox">The Hidden Costs of Package Registries | OpenSSF Blog</a></li>
+<li><a href="https://www.sonatype.com/blog/open-is-not-costless-reclaiming-sustainable-infrastructure" class="inline-onebox">Open is Not Costless: Reclaiming Sustainable Infrastructure</a></li>
+</ul>
+<p>The Maven Central documentation provides details about the current implementation:</p>
+<ul>
+<li><a href="https://central.sonatype.org/faq/429-error/" class="inline-onebox">429 Too Many Requests and Maven Central consumption limits - Documentation</a></li>
+</ul>
+<aside class="quote no-group" data-username="rmontag-ap" data-post="1" data-topic="37742">
+<div class="title">
+<div class="quote-controls"></div>
+<img alt="" width="24" height="24" src="https://dub1.discourse-cdn.com/flex013/user_avatar/community.jenkins.io/rmontag-ap/48/10849_2.png" class="avatar"> rmontag-ap:</div>
+<blockquote>
+<p>Where on github/jira I can check/ask/report for this?</p>
+</blockquote>
+</aside>
+<p>The “<a href="https://updates.jenkins.io/#other-notable-content">Other notable content</a>” section of the <a href="https://updates.jenkins.io/">Jenkins update center page</a> includes a link to the <a href="https://github.com/jenkins-infra/update-center2/blob/dfdf091596b1ee5f23f2340500521634b55c39a8/site/LAYOUT.md">site layout</a> page.  The site layout page includes a link to the <a href="https://github.com/jenkins-infra/crawler">crawler repository</a>.  That is the repository that should receive <a href="https://github.com/jenkins-infra/crawler/issues">issue reports</a>.</p>
+            </div>
+
+
+
+            
+
+<meta itemprop='upvoteCount' content='1'><meta itemprop='url' content='https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742/3'>
+          </div>
+          <div id='post_4' itemprop="suggestedAnswer" itemscope="itemscope" itemtype="https://schema.org/Answer" class='topic-body crawler-post'>
+            <div class='crawler-post-meta'>
+              <span class="creator" itemprop="author" itemscope="itemscope" itemtype="http://schema.org/Person">
+                <a rel='nofollow' href='https://community.jenkins.io/u/rmontag-ap'><span itemprop="name">rmontag-ap</span></a>
+                  <meta itemprop='url' content='https://community.jenkins.io/u/rmontag-ap'>
+                (Rmontag Ap)
+              </span>
+
+
+
+              <span class="crawler-post-infos">
+                  <time itemprop="datePublished" datetime='2026-11-26T13:21:49Z' class='post-time'>
+                    November 26, 2026,  1:21pm
+                  </time>
+                  <meta itemprop='dateModified' content='2026-11-26T13:21:49Z'>
+              <span itemprop="position">4</span>
+              </span>
+            </div>
+            <div class='post' itemprop="text">
+              <p>Thank you Mark for the advice on using Maven Tooling and for the link to the github crawler repository, that’s what I was looking for exactly.</p>
+<p>Greetings,<br>
+Rainer</p>
+            </div>
+
+
+
+            
+
+<meta itemprop='upvoteCount' content='0'><meta itemprop='url' content='https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742/4'>
+          </div>
+
+        </div>
+    </div>
+
+
+    <div id="related-topics" class="more-topics__list " role="complementary" aria-labelledby="related-topics-title">
+  <h3 id="related-topics-title" class="more-topics__list-title">
+    Related topics
+  </h3>
+  <div class="topic-list-container" itemscope itemtype='http://schema.org/ItemList'>
+    <meta itemprop='itemListOrder' content='http://schema.org/ItemListOrderDescending'>
+    <table class='topic-list'>
+      <thead>
+        <tr>
+          <th>Topic</th>
+          <th></th>
+          <th class="replies">Replies</th>
+          <th class="views">Views</th>
+          <th>Activity</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="topic-list-item" id="topic-list-item-12094">
+            <td class="main-link" itemprop='itemListElement' itemscope itemtype='http://schema.org/ListItem'>
+              <meta itemprop='position' content='1'>
+              <span class="link-top-line">
+                <a itemprop='url' href='https://community.jenkins.io/t/error-auto-installing-maven-tool/12094' class='title raw-link raw-topic-link'>Error auto-installing maven tool</a>
+              </span>
+              <div class="link-bottom-line">
+                  <a href='/c/using-jenkins/7' class='badge-wrapper bullet'>
+                    <span class='badge-category-bg' style='background-color: #0088CC'></span>
+                    <span class='badge-category clear-badge'>
+                      <span class='category-name'>Using Jenkins</span>
+                    </span>
+                  </a>
+                  <div class="discourse-tags">
+                      <a href='https://community.jenkins.io/tag/question/5' class='discourse-tag'>question</a>
+                      ,&nbsp;
+                      <a href='https://community.jenkins.io/tag/pipeline/45' class='discourse-tag'>pipeline</a>
+                      
+                  </div>
+              </div>
+            </td>
+            <td class="replies">
+              <span class='posts' title='posts'>3</span>
+            </td>
+            <td class="views">
+              <span class='views' title='views'>1558</span>
+            </td>
+            <td>
+              January 31, 2024
+            </td>
+          </tr>
+          <tr class="topic-list-item" id="topic-list-item-12032">
+            <td class="main-link" itemprop='itemListElement' itemscope itemtype='http://schema.org/ListItem'>
+              <meta itemprop='position' content='2'>
+              <span class="link-top-line">
+                <a itemprop='url' href='https://community.jenkins.io/t/can-we-upload-the-new-tag-2-442-to-mvnrepository/12032' class='title raw-link raw-topic-link'>Can we upload the new tag（2.442）to mvnrepository？</a>
+              </span>
+              <div class="link-bottom-line">
+                  <a href='/c/using-jenkins/7' class='badge-wrapper bullet'>
+                    <span class='badge-category-bg' style='background-color: #0088CC'></span>
+                    <span class='badge-category clear-badge'>
+                      <span class='category-name'>Using Jenkins</span>
+                    </span>
+                  </a>
+                  <div class="discourse-tags">
+                  </div>
+              </div>
+            </td>
+            <td class="replies">
+              <span class='posts' title='posts'>2</span>
+            </td>
+            <td class="views">
+              <span class='views' title='views'>395</span>
+            </td>
+            <td>
+              January 26, 2024
+            </td>
+          </tr>
+          <tr class="topic-list-item" id="topic-list-item-17817">
+            <td class="main-link" itemprop='itemListElement' itemscope itemtype='http://schema.org/ListItem'>
+              <meta itemprop='position' content='3'>
+              <span class="link-top-line">
+                <a itemprop='url' href='https://community.jenkins.io/t/error-failed-to-download-will-retry-from-controller-also-hudson-remoting-channel-callsitestacktrace-remote-call-to-jnlp4-connect-connection-from-slave-id/17817' class='title raw-link raw-topic-link'>ERROR: Failed to download will retry from controller Also: hudson.remoting.Channel$CallSiteStackTrace: Remote call to JNLP4-connect connection from &lt;Slave id&gt;</a>
+              </span>
+              <div class="link-bottom-line">
+                  <a href='/c/using-jenkins/7' class='badge-wrapper bullet'>
+                    <span class='badge-category-bg' style='background-color: #0088CC'></span>
+                    <span class='badge-category clear-badge'>
+                      <span class='category-name'>Using Jenkins</span>
+                    </span>
+                  </a>
+                  <div class="discourse-tags">
+                  </div>
+              </div>
+            </td>
+            <td class="replies">
+              <span class='posts' title='posts'>4</span>
+            </td>
+            <td class="views">
+              <span class='views' title='views'>1558</span>
+            </td>
+            <td>
+              August 2, 2024
+            </td>
+          </tr>
+          <tr class="topic-list-item" id="topic-list-item-37641">
+            <td class="main-link" itemprop='itemListElement' itemscope itemtype='http://schema.org/ListItem'>
+              <meta itemprop='position' content='4'>
+              <span class="link-top-line">
+                <a itemprop='url' href='https://community.jenkins.io/t/maven-fails-to-launch/37641' class='title raw-link raw-topic-link'>Maven fails to launch</a>
+              </span>
+              <div class="link-bottom-line">
+                  <a href='/c/using-jenkins/support/8' class='badge-wrapper bullet'>
+                    <span class='badge-category-bg' style='background-color: #0088CC'></span>
+                    <span class='badge-category clear-badge'>
+                      <span class='category-name'>Ask a question</span>
+                    </span>
+                  </a>
+                  <div class="discourse-tags">
+                      <a href='https://community.jenkins.io/tag/question/5' class='discourse-tag'>question</a>
+                      ,&nbsp;
+                      <a href='https://community.jenkins.io/tag/maven/63' class='discourse-tag'>maven</a>
+                      
+                  </div>
+              </div>
+            </td>
+            <td class="replies">
+              <span class='posts' title='posts'>5</span>
+            </td>
+            <td class="views">
+              <span class='views' title='views'>63</span>
+            </td>
+            <td>
+              November 20, 2026
+            </td>
+          </tr>
+          <tr class="topic-list-item" id="topic-list-item-19196">
+            <td class="main-link" itemprop='itemListElement' itemscope itemtype='http://schema.org/ListItem'>
+              <meta itemprop='position' content='5'>
+              <span class="link-top-line">
+                <a itemprop='url' href='https://community.jenkins.io/t/i-want-to-pull-the-source-code-and-compile-it-locally-install-jenkins-war/19196' class='title raw-link raw-topic-link'>I want to pull the source code and compile it locally. install jenkins war</a>
+              </span>
+              <div class="link-bottom-line">
+                  <a href='/c/using-jenkins/7' class='badge-wrapper bullet'>
+                    <span class='badge-category-bg' style='background-color: #0088CC'></span>
+                    <span class='badge-category clear-badge'>
+                      <span class='category-name'>Using Jenkins</span>
+                    </span>
+                  </a>
+                  <div class="discourse-tags">
+                  </div>
+              </div>
+            </td>
+            <td class="replies">
+              <span class='posts' title='posts'>3</span>
+            </td>
+            <td class="views">
+              <span class='views' title='views'>122</span>
+            </td>
+            <td>
+              September 9, 2024
+            </td>
+          </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+
+
+
+    </div>
+    <footer class="container wrap">
+  <nav class='crawler-nav'>
+    <ul>
+      <li itemscope itemtype='http://schema.org/SiteNavigationElement'>
+        <span itemprop='name'>
+          <a href='/' itemprop="url">Home </a>
+        </span>
+      </li>
+      <li itemscope itemtype='http://schema.org/SiteNavigationElement'>
+        <span itemprop='name'>
+          <a href='/categories' itemprop="url">Categories </a>
+        </span>
+      </li>
+      
+      <li itemscope itemtype='http://schema.org/SiteNavigationElement'>
+        <span itemprop='name'>
+          <a href='/guidelines' itemprop="url">Guidelines </a>
+        </span>
+      </li>
+        <li itemscope itemtype='http://schema.org/SiteNavigationElement'>
+          <span itemprop='name'>
+            <a href='https://www.jenkins.io/project/conduct/' itemprop="url">Terms of Service </a>
+          </span>
+        </li>
+        <li itemscope itemtype='http://schema.org/SiteNavigationElement'>
+          <span itemprop='name'>
+            <a href='/privacy' itemprop="url">Privacy Policy </a>
+          </span>
+        </li>
+    </ul>
+  </nav>
+  <p class='powered-by-link'>Powered by <a href="https://www.discourse.org">Discourse</a>, best viewed with JavaScript enabled</p>
+</footer>
+
+    
+    <script defer="" src="https://dub1.discourse-cdn.com/flex013/theme-javascripts/3f2955554583a2fdd40c1c5acf6ce1197e7b1ff8.js?__ws=community.jenkins.io" data-theme-id="9" nonce="WNGbx6RdkAYxEHV8yzxEoRY57"></script>
+
+<form class="move-up" action="#up">
+<button>
+<svg class="fa d-icon d-icon-chevron-up svg-icon svg-node" aria-hidden="true"><use xlink:href="#chevron-up"></use></svg>
+</button>
+</form>
+  </body>
+  
+</html>

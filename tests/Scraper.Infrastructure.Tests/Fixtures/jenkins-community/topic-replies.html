@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Upgrade Jenkins from v2.426.3 to newer version - Plugins update - Ask a question - Jenkins</title>
+    <meta name="description" content="Hi all, 
+I need to upgrade my current Jenkins instance v2.426.3 to the new version 2.562. 
+It’s currently running in a VM without internet access. Everything will have to be download from one VM to another. 
+How do I upg…">
+    <meta name="generator" content="Discourse 2026.12.0-latest - https://github.com/discourse/discourse version 460e972fe000d9480f8591b4ba23d62e42862b94">
+<link rel="icon" type="image/svg+xml" href="https://europe1.discourse-cdn.com/flex013/uploads/jenkins/optimized/2X/d/d39b43eb9f2a7934a3a08f9a402f2408f591a6ec_2_32x32.svg">
+<link rel="apple-touch-icon" type="image/png" href="https://europe1.discourse-cdn.com/flex013/uploads/jenkins/optimized/2X/1/1bcbdb6131e5be3bfea30bf5e699a29f84e9236a_2_180x180.png">
+<meta name="theme-color" media="all" content="#ffffff">
+
+<meta name="color-scheme" content="light">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
+<link rel="canonical" href="https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561" />
+
+<meta name="discourse-track-view-session-id" content="JXY1Q2a5D1CGT0Y1sOGTSNfSiMf48aHv">
+  <link rel="search" type="application/opensearchdescription+xml" href="https://community.jenkins.io/opensearch.xml" title="Jenkins Search">
+
+    
+    <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/color_definitions_light_4_1_118b50aae67b6ac51efb4fda21f00987a30da4ea.css?__ws=community.jenkins.io" media="all" rel="stylesheet" class="light-scheme" data-scheme-id="4"/>
+
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common"  />
+
+
+
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/boards_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="boards"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/checklist_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="checklist"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-adplugin_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-adplugin"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-ai_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-ai"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-assign_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-assign"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-cakeday_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-cakeday"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-chat-integration_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-chat-integration"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-data-explorer_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-data-explorer"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-details_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-details"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-gamification_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-gamification"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-github_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-github"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-graphviz_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-graphviz"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-lazy-videos_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-lazy-videos"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-local-dates_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-local-dates"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-math_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-math"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-narrative-bot_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-narrative-bot"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-policy_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-policy"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-post-voting_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-post-voting"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-presence_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-presence"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-reactions_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-reactions"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-rewind_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-rewind"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-rss-polling_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-rss-polling"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-solved_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-solved"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-templates_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-templates"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-topic-voting_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-topic-voting"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-user-notes_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-user-notes"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-workflows_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-workflows"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-yearly-review_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="discourse-yearly-review"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/footnote_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="footnote"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/hosted-site_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="hosted-site"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/poll_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="poll"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/spoiler-alert_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="spoiler-alert"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-ai_mobile_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="discourse-ai_mobile"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-assign_mobile_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="discourse-assign_mobile"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-gamification_mobile_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="discourse-gamification_mobile"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-reactions_mobile_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="discourse-reactions_mobile"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-rewind_mobile_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="discourse-rewind_mobile"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-ai_desktop_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="discourse-ai_desktop"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-gamification_desktop_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="discourse-gamification_desktop"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/discourse-reactions_desktop_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="discourse-reactions_desktop"  />
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/poll_desktop_01d16c4c2fd2439e4736f38f91a03f1068f507cd.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="poll_desktop"  />
+
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_2_701df0f9210b9010523eba580c5bd7bc363b2cb2.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="2" data-theme-name="custom header links"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_48_6809f0b42d1e330c514cdce73d39d73c5f1bc01a.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="48" data-theme-name="discourse-mermaid-theme-component"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_7_b50d58d104bd42152e57f7131d4ef54026dde1f3.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="7" data-theme-name="icon header links"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_35_1e2972f9a1da656f68499204a1f1f007a16e4613.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="35" data-theme-name="md-composer-extras"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_9_3c8b18c1ec07c4150b60da3c71f1c48f39e76dd4.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="9" data-theme-name="scroll to top"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_10_f0b4661f74ed1274705ac39eefe07ed3cd7f6306.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="10" data-theme-name="sidebar theme toggle"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_44_addd49287a71d756d215e794cde74c8cb4cd0f17.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="44" data-theme-name="unformatted code detector"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_11_ff89ea106578c4e815adb87d4b88af94cb32bd15.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="11" data-theme-name="user card directory"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/common_theme_1_a50a9b6c6563bacf65b084af296877494a79da05.css?__ws=community.jenkins.io" media="all" rel="stylesheet" data-target="common_theme" data-theme-id="1" data-theme-name="default"/>
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/mobile_theme_35_183413dd6b43379d7e4d671b5e09105599010384.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="mobile_theme" data-theme-id="35" data-theme-name="md-composer-extras"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/mobile_theme_9_5226db7fa6c8ad41967e0b291ae789f67c1b53d4.css?__ws=community.jenkins.io" media="(width < 40rem)" rel="stylesheet" data-target="mobile_theme" data-theme-id="9" data-theme-name="scroll to top"/>
+  <link href="https://dub1.discourse-cdn.com/flex013/stylesheets/desktop_theme_43_c4f1d2c4a74abe033b4557419277af152b4eb646.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="desktop_theme" data-theme-id="43" data-theme-name="discourse top contributors sidebar"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/desktop_theme_35_d3e3a18c2d94787bcd200f7eb0b81e7c0e809f2b.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="desktop_theme" data-theme-id="35" data-theme-name="md-composer-extras"/>
+<link href="https://dub1.discourse-cdn.com/flex013/stylesheets/desktop_theme_9_8466a95f4e4a8f46f32f05e221aff8527e7d3441.css?__ws=community.jenkins.io" media="(width >= 40rem)" rel="stylesheet" data-target="desktop_theme" data-theme-id="9" data-theme-name="scroll to top"/>
+
+
+
+
+    
+    
+        <link rel="alternate nofollow" type="application/rss+xml" title="RSS feed of &#39;Upgrade Jenkins from v2.426.3 to newer version - Plugins update&#39;" href="https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561.rss" />
+    <meta property="og:site_name" content="Jenkins" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://europe1.discourse-cdn.com/flex013/uploads/jenkins/original/1X/8e361fce31aca57deff7a39d3c06f33c2f2f6d22.png" />
+<meta property="og:image" content="https://europe1.discourse-cdn.com/flex013/uploads/jenkins/original/1X/8e361fce31aca57deff7a39d3c06f33c2f2f6d22.png" />
+<meta property="og:url" content="https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561" />
+<meta name="twitter:url" content="https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561" />
+<meta property="og:title" content="Upgrade Jenkins from v2.426.3 to newer version - Plugins update" />
+<meta name="twitter:title" content="Upgrade Jenkins from v2.426.3 to newer version - Plugins update" />
+<meta property="og:description" content="Hi all,  I need to upgrade my current Jenkins instance v2.426.3 to the new version 2.562.  It’s currently running in a VM without internet access. Everything will have to be download from one VM to another.  How do I upgrade the plugins once the configurations are moved from old version to the new one?" />
+<meta name="twitter:description" content="Hi all,  I need to upgrade my current Jenkins instance v2.426.3 to the new version 2.562.  It’s currently running in a VM without internet access. Everything will have to be download from one VM to another.  How do I upgrade the plugins once the configurations are moved from old version to the new one?" />
+<meta property="og:article:section" content="Using Jenkins" />
+<meta property="og:article:section:color" content="0088CC" />
+<meta property="og:article:section" content="Ask a question" />
+<meta property="og:article:section:color" content="0088CC" />
+<meta property="og:article:tag" content="question" />
+<meta property="article:published_time" content="2026-11-05T03:42:28+00:00" />
+<meta property="og:ignore_canonical" content="true" />
+
+
+    <link rel="alternate" type="text/markdown" href="https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561.md">
+    
+<script type="application/ld+json">{"@context":"http://schema.org","@type":"QAPage","name":"Upgrade Jenkins from v2.426.3 to newer version - Plugins update","datePublished":"2026-11-05T03:42:28.884Z","mainEntity":{"@type":"Question","answerCount":3,"author":{"@type":"Person","name":"doer.map8h","url":"https://community.jenkins.io/u/doer.map8h"},"dateModified":"2026-11-05T03:42:28.995Z","datePublished":"2026-11-05T03:42:28.884Z","name":"Upgrade Jenkins from v2.426.3 to newer version - Plugins update","text":"Hi all,\n\nI need to upgrade my current Jenkins instance v2.426.3 to the new version 2.562.\n\nIt’s currently running in a VM without internet access. Everything will have to be download from one VM to another.\n\nHow do I upgrade the plugins once the configurations are moved from old version to the new one?","upvoteCount":0,"suggestedAnswer":[{"@type":"Answer","author":{"@type":"Person","name":"Mradul_Sharma","url":"https://community.jenkins.io/u/Mradul_Sharma"},"dateModified":"2026-11-05T09:03:35.307Z","datePublished":"2026-11-05T09:03:35.273Z","text":"Hi, I havent done offline upgrade myself but I checked the docs, maybe this helps.\n\n2.562 needs Java 21 or 25, both on controller and agents. Your 2.426.3 also worked with Java 11 and 17, so which java are you using now? If its lower you have to upgrade java first.\n\nFor plugins there is Plugin Installation Manager Tool. Run it on a machine with internet, give it your plugin list and the new jenkins.war, it downloads plugins and their dependencies in a folder. Then copy that folder to your VM, put files in JENKINS_HOME/plugins when jenkins is stopped, and start again. Also take backup of JENKINS_HOME first and try on a copy.\n\nOne question, is there a reason you want weekly 2.562 and not LTS (2.555.x)?\n\nLinks:\n\n[image]\n\nJava Support Policy\n\nJenkins – an open source automation server which enables developers around the world to reliably build, test, and deploy their software\n\n[image]\n\nUpgrading to Jenkins LTS 2.555.x\n\nJenkins – an open source automation server which enables developers around the world to reliably build, test, and deploy their software\n\n[image]\n\nGitHub - jenkinsci/plugin-installation-manager-tool: Plugin Manager CLI tool for Jenkins\n\nPlugin Manager CLI tool for Jenkins","upvoteCount":0,"url":"https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561/2"},{"@type":"Answer","author":{"@type":"Person","name":"krotname","url":"https://community.jenkins.io/u/krotname"},"dateModified":"2026-11-14T07:18:47.709Z","datePublished":"2026-11-14T07:18:47.669Z","text":"Offline path that works: on an internet machine run the Plugin Installation Manager with your target war, e.g. jenkins-plugin-manager --war jenkins.war --plugin-file plugins.txt --plugin-download-directory ./plugins, then stop the offline controller, back up JENKINS_HOME, copy the resulting *.jpi files into JENKINS_HOME/plugins and restart. Take plugins.txt from Manage Jenkins → Script Console (Jenkins.instance.pluginManager.plugins.each { println(it.shortName) }) so you do not miss detached dependencies. Upgrade Java to 21 first on controller and agents, and test the whole jump on a cloned VM snapshot. Unless you need a weekly feature, prefer LTS 2.555.x over weekly 2.562 and follow the 2.426.x → 2.555.x upgrade guide step by step.","upvoteCount":0,"url":"https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561/4"},{"@type":"Answer","author":{"@type":"Person","name":"davidseward","url":"https://community.jenkins.io/u/davidseward"},"dateModified":"2026-11-20T04:24:27.922Z","datePublished":"2026-11-20T04:24:27.894Z","text":"If you move the whole JENKINS_HOME, don’t carry the old plugins across as-is. Stop Jenkins, back up JENKINS_HOME, then start the new instance with an empty JENKINS_HOME/plugins directory and copy in only the .jpi files produced by Plugin Installation Manager for the new war. That avoids stale or detached plugin versions from 2.426.3 blocking startup. Keep plugins.txt as the source of truth and re-run the tool whenever you need to refresh offline. The Java 21 and LTS advice above is worth following too.","upvoteCount":0,"url":"https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561/5"}]}}</script>
+  </head>
+  <body class="crawler ">
+    
+    <header>
+  <a href="/">Jenkins</a>
+</header>
+
+    <div id="main-outlet" class="wrap" role="main">
+        <div id="topic-title">
+    <h1>
+      <a href="/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561">Upgrade Jenkins from v2.426.3 to newer version - Plugins update</a>
+    </h1>
+
+      <div class="topic-category" itemscope itemtype="http://schema.org/BreadcrumbList">
+          <span itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
+            <a href="/c/using-jenkins/7" class="badge-wrapper bullet" itemprop="item">
+              <span class='badge-category-bg' style='background-color: #0088CC'></span>
+              <span class='badge-category clear-badge'>
+                <span class='category-name' itemprop='name'>Using Jenkins</span>
+              </span>
+            </a>
+            <meta itemprop="position" content="1" />
+          </span>
+          <span itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
+            <a href="/c/using-jenkins/support/8" class="badge-wrapper bullet" itemprop="item">
+              <span class='badge-category-bg' style='background-color: #0088CC'></span>
+              <span class='badge-category clear-badge'>
+                <span class='category-name' itemprop='name'>Ask a question</span>
+              </span>
+            </a>
+            <meta itemprop="position" content="2" />
+          </span>
+        <span itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
+          <meta itemprop="name" content="Upgrade Jenkins from v2.426.3 to newer version - Plugins update" />
+          <link itemprop="item" href="https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561" />
+          <meta itemprop="position" content="3" />
+        </span>
+      </div>
+
+      <div class="topic-category">
+        <div class='discourse-tags list-tags'>
+            <a href='https://community.jenkins.io/tag/question' class='discourse-tag' rel="tag">question</a>
+        </div>
+      </div>
+  </div>
+
+  
+
+    <div itemscope="itemscope" itemtype="https://schema.org/QAPage">
+      <meta itemprop='name' content='Upgrade Jenkins from v2.426.3 to newer version - Plugins update'>
+      <link itemprop='url' href='https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561'>
+      <meta itemprop='datePublished' content='2026-11-05T03:42:28Z'>
+      <meta itemprop='keywords' content='question'>
+
+      
+
+        <div itemprop="mainEntity" itemscope="itemscope" itemtype="https://schema.org/Question">
+          <meta itemprop='answerCount' content='3'><meta itemprop='datePublished' content='2026-11-05T03:42:28Z'><meta itemprop='name' content='Upgrade Jenkins from v2.426.3 to newer version - Plugins update'><meta itemprop='upvoteCount' content='0'>
+
+
+          <div id='post_1' data-qa-question="true" class='topic-body crawler-post'>
+            <div class='crawler-post-meta'>
+              <span class="creator" itemprop="author" itemscope="itemscope" itemtype="http://schema.org/Person">
+                <a rel='nofollow' href='https://community.jenkins.io/u/doer.map8h'><span itemprop="name">doer.map8h</span></a>
+                  <meta itemprop='url' content='https://community.jenkins.io/u/doer.map8h'>
+                
+              </span>
+
+
+
+              <span class="crawler-post-infos">
+                  <time  datetime='2026-11-05T03:42:28Z' class='post-time'>
+                    November 5, 2026,  3:42am
+                  </time>
+                  <meta itemprop='dateModified' content='2026-11-05T03:42:28Z'>
+              <span itemprop="position">1</span>
+              </span>
+            </div>
+            <div class='post' itemprop="text">
+              <p>Hi all,</p>
+<p>I need to upgrade my current Jenkins instance v2.426.3 to the new version 2.562.<br>
+It’s currently running in a VM without internet access. Everything will have to be download from one VM to another.</p>
+<p>How do I upgrade the plugins once the configurations are moved from old version to the new one?</p>
+            </div>
+
+
+
+            
+
+
+          </div>
+          <div id='post_2' itemprop="suggestedAnswer" itemscope="itemscope" itemtype="https://schema.org/Answer" class='topic-body crawler-post'>
+            <div class='crawler-post-meta'>
+              <span class="creator" itemprop="author" itemscope="itemscope" itemtype="http://schema.org/Person">
+                <a rel='nofollow' href='https://community.jenkins.io/u/Mradul_Sharma'><span itemprop="name">Mradul_Sharma</span></a>
+                  <meta itemprop='url' content='https://community.jenkins.io/u/Mradul_Sharma'>
+                
+              </span>
+
+
+                <link itemprop="image" href="https://europe1.discourse-cdn.com/flex013/uploads/jenkins/original/3X/f/9/f93307cec4848ae891d50f429074340987a99e95.png">
+
+              <span class="crawler-post-infos">
+                  <time itemprop="datePublished" datetime='2026-11-05T09:03:35Z' class='post-time'>
+                    November 5, 2026,  9:03am
+                  </time>
+                  <meta itemprop='dateModified' content='2026-11-05T09:03:35Z'>
+              <span itemprop="position">2</span>
+              </span>
+            </div>
+            <div class='post' itemprop="text">
+              <p>Hi, I havent done offline upgrade myself but I checked the docs, maybe this helps.</p>
+<p>2.562 needs Java 21 or 25, both on controller and agents. Your 2.426.3 also worked with Java 11 and 17, so which java are you using now? If its lower you have to upgrade java first.</p>
+<p>For plugins there is Plugin Installation Manager Tool. Run it on a machine with internet, give it your plugin list and the new jenkins.war, it downloads plugins and their dependencies in a folder. Then copy that folder to your VM, put files in JENKINS_HOME/plugins when jenkins is stopped, and start again. Also take backup of JENKINS_HOME first and try on a copy.</p>
+<p>One question, is there a reason you want weekly 2.562 and not LTS (2.555.x)?</p>
+<p>Links:</p><aside class="onebox allowlistedgeneric" data-onebox-src="https://www.jenkins.io/doc/book/platform-information/support-policy-java/">
+  <header class="source">
+      <img src="https://www.jenkins.io/favicon.ico" class="site-icon" alt="" width="48" height="48">
+
+      <a href="https://www.jenkins.io/doc/book/platform-information/support-policy-java/" target="_blank" rel="noopener">Java Support Policy</a>
+  </header>
+
+  <article class="onebox-body">
+    <div class="aspect-image" style="--aspect-ratio:690/362;"><img src="https://europe1.discourse-cdn.com/flex013/uploads/jenkins/optimized/3X/f/9/f93307cec4848ae891d50f429074340987a99e95_2_690x362.png" class="thumbnail" alt="" data-dominant-color="E9C5B4" width="690" height="362"></div>
+
+<h3><a href="https://www.jenkins.io/doc/book/platform-information/support-policy-java/" target="_blank" rel="noopener">Java Support Policy</a></h3>
+
+  <p>Jenkins – an open source automation server which enables developers around the world to reliably build, test, and deploy their software</p>
+
+
+  </article>
+
+  <div class="onebox-metadata">
+    
+    
+  </div>
+
+  <div style="clear: both"></div>
+</aside>
+<aside class="onebox allowlistedgeneric" data-onebox-src="https://www.jenkins.io/doc/upgrade-guide/2.555/">
+  <header class="source">
+      <img src="https://www.jenkins.io/favicon.ico" class="site-icon" alt="" width="48" height="48">
+
+      <a href="https://www.jenkins.io/doc/upgrade-guide/2.555/" target="_blank" rel="noopener">Upgrading to Jenkins LTS 2.555.x</a>
+  </header>
+
+  <article class="onebox-body">
+    <div class="aspect-image" style="--aspect-ratio:690/362;"><img src="https://europe1.discourse-cdn.com/flex013/uploads/jenkins/optimized/3X/f/9/f93307cec4848ae891d50f429074340987a99e95_2_690x362.png" class="thumbnail" alt="" data-dominant-color="E9C5B4" width="690" height="362"></div>
+
+<h3><a href="https://www.jenkins.io/doc/upgrade-guide/2.555/" target="_blank" rel="noopener">Upgrading to Jenkins LTS 2.555.x</a></h3>
+
+  <p>Jenkins – an open source automation server which enables developers around the world to reliably build, test, and deploy their software</p>
+
+
+  </article>
+
+  <div class="onebox-metadata">
+    
+    
+  </div>
+
+  <div style="clear: both"></div>
+</aside>
+<aside class="onebox githubrepo github-onebox" data-onebox-src="https://github.com/jenkinsci/plugin-installation-manager-tool">
+    <header class="source github-onebox__header">
+  <span class="github-onebox__label" role="img" aria-label="Repository" title="Repository">
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"></path></svg>
+    <span>Repository</span>
+  </span>
+    <a class="github-onebox__repo" href="https://github.com/jenkinsci/plugin-installation-manager-tool" target="_blank" rel="noopener nofollow ugc">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"></path></svg>
+      <span>jenkinsci/plugin-installation-manager-tool</span>
+    </a>
+</header>
+
+
+  <article class="onebox-body">
+    <div class="github-row" data-github-private-repo="false">
+  <img width="690" height="344" src="https://europe1.discourse-cdn.com/flex013/uploads/jenkins/optimized/3X/4/9/49805b2b30f77f54e4de02f7a6af38d7c0cca65a_2_690x344.png" class="thumbnail" data-dominant-color="F1EEEA">
+
+  <h3><a href="https://github.com/jenkinsci/plugin-installation-manager-tool" target="_blank" rel="noopener nofollow ugc">GitHub - jenkinsci/plugin-installation-manager-tool: Plugin Manager CLI tool for Jenkins</a></h3>
+
+    <p><span class="github-repo-description">Plugin Manager CLI tool for Jenkins</span></p>
+</div>
+
+  </article>
+
+  <div class="onebox-metadata">
+    
+    
+  </div>
+
+  <div style="clear: both"></div>
+</aside>
+
+            </div>
+
+
+
+            
+
+<meta itemprop='upvoteCount' content='0'><meta itemprop='url' content='https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561/2'>
+          </div>
+          <div id='post_4' itemprop="suggestedAnswer" itemscope="itemscope" itemtype="https://schema.org/Answer" class='topic-body crawler-post'>
+            <div class='crawler-post-meta'>
+              <span class="creator" itemprop="author" itemscope="itemscope" itemtype="http://schema.org/Person">
+                <a rel='nofollow' href='https://community.jenkins.io/u/krotname'><span itemprop="name">krotname</span></a>
+                  <meta itemprop='url' content='https://community.jenkins.io/u/krotname'>
+                (Andrei Ovcharenko)
+              </span>
+
+
+
+              <span class="crawler-post-infos">
+                  <time itemprop="datePublished" datetime='2026-11-14T07:18:47Z' class='post-time'>
+                    November 14, 2026,  7:18am
+                  </time>
+                  <meta itemprop='dateModified' content='2026-11-14T07:18:47Z'>
+              <span itemprop="position">4</span>
+              </span>
+            </div>
+            <div class='post' itemprop="text">
+              <p>Offline path that works: on an internet machine run the Plugin Installation Manager with your target war, e.g. <code>jenkins-plugin-manager --war jenkins.war --plugin-file plugins.txt --plugin-download-directory ./plugins</code>, then stop the offline controller, back up JENKINS_HOME, copy the resulting *.jpi files into JENKINS_HOME/plugins and restart. Take plugins.txt from Manage Jenkins → Script Console (<code>Jenkins.instance.pluginManager.plugins.each { println(it.shortName) }</code>) so you do not miss detached dependencies. Upgrade Java to 21 first on controller and agents, and test the whole jump on a cloned VM snapshot. Unless you need a weekly feature, prefer LTS 2.555.x over weekly 2.562 and follow the 2.426.x → 2.555.x upgrade guide step by step.</p>
+            </div>
+
+
+
+            
+
+<meta itemprop='upvoteCount' content='0'><meta itemprop='url' content='https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561/4'>
+          </div>
+          <div id='post_5' itemprop="suggestedAnswer" itemscope="itemscope" itemtype="https://schema.org/Answer" class='topic-body crawler-post'>
+            <div class='crawler-post-meta'>
+              <span class="creator" itemprop="author" itemscope="itemscope" itemtype="http://schema.org/Person">
+                <a rel='nofollow' href='https://community.jenkins.io/u/davidseward'><span itemprop="name">davidseward</span></a>
+                  <meta itemprop='url' content='https://community.jenkins.io/u/davidseward'>
+                
+              </span>
+
+
+
+              <span class="crawler-post-infos">
+                  <time itemprop="datePublished" datetime='2026-11-20T04:24:27Z' class='post-time'>
+                    November 20, 2026,  4:24am
+                  </time>
+                  <meta itemprop='dateModified' content='2026-11-20T04:24:27Z'>
+              <span itemprop="position">5</span>
+              </span>
+            </div>
+            <div class='post' itemprop="text">
+              <p>If you move the whole JENKINS_HOME, don’t carry the old plugins across as-is. Stop Jenkins, back up JENKINS_HOME, then start the new instance with an empty JENKINS_HOME/plugins directory and copy in only the .jpi files produced by Plugin Installation Manager for the new war. That avoids stale or detached plugin versions from 2.426.3 blocking startup. Keep plugins.txt as the source of truth and re-run the tool whenever you need to refresh offline. The Java 21 and LTS advice above is worth following too.</p>
+            </div>
+
+
+
+            
+
+<meta itemprop='upvoteCount' content='0'><meta itemprop='url' content='https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561/5'>
+          </div>
+
+        </div>
+    </div>
+
+
+    <div id="related-topics" class="more-topics__list " role="complementary" aria-labelledby="related-topics-title">
+  <h3 id="related-topics-title" class="more-topics__list-title">
+    Related topics
+  </h3>
+  <div class="topic-list-container" itemscope itemtype='http://schema.org/ItemList'>
+    <meta itemprop='itemListOrder' content='http://schema.org/ItemListOrderDescending'>
+    <table class='topic-list'>
+      <thead>
+        <tr>
+          <th>Topic</th>
+          <th></th>
+          <th class="replies">Replies</th>
+          <th class="views">Views</th>
+          <th>Activity</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="topic-list-item" id="topic-list-item-10632">
+            <td class="main-link" itemprop='itemListElement' itemscope itemtype='http://schema.org/ListItem'>
+              <meta itemprop='position' content='1'>
+              <span class="link-top-line">
+                <a itemprop='url' href='https://community.jenkins.io/t/jenkins-upgrade-from-2-249-1-to-new-stable-lts-version/10632' class='title raw-link raw-topic-link'>Jenkins upgrade from 2.249.1 to new stable LTS version</a>
+              </span>
+              <div class="link-bottom-line">
+                  <a href='/c/using-jenkins/support/8' class='badge-wrapper bullet'>
+                    <span class='badge-category-bg' style='background-color: #0088CC'></span>
+                    <span class='badge-category clear-badge'>
+                      <span class='category-name'>Ask a question</span>
+                    </span>
+                  </a>
+                  <div class="discourse-tags">
+                      <a href='https://community.jenkins.io/tag/question/5' class='discourse-tag'>question</a>
+                      
+                  </div>
+              </div>
+            </td>
+            <td class="replies">
+              <span class='posts' title='posts'>6</span>
+            </td>
+            <td class="views">
+              <span class='views' title='views'>2101</span>
+            </td>
+            <td>
+              November 15, 2023
+            </td>
+          </tr>
+          <tr class="topic-list-item" id="topic-list-item-35545">
+            <td class="main-link" itemprop='itemListElement' itemscope itemtype='http://schema.org/ListItem'>
+              <meta itemprop='position' content='2'>
+              <span class="link-top-line">
+                <a itemprop='url' href='https://community.jenkins.io/t/upgrade-from-2-452-3-to-2-516-2-failed/35545' class='title raw-link raw-topic-link'>Upgrade from 2.452.3 to 2.516.2 failed</a>
+              </span>
+              <div class="link-bottom-line">
+                  <a href='/c/using-jenkins/7' class='badge-wrapper bullet'>
+                    <span class='badge-category-bg' style='background-color: #0088CC'></span>
+                    <span class='badge-category clear-badge'>
+                      <span class='category-name'>Using Jenkins</span>
+                    </span>
+                  </a>
+                  <div class="discourse-tags">
+                      <a href='https://community.jenkins.io/tag/question/5' class='discourse-tag'>question</a>
+                      
+                  </div>
+              </div>
+            </td>
+            <td class="replies">
+              <span class='posts' title='posts'>4</span>
+            </td>
+            <td class="views">
+              <span class='views' title='views'>425</span>
+            </td>
+            <td>
+              September 4, 2025
+            </td>
+          </tr>
+          <tr class="topic-list-item" id="topic-list-item-34931">
+            <td class="main-link" itemprop='itemListElement' itemscope itemtype='http://schema.org/ListItem'>
+              <meta itemprop='position' content='3'>
+              <span class="link-top-line">
+                <a itemprop='url' href='https://community.jenkins.io/t/back-to-trying-to-get-jenkins-updated-to-a-more-recent-lts-version/34931' class='title raw-link raw-topic-link'>Back to trying to get Jenkins updated to a more recent LTS version</a>
+              </span>
+              <div class="link-bottom-line">
+                  <a href='/c/using-jenkins/support/8' class='badge-wrapper bullet'>
+                    <span class='badge-category-bg' style='background-color: #0088CC'></span>
+                    <span class='badge-category clear-badge'>
+                      <span class='category-name'>Ask a question</span>
+                    </span>
+                  </a>
+                  <div class="discourse-tags">
+                  </div>
+              </div>
+            </td>
+            <td class="replies">
+              <span class='posts' title='posts'>4</span>
+            </td>
+            <td class="views">
+              <span class='views' title='views'>656</span>
+            </td>
+            <td>
+              December 26, 2025
+            </td>
+          </tr>
+          <tr class="topic-list-item" id="topic-list-item-36815">
+            <td class="main-link" itemprop='itemListElement' itemscope itemtype='http://schema.org/ListItem'>
+              <meta itemprop='position' content='4'>
+              <span class="link-top-line">
+                <a itemprop='url' href='https://community.jenkins.io/t/planning-to-upgrade-jenkins-from-2-379-to-the-latest-version-2-541-we-currently-java-version-jdk-11-planning-to-upgrade-java-to-jdk-21-please-advise-the-steps-for-this-upgrade/36815' class='title raw-link raw-topic-link'>Planning to upgrade Jenkins from 2.379 to the latest version 2.541. We currently java version JDK 11. Planning to upgrade JAVA to JDK 21. Please advise the steps for this upgrade</a>
+              </span>
+              <div class="link-bottom-line">
+                  <a href='/c/using-jenkins/7' class='badge-wrapper bullet'>
+                    <span class='badge-category-bg' style='background-color: #0088CC'></span>
+                    <span class='badge-category clear-badge'>
+                      <span class='category-name'>Using Jenkins</span>
+                    </span>
+                  </a>
+                  <div class="discourse-tags">
+                      <a href='https://community.jenkins.io/tag/question/5' class='discourse-tag'>question</a>
+                      
+                  </div>
+              </div>
+            </td>
+            <td class="replies">
+              <span class='posts' title='posts'>8</span>
+            </td>
+            <td class="views">
+              <span class='views' title='views'>248</span>
+            </td>
+            <td>
+              April 17, 2026
+            </td>
+          </tr>
+          <tr class="topic-list-item" id="topic-list-item-30790">
+            <td class="main-link" itemprop='itemListElement' itemscope itemtype='http://schema.org/ListItem'>
+              <meta itemprop='position' content='5'>
+              <span class="link-top-line">
+                <a itemprop='url' href='https://community.jenkins.io/t/jenkins-wont-start-after-upgrade-complains-about-plugin-versions-even-though-i-updated-all-plugins-before-upgrading/30790' class='title raw-link raw-topic-link'>Jenkins won&#39;t start after upgrade, complains about plugin versions even though I updated all plugins before upgrading</a>
+              </span>
+              <div class="link-bottom-line">
+                  <a href='/c/using-jenkins/7' class='badge-wrapper bullet'>
+                    <span class='badge-category-bg' style='background-color: #0088CC'></span>
+                    <span class='badge-category clear-badge'>
+                      <span class='category-name'>Using Jenkins</span>
+                    </span>
+                  </a>
+                  <div class="discourse-tags">
+                  </div>
+              </div>
+            </td>
+            <td class="replies">
+              <span class='posts' title='posts'>7</span>
+            </td>
+            <td class="views">
+              <span class='views' title='views'>1134</span>
+            </td>
+            <td>
+              January 27, 2026
+            </td>
+          </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+
+
+
+    </div>
+    <footer class="container wrap">
+  <nav class='crawler-nav'>
+    <ul>
+      <li itemscope itemtype='http://schema.org/SiteNavigationElement'>
+        <span itemprop='name'>
+          <a href='/' itemprop="url">Home </a>
+        </span>
+      </li>
+      <li itemscope itemtype='http://schema.org/SiteNavigationElement'>
+        <span itemprop='name'>
+          <a href='/categories' itemprop="url">Categories </a>
+        </span>
+      </li>
+      
+      <li itemscope itemtype='http://schema.org/SiteNavigationElement'>
+        <span itemprop='name'>
+          <a href='/guidelines' itemprop="url">Guidelines </a>
+        </span>
+      </li>
+        <li itemscope itemtype='http://schema.org/SiteNavigationElement'>
+          <span itemprop='name'>
+            <a href='https://www.jenkins.io/project/conduct/' itemprop="url">Terms of Service </a>
+          </span>
+        </li>
+        <li itemscope itemtype='http://schema.org/SiteNavigationElement'>
+          <span itemprop='name'>
+            <a href='/privacy' itemprop="url">Privacy Policy </a>
+          </span>
+        </li>
+    </ul>
+  </nav>
+  <p class='powered-by-link'>Powered by <a href="https://www.discourse.org">Discourse</a>, best viewed with JavaScript enabled</p>
+</footer>
+
+    
+    <script defer="" src="https://dub1.discourse-cdn.com/flex013/theme-javascripts/3f2955554583a2fdd40c1c5acf6ce1197e7b1ff8.js?__ws=community.jenkins.io" data-theme-id="9" nonce="mKpFrrPHIV3gsODYUfOO3LMw3"></script>
+
+<form class="move-up" action="#up">
+<button>
+<svg class="fa d-icon d-icon-chevron-up svg-icon svg-node" aria-hidden="true"><use xlink:href="#chevron-up"></use></svg>
+</button>
+</form>
+  </body>
+  
+</html>

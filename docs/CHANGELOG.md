@@ -35,6 +35,15 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - jenkins.io fixtures (`Fixtures/jenkins-io/`: two book pages, a steps-reference page, a blog post and the blog index,
   captured 2026-11-29) and `JenkinsIoExtractorTests` with the static check (titles, authors, dates, plugin links, every
   table cell and code block are in the raw response).
+- `JenkinsCommunityExtractor`: forum topics (`/t/<slug>/<id>`) from the plain HTML Discourse serves to crawler user
+  agents (never the `.json` API): title, category (most specific breadcrumb), tags (the QAPage keywords meta), author
+  handle and creation date (first post), accepted answer (`itemprop=acceptedAnswer`); each post becomes a heading
+  "#N · handle · date" (plus "· accepted answer") and its body. Likes (sum of the posts' upvotes) and replies
+  (`answerCount`) are metrics; the topic page has no view count. The related-topics list never reaches a block.
+  Registered in `AddCrawler()`.
+- Forum fixtures (`Fixtures/jenkins-community/`: the `/latest` listing, a topic with replies, a topic with an accepted
+  answer, and two synthetic copies: likes changed, a reply added) and `JenkinsCommunityExtractorTests`: changed likes keep
+  the hash, a new reply changes it; static check.
 - Tests: `ConceptTaggerTests`, excluded-path scope tests, validator tests for the three new sites, robots tests for the
   forum fixture, Artifact Hub's HTML response (no rules) and a 404 (allow all), and a store test for concepts and the new
   counters.
