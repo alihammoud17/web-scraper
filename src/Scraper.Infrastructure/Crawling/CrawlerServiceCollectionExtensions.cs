@@ -62,6 +62,7 @@ public static class CrawlerServiceCollectionExtensions
         services.AddSingleton<IContentExtractor, GtaBoomExtractor>();
         services.AddSingleton<IContentExtractor, Gta5ModsExtractor>();
         services.AddSingleton<IContentExtractor, JenkinsIoExtractor>();
+        services.AddSingleton<IContentExtractor, JenkinsCommunityExtractor>();
         // The local test sites' editable pages, for the versioning demo.
         services.AddSingleton<IContentExtractor>(provider => new TestSiteExtractor(provider.GetRequiredService<AngleSharpHtmlCleaner>(), "testsite"));
         services.AddSingleton<IContentExtractor>(provider => new TestSiteExtractor(provider.GetRequiredService<AngleSharpHtmlCleaner>(), "testsite-versions"));

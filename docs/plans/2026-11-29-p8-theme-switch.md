@@ -63,7 +63,7 @@ seeds and fixtures. P8 replaces the GTA-specific parts; the generic ones stay.
 - [x] 1. `docs(compliance): rewrite site notes for the Jenkins theme`
 - [x] 2. `feat(domain): add Jenkins site types, concepts and excluded paths`
 - [x] 3. `feat(infrastructure): add jenkins.io extractor with raw-response fixtures`
-- [ ] 4. `feat(infrastructure): add Jenkins community extractor with raw-response fixtures`
+- [x] 4. `feat(infrastructure): add Jenkins community extractor with raw-response fixtures`
 - [ ] 5. `refactor: remove the GTA sites, types, extractors and fixtures`
 - [ ] 6. `feat(scripts): rewrite the content demo for the Jenkins sites`
 - [ ] 7. `docs: add ADR 0014 and renumber plans P8–P14`
@@ -338,3 +338,17 @@ scripts/demo-versioning.sh    # TestSite: version 1 → edit → version 2 → 3
   - Plugin ids are hrefs, not text, so the static check verifies them against the raw response (as P7 did for JSON-LD);
     everything else is checked against the markup with scripts removed.
   - Verified: 14 extractor tests; full suite 451 passed, 0 skipped; format and Release build clean.
+- **2026-11-29: step 4, forum extractor and two Discourse surprises.**
+  - **Finding a topic with an accepted answer:** none of five topics in "Ask a question" had one (capped at five), so one
+    more request used Discourse's solved filter (`/latest?solved=yes`): its first topic (37742) has post #2 marked
+    `itemprop="acceptedAnswer"`. 9 requests for this step in total, 2 s apart.
+  - **Tags aren't rendered for the topic itself.** Every `a.discourse-tag` on a topic page belongs to the related-topics
+    list; the topic's own tags are only in the QAPage's `<meta itemprop='keywords'>` (37561: `question`; 37742: none).
+    The extractor reads that meta, and the static check verifies it against the raw response.
+  - **Category:** the breadcrumb's most specific entry (37561: "Using Jenkins › Ask a question" → "Ask a question"),
+    read outside the related-topics list, which repeats other topics' categories.
+  - Views aren't on a topic page (the view counts there belong to related topics), as found in planning; likes = the sum
+    of the posts' `upvoteCount`, replies = `answerCount`.
+  - Synthetic fixtures: likes changed (post #3: 1 → 7, microdata and JSON-LD) and a fifth post inserted before the
+    related-topics list (the extractor reads every `div.crawler-post`, wherever it is).
+  - Verified: 13 extractor tests; full suite 464 passed, 0 skipped; format and Release build clean.

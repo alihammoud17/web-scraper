@@ -14,6 +14,11 @@ Files marked *synthetic* are copies of a capture with one deliberate edit, for c
 | `jenkins-io/steps-workflow-basic-steps.html` | https://www.jenkins.io/doc/pipeline/steps/workflow-basic-steps/ (steps reference: no `h1`) | 2026-11-29 |
 | `jenkins-io/blog-post.html` | https://www.jenkins.io/blog/2026/11/27/plugin_month_november/ | 2026-11-29 |
 | `jenkins-io/blog-index.html` | https://www.jenkins.io/blog/ (a listing: no document) | 2026-11-29 |
+| `jenkins-community/listing-latest.html` | https://community.jenkins.io/latest (a listing: no document) | 2026-11-29 |
+| `jenkins-community/topic-replies.html` | https://community.jenkins.io/t/upgrade-jenkins-from-v2-426-3-to-newer-version-plugins-update/37561 (4 posts, tag `question`) | 2026-11-29 |
+| `jenkins-community/topic-accepted.html` | https://community.jenkins.io/t/new-maven-version-3-10-2-not-showing-up-for-maven-tooling/37742 (post #2 is the accepted answer) | 2026-11-29 |
+| `jenkins-community/topic-accepted-likes-changed.html` | *synthetic:* `topic-accepted.html` with post #3's upvotes 1 → 7 (microdata and JSON-LD) | 2026-11-29 |
+| `jenkins-community/topic-accepted-reply-added.html` | *synthetic:* `topic-accepted.html` with a fifth post inserted before the related-topics list | 2026-11-29 |
 | `gtaboom/vehicle-adder.html` | https://www.gtaboom.com/vehicles/adder-80bd | 2026-11-29 |
 | `gtaboom/vehicle-akula.html` | https://www.gtaboom.com/vehicles/akula-6fa1 (a helicopter: manufacturer "-", other spec rows) | 2026-11-29 |
 | `gtaboom/database-page-1.html` | https://www.gtaboom.com/gta-v-vehicles-database-1fbe | 2026-11-29 |
