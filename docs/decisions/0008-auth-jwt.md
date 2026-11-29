@@ -1,6 +1,6 @@
 # ADR 0008: Self-issued JWT with roles for authentication
 
-**Status:** Accepted (implemented in P9, milestone M4 Serving)
+**Status:** Accepted (implemented in P10, milestone M4 Serving; renumbered from P9 on 2026-11-29)
 
 ## Context
 The brief needs two roles: `admin`, who can start and stop crawls, and `viewer`, who can only read.

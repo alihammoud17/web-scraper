@@ -21,13 +21,18 @@ to the new numbers.
 | | P4 Crawl core & politeness | ✅ done (PR #2) | [2026-11-27-p4-crawl-core-politeness.md](2026-11-27-p4-crawl-core-politeness.md) |
 | | P5 Queue, workers & fault tolerance | ✅ done (PR #3) | [2026-11-27-p5-queue-workers-fault-tolerance.md](2026-11-27-p5-queue-workers-fault-tolerance.md) |
 | | P6 Alignment | ✅ done (PR #4) | [2026-11-28-p6-alignment.md](2026-11-28-p6-alignment.md) |
-| **M3 Content pipeline** | P7 Processing & versioning | ✅ done (PR #5) | [2026-11-29-p7-processing.md](2026-11-29-p7-processing.md) |
-| | P8 JS rendering & 500+ pages (starts by replacing Site B; candidate: Plebmasters Forge, compliance check first, see `docs/compliance/sites.md`) | ⏳ planned | |
-| **M4 Serving** | P9 API, auth & search | ⏳ planned | |
-| | P10 Web UI | ⏳ planned | |
-| **M5 Evaluation & delivery** | P11 Benchmark & data export | ⏳ planned | |
-| | P12 Report & video | ⏳ planned | |
-| **M6 Bonus** | P13 Autoscaling on queue length | ⏳ planned | |
+| **M3 Content pipeline** | P7 Processing & versioning (built against the GTA sites; generic parts kept) | ✅ done (PR #5) | [2026-11-29-p7-processing.md](2026-11-29-p7-processing.md) |
+| | P8 Theme switch to Jenkins & CI/CD automation | 🔄 in progress | [2026-11-29-p8-theme-switch.md](2026-11-29-p8-theme-switch.md) |
+| | P9 JS rendering (Artifact Hub) & 500+ pages (forum pagination) | ⏳ planned | |
+| **M4 Serving** | P10 API, auth & search | ⏳ planned | |
+| | P11 Web UI | ⏳ planned | |
+| **M5 Evaluation & delivery** | P12 Benchmark & data export | ⏳ planned | |
+| | P13 Report & video | ⏳ planned | |
+| **M6 Bonus** | P14 Autoscaling on queue length | ⏳ planned | |
+
+**Renumbering (2026-11-29):** the theme switch became its own plan, P8, so the later plans moved up by one (JS rendering
+P8 → P9, API P9 → P10, Web UI P10 → P11, Benchmark P11 → P12, Report P12 → P13, Autoscaling P13 → P14). Earlier plans keep
+their text; references to the old numbers in them mean the plans as they were then.
 
 ### P1 and P2: no plan files
 P1 and P2 were carried out before plans were saved as files. Their record is:

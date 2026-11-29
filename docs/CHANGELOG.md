@@ -12,6 +12,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- ADR 0014 "Theme switch to Jenkins & CI/CD automation": the compliance failures behind it (Newswire's Gen-AI clause,
+  Forge's robots.txt), the three sites, what P7 keeps, concepts as the join key, the purge migration, and the rejected
+  alternatives (a scraping sandbox as Site B, `docker compose down -v`, concepts in the hash, an AI tagger, per-block
+  author columns, extractor-side exclusions, the Discourse JSON API).
 - P8 plan `docs/plans/2026-11-29-p8-theme-switch.md` (theme switch to Jenkins & CI/CD automation).
 - robots.txt fixtures `jenkins-community.txt` (community.jenkins.io) and `artifacthub-html.txt` (artifacthub.io answers
   `/robots.txt` with its HTML index page), captured 2026-11-29.

@@ -1,6 +1,6 @@
 # ADR 0005: Playwright for JS-rendered pages
 
-**Status:** Accepted
+**Status:** Accepted. *Updated 2026-11-29 (P8, ADR 0014): the JS-rendered site is now **Artifact Hub**; Rockstar Newswire, the site this ADR names, was ruled out (Terms §2.3). The decision is unchanged.*
 
 ## Context
 Rockstar Newswire is a single-page app: the raw HTML has no articles until JavaScript runs. The
