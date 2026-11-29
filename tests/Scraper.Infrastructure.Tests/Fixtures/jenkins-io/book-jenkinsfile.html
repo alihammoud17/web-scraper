@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<title>
+Using a Jenkinsfile
+</title>
+<meta content='text/html; charset=UTF-8' http-equiv='Content-Type'>
+<meta content='Jenkins – an open source automation server which enables developers around the world to reliably build, test, and deploy their software' name='description'>
+<meta charset='utf-8'>
+<meta content='width=device-width, initial-scale=1' name='viewport'>
+<meta content='ie=edge' http-equiv='x-ua-compatible'>
+<link href='https://www.jenkins.io/doc/book/pipeline/jenkinsfile/' rel='canonical'>
+<!-- Favicons -->
+<link href='/favicon.ico' rel='shortcut icon' type='image/x-icon'>
+<link href='/apple-touch-icon.png' rel='apple-touch-icon' sizes='180x180'>
+<link href='/favicon-32x32.png' rel='icon' sizes='32x32' type='image/png'>
+<link href='/favicon-16x16.png' rel='icon' sizes='16x16' type='image/png'>
+<link href='/site.webmanifest' rel='manifest'>
+<link color='#5bbad5' href='/safari-pinned-tab.svg' rel='mask-icon'>
+<meta content='#2b5797' name='msapplication-TileColor'>
+<meta content='#ffffff' name='theme-color'>
+<meta content='Using a Jenkinsfile' name='apple-mobile-web-app-title'>
+<!-- Twitter Card data -->
+<meta content='summary_large_image' name='twitter:card'>
+<meta content='@JenkinsCI' name='twitter:site'>
+<meta content='Using a Jenkinsfile' name='twitter:title'>
+<meta content='Jenkins – an open source automation server which enables developers around the world to reliably build, test, and deploy their software' name='twitter:description'>
+<meta content='@JenkinsCI' name='twitter:creator'>
+<!-- Twitter Summary card images must be at least 120x120px -->
+<meta content='/images/logo-title-opengraph.png' name='twitter:image'>
+<!-- Open Graph data -->
+<meta content='Using a Jenkinsfile' property='og:title'>
+<meta content='article' property='og:type'>
+<meta content='https://www.jenkins.io/doc/book/pipeline/jenkinsfile/' property='og:url'>
+<meta content='Jenkins – an open source automation server which enables developers around the world to reliably build, test, and deploy their software' property='og:description'>
+<meta content='Using a Jenkinsfile' property='og:site_name'>
+<meta content='/images/logo-title-opengraph.png' property='og:image'>
+<link href='/assets/bower/bootstrap/css/bootstrap.min.css' media='screen' rel='stylesheet'>
+<link href='/css/jenkins.css' media='screen' rel='stylesheet'>
+<link href='/css/copy-to-clipboard.css' media='screen' rel='stylesheet'>
+<link href='/stylesheets/styles.css' media='screen' rel='stylesheet'>
+<!-- Non-obtrusive CSS styles -->
+<link href='/css/footer.css' media='screen' rel='stylesheet'>
+<link href='/css/font-awesome.min.css' media='screen' rel='stylesheet'>
+<link href='https://cdn.jsdelivr.net/npm/@docsearch/css@3' rel='stylesheet'>
+</head>
+<body>
+<script src='/assets/bower/jquery/jquery.min.js'></script>
+<script src='/js/copy-to-clipboard.js'></script>
+<jio-navbar class='fixed-nav' id='ji-toolbar' property='https://www.jenkins.io' showSearchBox theme='auto'></jio-navbar>
+
+<script>
+  window.addEventListener('DOMContentLoaded', function () {
+    for (var i = 1 ; i <= 6 ; i ++) {
+      anchors.add('.container .row .col-lg-9 h' + i);
+    }
+  })
+</script>
+
+<div class='container'>
+<div class='row body flex-lg-nowrap'>
+<div class='col-lg-3' id='sidebar-menu'>
+<div class='sidebar-nav tour' id='sidebar-content'>
+<p>
+<a href="/doc/" class="">> User Documentation Home</a>
+</p>
+<h5>
+User Handbook
+</h5>
+<ul>
+<li>
+<a href="/doc/book/getting-started/" class="">User Handbook Overview</a>
+</li>
+<li>
+<a href="/doc/book/installing/" class="">Installing Jenkins</a>
+</li>
+<li>
+<a href="/doc/book/upgrading/" class="">Upgrading Jenkins</a>
+</li>
+<li>
+<a href="/doc/book/platform-information/" class="">Platform Information</a>
+</li>
+<li>
+<a href="/doc/book/using/" class="">Using Jenkins</a>
+</li>
+<li>
+<a href="/doc/book/pipeline/" class="active">Pipeline</a>
+<small>
+<ul style='padding-left: 1rem;'>
+<li>
+<a href="/doc/book/pipeline/getting-started/" class="">Getting started with Pipeline</a>
+</li>
+<li>
+<a href="/doc/book/pipeline/jenkinsfile/" class="active">Using a Jenkinsfile</a>
+</li>
+<li>
+<a href="/doc/book/pipeline/running-pipelines/" class="">Running Pipelines</a>
+</li>
+<li>
+<a href="/doc/book/pipeline/multibranch/" class="">Branches and Pull Requests</a>
+</li>
+<li>
+<a href="/doc/book/pipeline/docker/" class="">Using Docker with Pipeline</a>
+</li>
+<li>
+<a href="/doc/book/pipeline/shared-libraries/" class="">Extending with Shared Libraries</a>
+</li>
+<li>
+<a href="/doc/book/pipeline/development/" class="">Pipeline Development Tools</a>
+</li>
+<li>
+<a href="/doc/book/pipeline/syntax/" class="">Pipeline Syntax</a>
+</li>
+<li>
+<a href="/doc/book/pipeline/pipeline-as-code/" class="">Pipeline as Code</a>
+</li>
+<li>
+<a href="/doc/book/pipeline/pipeline-best-practices/" class="">Pipeline Best Practices</a>
+</li>
+<li>
+<a href="/doc/book/pipeline/scaling-pipeline/" class="">Scaling Pipelines</a>
+</li>
+<li>
+<a href="/doc/book/pipeline/cps-method-mismatches/" class="">Pipeline CPS Method Mismatches</a>
+</li>
+</ul>
+</small>
+</li>
+<li>
+<a href="/doc/book/managing/" class="">Managing Jenkins</a>
+</li>
+<li>
+<a href="/doc/book/security/" class="">Securing Jenkins</a>
+</li>
+<li>
+<a href="/doc/book/system-administration/" class="">System Administration</a>
+</li>
+<li>
+<a href="/doc/book/scaling/" class="">Scaling Jenkins</a>
+</li>
+<li>
+<a href="/doc/book/troubleshooting/" class="">Troubleshooting Jenkins</a>
+</li>
+<li>
+<a href="/doc/book/blueocean/" class="">Blue Ocean</a>
+</li>
+<li>
+<a href="/doc/book/glossary/" class="">Glossary</a>
+</li>
+</ul>
+<h5>
+Tutorials
+</h5>
+<ul>
+<li>
+<a href="/doc/pipeline/tour/getting-started/" class="">Guided Tour</a>
+</li>
+<li>
+<a href="/doc/tutorials#pipeline" class="">Jenkins Pipeline</a>
+</li>
+<li>
+<a href="/doc/tutorials#tools" class="">Using Build Tools</a>
+</li>
+</ul>
+<h5>
+Resources
+</h5>
+<ul>
+<li>
+<a href="/doc/book/pipeline/syntax/" class="">Pipeline Syntax reference</a>
+</li>
+<li>
+<a href="/doc/pipeline/steps/" class="">Pipeline Steps reference</a>
+</li>
+<li>
+<a href="/doc/upgrade-guide/" class="">LTS Upgrade guides</a>
+</li>
+</ul>
+</div>
+</div>
+<div class='col-lg-9'>
+<div>
+<div class='row'>
+<div class='col-md-4'>
+<a class='prev doc-page-link' href='../getting-started'>
+⇐ Getting started with Pipeline
+</a>
+</div>
+<div class='col-md-4'>
+<a class='up doc-page-link' href='../'>
+⇑ Pipeline
+</a>
+<a class='index doc-page-link' href='../../'>
+Index
+</a>
+</div>
+<div class='col-md-4'>
+<a class='next doc-page-link' href='../running-pipelines'>
+Running Pipelines ⇒
+</a>
+</div>
+</div>
+</div>
+<div>
+<div class='row body'>
+<div class='ctc'>
+<div class='section'>
+<h1>
+Using a Jenkinsfile
+</h1>
+<div id="toc" class="toc">
+<div id="toctitle">Table of Contents</div>
+<ul class="sectlevel1">
+<li><a href="#creating-a-jenkinsfile">Creating a Jenkinsfile</a>
+<ul class="sectlevel2">
+<li><a href="#build">Build</a></li>
+<li><a href="#test">Test</a></li>
+<li><a href="#deploy">Deploy</a></li>
+</ul>
+</li>
+<li><a href="#working-with-your-jenkinsfile">Working with your Jenkinsfile</a>
+<ul class="sectlevel2">
+<li><a href="#using-environment-variables">Using environment variables</a>
+<ul class="sectlevel3">
+<li><a href="#setting-environment-variables">Setting environment variables</a></li>
+<li><a href="#setting-environment-variables-dynamically">Setting environment variables dynamically</a></li>
+</ul>
+</li>
+<li><a href="#handling-credentials">Handling credentials</a>
+<ul class="sectlevel3">
+<li><a href="#for-secret-text-usernames-and-passwords-and-secret-files">For secret text, usernames and passwords, and secret files</a>
+<ul class="sectlevel4">
+<li><a href="#secret-text">Secret text</a></li>
+<li><a href="#usernames-and-passwords">Usernames and passwords</a></li>
+<li><a href="#secret-files">Secret files</a></li>
+</ul>
+</li>
+<li><a href="#for-other-credential-types">For other credential types</a>
+<ul class="sectlevel4">
+<li><a href="#combining-credentials-in-one-step">Combining credentials in one step</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a href="#string-interpolation">String interpolation</a>
+<ul class="sectlevel3">
+<li><a href="#interpolation-of-sensitive-environment-variables">Interpolation of sensitive environment variables</a></li>
+<li><a href="#injection-via-interpolation">Injection via interpolation</a></li>
+</ul>
+</li>
+<li><a href="#handling-parameters">Handling parameters</a></li>
+<li><a href="#handling-failure">Handling failure</a>
+<ul class="sectlevel3">
+<li><a href="#error-handling-steps">Error-handling steps</a></li>
+</ul>
+</li>
+<li><a href="#using-multiple-agents">Using multiple agents</a></li>
+<li><a href="#optional-step-arguments">Optional step arguments</a></li>
+<li><a href="#advanced-scripted-pipeline">Advanced Scripted Pipeline</a>
+<ul class="sectlevel3">
+<li><a href="#parallel-execution">Parallel execution</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</div>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>This section builds on the information covered in <a href="../getting-started">Getting started with Pipeline</a> and introduces more useful steps, common patterns, and demonstrates some non-trivial <code>Jenkinsfile</code> examples.</p>
+</div>
+<div class="paragraph">
+<p>Creating a <code>Jenkinsfile</code>, which is checked into source control <sup class="footnote" id="_footnote_scm">[<a id="_footnoteref_1" class="footnote" href="#_footnotedef_1" title="View footnote.">1</a>]</sup>, provides a number of immediate benefits:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Code review/iteration on the Pipeline</p>
+</li>
+<li>
+<p>Audit trail for the Pipeline</p>
+</li>
+<li>
+<p>Single source of truth <sup class="footnote">[<a id="_footnoteref_2" class="footnote" href="#_footnotedef_2" title="View footnote.">2</a>]</sup> for the Pipeline, which can be viewed and edited by multiple members of the project.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Pipeline supports <a href="../syntax">two syntaxes</a>, Declarative (introduced in Pipeline 2.5) and Scripted Pipeline.
+Both of which support building continuous delivery pipelines.
+Both may be used to define a Pipeline in either the web UI or with a <code>Jenkinsfile</code>, though it&#8217;s generally considered a best practice to create a <code>Jenkinsfile</code> and check the file into the source control repository.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="creating-a-jenkinsfile"><a class="anchor" href="#creating-a-jenkinsfile"></a>Creating a Jenkinsfile</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>As discussed in the <a href="../getting-started#defining-a-pipeline-in-scm">Defining a Pipeline in SCM</a>, a <code>Jenkinsfile</code> is a text file that contains the definition of a Jenkins Pipeline and is checked into source control.
+Consider the following Pipeline which implements a basic three-stage continuous delivery pipeline.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent any
+
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Build</span><span style="color:#710">'</span></span>) {
+            steps {
+                echo <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Building..</span><span style="color:#710">'</span></span>
+            }
+        }
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Test</span><span style="color:#710">'</span></span>) {
+            steps {
+                echo <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Testing..</span><span style="color:#710">'</span></span>
+            }
+        }
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Deploy</span><span style="color:#710">'</span></span>) {
+            steps {
+                echo <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Deploying....</span><span style="color:#710">'</span></span>
+            }
+        }
+    }
+}</code></pre>
+</div></div>  <div class="pipeline-script-expand">
+    <a href="#" onclick="javascript:$(this).parent().siblings('.pipeline-script').toggle(); return false;">Toggle Scripted Pipeline</a>
+    <em>(Advanced)</em>
+  </div>
+  <div class="listingblock pipeline-script"
+        style="display: none">
+    <div class="title">Jenkinsfile (Scripted Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">node {
+    stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Build</span><span style="color:#710">'</span></span>) {
+        echo <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Building....</span><span style="color:#710">'</span></span>
+    }
+    stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Test</span><span style="color:#710">'</span></span>) {
+        echo <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Testing....</span><span style="color:#710">'</span></span>
+    }
+    stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Deploy</span><span style="color:#710">'</span></span>) {
+        echo <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Deploying....</span><span style="color:#710">'</span></span>
+    }
+}</code></pre>
+</div></div></div>
+<div class="paragraph">
+<p>Not all Pipelines will have these same three stages, but it is a good starting point to define them for most projects.
+The sections below will demonstrate the creation and execution of a simple Pipeline in a test installation of Jenkins.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>It is assumed that there is already a source control repository set up for the project and a Pipeline has been defined in Jenkins following <a href="../getting-started/#defining-a-pipeline-in-scm">these instructions</a>.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Using a text editor, ideally one which supports <a href="http://groovy-lang.org">Groovy</a> syntax highlighting, create a new <code>Jenkinsfile</code> in the root directory of the project.</p>
+</div>
+<div class="paragraph">
+<p>The Declarative Pipeline example above contains the minimum necessary structure to implement a continuous delivery pipeline.
+The <a href="../syntax/#agent">agent directive</a>, which is required, instructs Jenkins to allocate an executor and workspace for the Pipeline.
+Without an <code>agent</code> directive, not only is the Declarative Pipeline not valid, it would not be capable of doing any work!
+By default the <code>agent</code> directive ensures that the source repository is checked out and made available for steps in the subsequent stages.</p>
+</div>
+<div class="paragraph">
+<p>The <a href="../syntax/#stages">stages directive</a> and <a href="../syntax/#steps">steps directives</a> are also required for a valid Declarative Pipeline as they instruct Jenkins what to execute and in which stage it should be executed.</p>
+</div>
+<div class="paragraph">
+<p>For more advanced usage with Scripted Pipeline, the example above <code>node</code> is a crucial first step as it allocates an executor and workspace for the Pipeline.
+In essence, without <code>node</code>, a Pipeline cannot do any work! From within <code>node</code>, the first order of business will be to checkout the source code for this project.
+Since the <code>Jenkinsfile</code> is being pulled directly from source control, Pipeline provides a quick and easy way to access the right revision of the source code.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-script"
+        style="display: true">
+    <div class="title">Jenkinsfile (Scripted Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">node {
+    checkout scm <span style="color:#777"><i class="conum" data-value="1"></i><b>(1)</b></span>
+    <span style="color:#777">/* .. snip .. */</span>
+}</code></pre>
+</div></div></div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>The <code>checkout</code> step will checkout code from source control; <code>scm</code> is a special variable which instructs the <code>checkout</code> step to clone the specific revision which triggered this Pipeline run.</td>
+</tr>
+</table>
+</div>
+<div class="sect2">
+<h3 id="build"><a class="anchor" href="#build"></a>Build</h3>
+<div class="paragraph">
+<p>For many projects the beginning of "work" in the Pipeline would be the "build" stage.
+Typically this stage of the Pipeline will be where source code is assembled, compiled, or packaged.
+The <code>Jenkinsfile</code> is <strong>not</strong> a replacement for an existing build tool such as GNU/Make, Maven, Gradle, or others, but rather can be viewed as a glue layer to bind the multiple phases of a project&#8217;s development lifecycle (build, test, deploy) together.</p>
+</div>
+<div class="paragraph">
+<p>Jenkins has a number of plugins for invoking practically any build tool in general use, but this example will simply invoke <code>make</code> from a shell step (<code>sh</code>).
+The <code>sh</code> step assumes the system is Unix/Linux-based, for Windows-based systems the <code>bat</code> could be used instead.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent any
+
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Build</span><span style="color:#710">'</span></span>) {
+            steps {
+                sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="1"></i><b>(1)</b></span>
+                archiveArtifacts <span style="color:#606">artifacts</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.jar</span><span style="color:#710">'</span></span>, <span style="color:#606">fingerprint</span>: <span style="color:#069">true</span> <span style="color:#777"><i class="conum" data-value="2"></i><b>(2)</b></span>
+            }
+        }
+    }
+}</code></pre>
+</div></div>  <div class="pipeline-script-expand">
+    <a href="#" onclick="javascript:$(this).parent().siblings('.pipeline-script').toggle(); return false;">Toggle Scripted Pipeline</a>
+    <em>(Advanced)</em>
+  </div>
+  <div class="listingblock pipeline-script"
+        style="display: none">
+    <div class="title">Jenkinsfile (Scripted Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">node {
+    stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Build</span><span style="color:#710">'</span></span>) {
+        sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="1"></i><b>(1)</b></span>
+        archiveArtifacts <span style="color:#606">artifacts</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.jar</span><span style="color:#710">'</span></span>, <span style="color:#606">fingerprint</span>: <span style="color:#069">true</span> <span style="color:#777"><i class="conum" data-value="2"></i><b>(2)</b></span>
+    }
+}</code></pre>
+</div></div></div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>The <code>sh</code> step invokes the <code>make</code> command and will only continue if a zero exit code is returned by the command.
+Any non-zero exit code will fail the Pipeline.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td><code>archiveArtifacts</code> captures the files built matching the include pattern (<code>**/target/*.jar</code>) and saves them to the Jenkins controller for later retrieval.</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Archiving artifacts is not a substitute for using external artifact repositories such as Artifactory or Nexus and should be considered only for basic reporting and file archival.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="test"><a class="anchor" href="#test"></a>Test</h3>
+<div class="paragraph">
+<p>Running automated tests is a crucial component of any successful continuous delivery process.
+As such, Jenkins has a number of test recording, reporting, and visualization facilities provided by a <a href="https://plugins.jenkins.io/?labels=report">number of plugins</a>.
+At a fundamental level, when there are test failures, it is useful to have Jenkins record the failures for reporting and visualization in the web UI.
+The example below uses the <code>junit</code> step, provided by the <a href="https://plugins.jenkins.io/junit">JUnit plugin</a>.</p>
+</div>
+<div class="paragraph">
+<p>In the example below, if tests fail, the Pipeline is marked "unstable", as denoted by a yellow ball in the web UI.
+Based on the recorded test reports, Jenkins can also provide historical trend analysis and visualization.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent any
+
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Test</span><span style="color:#710">'</span></span>) {
+            steps {
+                <span style="color:#777">/* `make check` returns non-zero on test failures,
+                * using `true` to allow the Pipeline to continue nonetheless
+                */</span>
+                sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make check || true</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="1"></i><b>(1)</b></span>
+                junit <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.xml</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="2"></i><b>(2)</b></span>
+            }
+        }
+    }
+}</code></pre>
+</div></div>  <div class="pipeline-script-expand">
+    <a href="#" onclick="javascript:$(this).parent().siblings('.pipeline-script').toggle(); return false;">Toggle Scripted Pipeline</a>
+    <em>(Advanced)</em>
+  </div>
+  <div class="listingblock pipeline-script"
+        style="display: none">
+    <div class="title">Jenkinsfile (Scripted Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">node {
+    <span style="color:#777">/* .. snip .. */</span>
+    stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Test</span><span style="color:#710">'</span></span>) {
+        <span style="color:#777">/* `make check` returns non-zero on test failures,
+         * using `true` to allow the Pipeline to continue nonetheless
+         */</span>
+        sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make check || true</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="1"></i><b>(1)</b></span>
+        junit <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.xml</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="2"></i><b>(2)</b></span>
+    }
+    <span style="color:#777">/* .. snip .. */</span>
+}</code></pre>
+</div></div></div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Using an inline shell conditional (<code>sh 'make check || true'</code>) ensures that the <code>sh</code> step always sees a zero exit code, giving the <code>junit</code> step the opportunity to capture and process the test reports.
+Alternative approaches to this are covered in more detail in the <a href="#handling-failure">Handling failure</a> section below.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td><code>junit</code> captures and associates the JUnit XML files matching the inclusion pattern (<code>**/target/*.xml</code>).</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="deploy"><a class="anchor" href="#deploy"></a>Deploy</h3>
+<div class="paragraph">
+<p>Deployment can imply a variety of steps, depending on the project or organization requirements, and may be anything from publishing built artifacts to an Artifactory server, to pushing code to a production system.</p>
+</div>
+<div class="paragraph">
+<p>At this stage of the example Pipeline, both the "Build" and "Test" stages have successfully executed.
+In essence, the "Deploy" stage will only execute assuming previous stages completed successfully, otherwise the Pipeline would have exited early.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent any
+
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Deploy</span><span style="color:#710">'</span></span>) {
+            when {
+              expression {
+                currentBuild.result == <span style="color:#069">null</span> || currentBuild.result == <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">SUCCESS</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="1"></i><b>(1)</b></span>
+              }
+            }
+            steps {
+                sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make publish</span><span style="color:#710">'</span></span>
+            }
+        }
+    }
+}</code></pre>
+</div></div>  <div class="pipeline-script-expand">
+    <a href="#" onclick="javascript:$(this).parent().siblings('.pipeline-script').toggle(); return false;">Toggle Scripted Pipeline</a>
+    <em>(Advanced)</em>
+  </div>
+  <div class="listingblock pipeline-script"
+        style="display: none">
+    <div class="title">Jenkinsfile (Scripted Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">node {
+    <span style="color:#777">/* .. snip .. */</span>
+    stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Deploy</span><span style="color:#710">'</span></span>) {
+        <span style="color:#080;font-weight:bold">if</span> (currentBuild.result == <span style="color:#069">null</span> || currentBuild.result == <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">SUCCESS</span><span style="color:#710">'</span></span>) { <span style="color:#777"><i class="conum" data-value="1"></i><b>(1)</b></span>
+            sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make publish</span><span style="color:#710">'</span></span>
+        }
+    }
+    <span style="color:#777">/* .. snip .. */</span>
+}</code></pre>
+</div></div></div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Accessing the <code>currentBuild.result</code> variable allows the Pipeline to determine if there were any test failures.
+In which case, the value would be <code>UNSTABLE</code>.</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Assuming everything has executed successfully in the example Jenkins Pipeline, each successful Pipeline run will have associated build artifacts archived, test results reported upon and the full console output all in Jenkins.</p>
+</div>
+<div class="paragraph">
+<p>A Scripted Pipeline can include conditional tests (shown above), loops, try/catch/finally blocks, and even functions.
+The next section will cover this advanced Scripted Pipeline syntax in more detail.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="working-with-your-jenkinsfile"><a class="anchor" href="#working-with-your-jenkinsfile"></a>Working with your Jenkinsfile</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The following sections provide details about handling:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>specific Pipeline syntax in your <code>Jenkinsfile</code> and</p>
+</li>
+<li>
+<p>features and functionality of Pipeline syntax which are essential in building your application or Pipeline project.</p>
+</li>
+</ul>
+</div>
+<div class="sect2">
+<h3 id="using-environment-variables"><a class="anchor" href="#using-environment-variables"></a>Using environment variables</h3>
+<div class="paragraph">
+<p>Jenkins Pipeline exposes environment variables via the global variable <code>env</code>, which is available from anywhere within a <code>Jenkinsfile</code>.
+The full list of environment variables accessible from within Jenkins Pipeline is documented at ${YOUR_JENKINS_URL}/pipeline-syntax/globals#env and includes:</p>
+</div>
+<div class="dlist">
+<dl>
+<dt class="hdlist1">BUILD_ID</dt>
+<dd>
+<p>The current build ID, identical to BUILD_NUMBER for builds created in Jenkins versions 1.597+.</p>
+</dd>
+<dt class="hdlist1">BUILD_NUMBER</dt>
+<dd>
+<p>The current build number, such as "153".</p>
+</dd>
+<dt class="hdlist1">BUILD_TAG</dt>
+<dd>
+<p>String of jenkins-${JOB_NAME}-${BUILD_NUMBER}. Convenient to put into a resource file, a jar file, etc for easier identification.</p>
+</dd>
+<dt class="hdlist1">BUILD_URL</dt>
+<dd>
+<p>The URL where the results of this build can be found (for example, http://buildserver/jenkins/job/MyJobName/17/).</p>
+</dd>
+<dt class="hdlist1">EXECUTOR_NUMBER</dt>
+<dd>
+<p>The unique number that identifies the current executor (among executors of the same machine) performing this build. This is the number you see in the "build executor status", except that the number starts from 0, not 1.</p>
+</dd>
+<dt class="hdlist1">JAVA_HOME</dt>
+<dd>
+<p>If your job is configured to use a specific JDK, this variable is set to the JAVA_HOME of the specified JDK. When this variable is set, PATH is also updated to include the bin subdirectory of JAVA_HOME.</p>
+</dd>
+<dt class="hdlist1">JENKINS_URL</dt>
+<dd>
+<p>Full URL of Jenkins, such as https://example.com:port/jenkins/ (NOTE: only available if Jenkins URL set in "System Configuration").</p>
+</dd>
+<dt class="hdlist1">JOB_NAME</dt>
+<dd>
+<p>Name of the project of this build, such as "foo" or "foo/bar".</p>
+</dd>
+<dt class="hdlist1">NODE_NAME</dt>
+<dd>
+<p>The name of the node the current build is running on. Set to 'master' for the Jenkins controller.</p>
+</dd>
+<dt class="hdlist1">WORKSPACE</dt>
+<dd>
+<p>The absolute path of the workspace.</p>
+</dd>
+</dl>
+</div>
+<div class="paragraph">
+<p>Referencing or using these environment variables can be accomplished like accessing any key in a Groovy <a href="http://groovy-lang.org/syntax.html#_maps">Map</a>, for example:</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent any
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example</span><span style="color:#710">'</span></span>) {
+            steps {
+                echo <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">&quot;</span><span style="color:#D20">Running </span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">${</span>env.BUILD_ID<span style="font-weight:bold;color:#666">}</span></span><span style="color:#D20"> on </span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">${</span>env.JENKINS_URL<span style="font-weight:bold;color:#666">}</span></span><span style="color:#710">&quot;</span></span>
+            }
+        }
+    }
+}</code></pre>
+</div></div>  <div class="pipeline-script-expand">
+    <a href="#" onclick="javascript:$(this).parent().siblings('.pipeline-script').toggle(); return false;">Toggle Scripted Pipeline</a>
+    <em>(Advanced)</em>
+  </div>
+  <div class="listingblock pipeline-script"
+        style="display: none">
+    <div class="title">Jenkinsfile (Scripted Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">node {
+    echo <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">&quot;</span><span style="color:#D20">Running </span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">${</span>env.BUILD_ID<span style="font-weight:bold;color:#666">}</span></span><span style="color:#D20"> on </span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">${</span>env.JENKINS_URL<span style="font-weight:bold;color:#666">}</span></span><span style="color:#710">&quot;</span></span>
+}</code></pre>
+</div></div></div>
+<div class="sect3">
+<h4 id="setting-environment-variables"><a class="anchor" href="#setting-environment-variables"></a>Setting environment variables</h4>
+<div class="paragraph">
+<p>Setting an environment variable within a Jenkins Pipeline is accomplished differently depending on whether Declarative or Scripted Pipeline is used.</p>
+</div>
+<div class="paragraph">
+<p>Declarative Pipeline supports an <a href="../syntax/#environment">environment</a> directive, whereas users of Scripted Pipeline must use the <code>withEnv</code> step.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent any
+    environment { <span style="color:#777"><i class="conum" data-value="1"></i><b>(1)</b></span>
+        CC = <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">clang</span><span style="color:#710">'</span></span>
+    }
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example</span><span style="color:#710">'</span></span>) {
+            environment { <span style="color:#777"><i class="conum" data-value="2"></i><b>(2)</b></span>
+                DEBUG_FLAGS = <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">-g</span><span style="color:#710">'</span></span>
+            }
+            steps {
+                sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">printenv</span><span style="color:#710">'</span></span>
+            }
+        }
+    }
+}</code></pre>
+</div></div>  <div class="pipeline-script-expand">
+    <a href="#" onclick="javascript:$(this).parent().siblings('.pipeline-script').toggle(); return false;">Toggle Scripted Pipeline</a>
+    <em>(Advanced)</em>
+  </div>
+  <div class="listingblock pipeline-script"
+        style="display: none">
+    <div class="title">Jenkinsfile (Scripted Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">node {
+    <span style="color:#777">/* .. snip .. */</span>
+    withEnv([<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">&quot;</span><span style="color:#D20">PATH+MAVEN=</span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">${</span>tool <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">M3</span><span style="color:#710">'</span></span><span style="font-weight:bold;color:#666">}</span></span><span style="color:#D20">/bin</span><span style="color:#710">&quot;</span></span>]) {
+        sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">mvn -B verify</span><span style="color:#710">'</span></span>
+    }
+}</code></pre>
+</div></div></div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>An <code>environment</code> directive used in the top-level <code>pipeline</code> block will apply to all steps within the Pipeline.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>An <code>environment</code> directive defined within a <code>stage</code> will only apply the given environment variables to steps within the <code>stage</code>.</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="setting-environment-variables-dynamically"><a class="anchor" href="#setting-environment-variables-dynamically"></a>Setting environment variables dynamically</h4>
+<div class="paragraph">
+<p>Environment variables can be set at run time and can be used by shell scripts (<code>sh</code>), Windows batch scripts (<code>bat</code>) and PowerShell scripts (<code>powershell</code>).
+Each script can either <code>returnStatus</code> or <code>returnStdout</code>.
+<a href="/doc/pipeline/steps/workflow-durable-task-step">More information on scripts</a>.</p>
+</div>
+<div class="paragraph">
+<p>Below is an example in a declarative pipeline using <code>sh</code> (shell) with both <code>returnStatus</code> and <code>returnStdout</code>.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent any <span style="color:#777"><i class="conum" data-value="1"></i><b>(1)</b></span>
+    environment {
+        <span style="color:#777">// Using returnStdout</span>
+        CC = <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">&quot;&quot;&quot;</span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">${</span>sh(
+                <span style="color:#606">returnStdout</span>: <span style="color:#069">true</span>,
+                <span style="color:#606">script</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">echo &quot;clang&quot;</span><span style="color:#710">'</span></span>
+            )<span style="font-weight:bold;color:#666">}</span></span><span style="color:#710">&quot;&quot;&quot;</span></span> <span style="color:#777"><i class="conum" data-value="2"></i><b>(2)</b></span>
+        <span style="color:#777">// Using returnStatus</span>
+        EXIT_STATUS = <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">&quot;&quot;&quot;</span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">${</span>sh(
+                <span style="color:#606">returnStatus</span>: <span style="color:#069">true</span>,
+                <span style="color:#606">script</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">exit 1</span><span style="color:#710">'</span></span>
+            )<span style="font-weight:bold;color:#666">}</span></span><span style="color:#710">&quot;&quot;&quot;</span></span>
+    }
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example</span><span style="color:#710">'</span></span>) {
+            environment {
+                DEBUG_FLAGS = <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">-g</span><span style="color:#710">'</span></span>
+            }
+            steps {
+                sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">printenv</span><span style="color:#710">'</span></span>
+            }
+        }
+    }
+}</code></pre>
+</div></div></div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>An <code>agent</code> must be set at the top level of the pipeline.
+This will fail if agent is set as <code>agent none</code>.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>When using <code>returnStdout</code> a trailing whitespace will be appended to the returned string.
+Use <code>.trim()</code> to remove this.</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="handling-credentials"><a class="anchor" href="#handling-credentials"></a>Handling credentials</h3>
+<div class="paragraph">
+<p>Credentials
+<a href="../../using/using-credentials#configuring-credentials">configured in Jenkins</a> can be handled in Pipelines for immediate use.
+Read more about using credentials in Jenkins on the <a href="../../using/using-credentials">Using credentials</a> page.</p>
+</div>
+<div class="videoblock">
+<div class="title">The correct way to handle credentials in Jenkins</div>
+<div class="content">
+<iframe width="800" height="420" src="https://www.youtube.com/embed/yfjtMIDgmfs?rel=0" frameborder="0" allowfullscreen></iframe>
+</div>
+</div>
+<div class="sect3">
+<h4 id="for-secret-text-usernames-and-passwords-and-secret-files"><a class="anchor" href="#for-secret-text-usernames-and-passwords-and-secret-files"></a>For secret text, usernames and passwords, and secret files</h4>
+<div class="paragraph">
+<p>Jenkins' declarative Pipeline syntax has the <code>credentials()</code> helper method (used within the <a href="../syntax/#environment"><code>environment</code></a> directive) which supports <a href="#secret-text">secret text</a>, <a href="#usernames-and-passwords">username and password</a>, as well as <a href="#secret-files">secret file</a> credentials.
+If you want to handle other types of credentials, refer to the <a href="#for-other-credential-types">For other credential types</a> section.</p>
+</div>
+<div class="sect4">
+<h5 id="secret-text"><a class="anchor" href="#secret-text"></a>Secret text</h5>
+<div class="paragraph">
+<p>The following Pipeline code shows an example of how to create a Pipeline using environment variables for secret text credentials.</p>
+</div>
+<div class="paragraph">
+<p>In this example, two secret text credentials are assigned to separate environment variables to access Amazon Web Services (AWS).
+These credentials would have been configured in Jenkins with their respective credential IDs <code>jenkins-aws-secret-key-id</code> and <code>jenkins-aws-secret-access-key</code>.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent {
+        <span style="color:#777">// Define agent details here</span>
+    }
+    environment {
+        AWS_ACCESS_KEY_ID     = credentials(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">jenkins-aws-secret-key-id</span><span style="color:#710">'</span></span>)
+        AWS_SECRET_ACCESS_KEY = credentials(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">jenkins-aws-secret-access-key</span><span style="color:#710">'</span></span>)
+    }
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example stage 1</span><span style="color:#710">'</span></span>) {
+            steps {
+                <span style="color:#777">// <i class="conum" data-value="1"></i><b>(1)</b></span>
+            }
+        }
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example stage 2</span><span style="color:#710">'</span></span>) {
+            steps {
+                <span style="color:#777">// <i class="conum" data-value="2"></i><b>(2)</b></span>
+            }
+        }
+    }
+}</code></pre>
+</div></div></div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>You can reference the two credential environment variables (defined in this Pipeline&#8217;s <a href="../syntax/#environment"><code>environment</code></a> directive), within this stage&#8217;s steps using the syntax <code>$AWS_ACCESS_KEY_ID</code> and <code>$AWS_SECRET_ACCESS_KEY</code>.
+For example, here you can authenticate to AWS using the secret text credentials assigned to these credential variables.
+To maintain the security and anonymity of these credentials, if the job displays the value of these credential variables from within the Pipeline (such as <code>echo $AWS_SECRET_ACCESS_KEY</code>), Jenkins only returns the value &#8220;****&#8221; to reduce the risk of secret information being disclosed to the console output and any logs.
+Any sensitive information in credential IDs themselves (such as usernames) are also returned as &#8220;****&#8221; in the Pipeline run&#8217;s output.
+This only reduces the risk of <strong>accidental exposure</strong>.
+It does not prevent a malicious user from capturing the credential value by other means.
+A Pipeline that uses credentials can also disclose those credentials.
+Don&#8217;t allow untrusted Pipeline jobs to use trusted credentials.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>In this Pipeline example, the credentials assigned to the two <code>AWS_&#8230;&#8203;</code> environment variables are scoped globally for the entire Pipeline, so these credential variables could also be used in this stage&#8217;s steps.
+If, however, the <code>environment</code> directive in this Pipeline were moved to a specific stage (as is the case in the <a href="#usernames-and-passwords">Usernames and passwords</a> Pipeline example below), then these <code>AWS_&#8230;&#8203;</code> environment variables would only be scoped to the steps in that stage.</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-tip" title="Tip"></i>
+</td>
+<td class="content">
+Storing static AWS keys in Jenkins credentials is not very secure.
+If you can run Jenkins itself in AWS (at least the agent), it is preferable to use IAM roles for a <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html">computer</a> or <a href="https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html">EKS service account</a>.
+It is also possible to use <a href="https://github.com/jenkinsci/oidc-provider-plugin#accessing-aws">web identity federation</a>.
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect4">
+<h5 id="usernames-and-passwords"><a class="anchor" href="#usernames-and-passwords"></a>Usernames and passwords</h5>
+<div class="paragraph">
+<p>The following Pipeline code snippets show an example of how to create a Pipeline using environment variables for username and password credentials.</p>
+</div>
+<div class="paragraph">
+<p>In this example, username and password credentials are assigned to environment variables to access a Bitbucket repository in a common account or team for your organization; these credentials would have been configured in Jenkins with the credential ID <code>jenkins-bitbucket-common-creds</code>.</p>
+</div>
+<div class="paragraph">
+<p>When setting the credential environment variable in the <a href="../syntax/#environment"><code>environment</code></a> directive:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight nowrap"><code data-lang="groovy"><span class="n">environment</span> <span class="o">{</span>
+    <span class="n">BITBUCKET_COMMON_CREDS</span> <span class="o">=</span> <span class="n">credentials</span><span class="o">(</span><span class="s1">'jenkins-bitbucket-common-creds'</span><span class="o">)</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>this actually sets the following three environment variables:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>BITBUCKET_COMMON_CREDS</code> - contains a username and a password separated by a colon in the format <code>username:password</code>.</p>
+</li>
+<li>
+<p><code>BITBUCKET_COMMON_CREDS_USR</code> - an additional variable containing the username component only.</p>
+</li>
+<li>
+<p><code>BITBUCKET_COMMON_CREDS_PSW</code> - an additional variable containing the password component only.</p>
+</li>
+</ul>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>By convention, variable names for environment variables are typically specified in capital case, with individual words separated by underscores
+You can, however, specify any legitimate variable name using lower case characters.
+Bear in mind that the additional environment variables created by the <code>credentials()</code> method (above) will always be appended with <code>_USR</code> and <code>_PSW</code> (i.e. in the format of an underscore followed by three capital letters).</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>The following code snippet shows the example Pipeline in its entirety:</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent {
+        <span style="color:#777">// Define agent details here</span>
+    }
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example stage 1</span><span style="color:#710">'</span></span>) {
+            environment {
+                BITBUCKET_COMMON_CREDS = credentials(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">jenkins-bitbucket-common-creds</span><span style="color:#710">'</span></span>)
+            }
+            steps {
+                <span style="color:#777">// <i class="conum" data-value="1"></i><b>(1)</b></span>
+            }
+        }
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example stage 2</span><span style="color:#710">'</span></span>) {
+            steps {
+                <span style="color:#777">// <i class="conum" data-value="2"></i><b>(2)</b></span>
+            }
+        }
+    }
+}</code></pre>
+</div></div></div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>The following credential environment variables (defined in this Pipeline&#8217;s <a href="../syntax/#environment"><code>environment</code></a> directive) are available within this stage&#8217;s steps and can be referenced using the syntax:
+<div class="ulist">
+<ul>
+<li>
+<p><code>$BITBUCKET_COMMON_CREDS</code></p>
+</li>
+<li>
+<p><code>$BITBUCKET_COMMON_CREDS_USR</code></p>
+</li>
+<li>
+<p><code>$BITBUCKET_COMMON_CREDS_PSW</code></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>For example, here you can authenticate to Bitbucket with the username and password assigned to these credential variables.
+To maintain the security and anonymity of these credentials, if the job displays the value of these credential variables from within the Pipeline the same behavior described in the <a href="#secret-text">Secret text</a> example above applies to these username and password credential variable types too.
+This only reduces the risk of <strong>accidental exposure</strong>.
+It does not prevent a malicious user from capturing the credential value by other means.
+A Pipeline that uses credentials can also disclose those credentials.
+Don&#8217;t allow untrusted Pipeline jobs to use trusted credentials.</p>
+</div></td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>In this Pipeline example, the credentials assigned to the three <code>BITBUCKET_COMMON_CREDS&#8230;&#8203;</code> environment variables are scoped only to <code>Example stage 1</code>, so these credential variables are not available for use in this <code>Example stage 2</code> stage&#8217;s steps.
+If, however, the <code>environment</code> directive in this Pipeline were moved immediately within the <a href="../syntax/#declarative-pipeline"><code>pipeline</code></a> block (as is the case in the <a href="#secret-text">Secret text</a> Pipeline example above), then these <code>BITBUCKET_COMMON_CREDS&#8230;&#8203;</code> environment variables would be scoped globally and could be used in any stage&#8217;s steps.</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect4">
+<h5 id="secret-files"><a class="anchor" href="#secret-files"></a>Secret files</h5>
+<div class="paragraph">
+<p>A secret file is a credential which is stored in a file and uploaded to Jenkins.
+Secret files are used for credentials that are:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>too unwieldy to enter directly into Jenkins, and/or</p>
+</li>
+<li>
+<p>in binary format, such as a GPG file.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>In this example, we use a Kubernetes config file that has been configured as a secret file credential named <code>my-kubeconfig</code>.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent {
+        <span style="color:#777">// Define agent details here</span>
+    }
+    environment {
+        <span style="color:#777">// The MY_KUBECONFIG environment variable will be assigned the value of a temporary file.</span>
+        <span style="color:#777">// For example:</span>
+        <span style="color:#777">//   /home/user/.jenkins/workspace/cred_test@tmp/secretFiles/546a5cf3-9b56-4165-a0fd-19e2afe6b31f/kubeconfig.txt</span>
+        MY_KUBECONFIG = credentials(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">my-kubeconfig</span><span style="color:#710">'</span></span>)
+    }
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example stage 1</span><span style="color:#710">'</span></span>) {
+            steps {
+                sh(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">&quot;</span><span style="color:#D20">kubectl --kubeconfig </span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">$</span>MY_KUBECONFIG</span><span style="color:#D20"> get pods</span><span style="color:#710">&quot;</span></span>)
+            }
+        }
+    }
+}</code></pre>
+</div></div></div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="for-other-credential-types"><a class="anchor" href="#for-other-credential-types"></a>For other credential types</h4>
+<div class="paragraph">
+<p>If you need to set credentials in a Pipeline for anything other than secret text, usernames and passwords, or <a href="#for-secret-text-usernames-and-passwords-and-secret-files">secret files</a> like SSH keys or certificates, use Jenkins' <strong>Snippet Generator</strong> feature, which you can access through Jenkins' classic UI.</p>
+</div>
+<div class="paragraph">
+<p>To access the <strong>Snippet Generator</strong> for your Pipeline project/item:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>From the Jenkins Dashboard, select the name of your Pipeline project/item.</p>
+</li>
+<li>
+<p>In the left navigation pane, select <strong>Pipeline Syntax</strong> and ensure that the <strong>Snippet Generator</strong> option is available at the top of the navigation pane.</p>
+</li>
+<li>
+<p>From the <strong>Sample Step</strong> field, choose <strong>withCredentials: Bind credentials to variables</strong>.</p>
+</li>
+<li>
+<p>Under <strong>Bindings</strong>, click <strong>Add</strong> and choose from the dropdown:</p>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>SSH User Private Key</strong> - to handle <a href="http://www.snailbook.com/protocols.html">SSH public/private key pair credentials</a>, from which you can specify:</p>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Key File Variable</strong> - the name of the environment variable that will be bound to these credentials.
+Jenkins actually assigns this temporary variable to the secure location of the private key file required in the SSH public/private key pair authentication process.</p>
+</li>
+<li>
+<p><strong>Passphrase Variable</strong> ( <em>Optional</em> ) - the name of the environment variable that will be bound to the <a href="https://tools.ietf.org/html/rfc4251#section-9.4.4">passphrase</a> associated with the SSH public/private key pair.</p>
+</li>
+<li>
+<p><strong>Username Variable</strong> ( <em>Optional</em> ) - the name of the environment variable that will be bound to username associated with the SSH public/private key pair.</p>
+</li>
+<li>
+<p><strong>Credentials</strong> - choose the SSH public/private key credentials stored in Jenkins.
+The value of this field is the credential ID, which Jenkins writes out to the generated snippet.</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p><strong>Certificate</strong> - to handle <a href="https://tools.ietf.org/html/rfc7292">PKCS#12 certificates</a>, from which you can specify:</p>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Keystore Variable</strong> - the name of the environment variable that will be bound to these credentials.
+Jenkins actually assigns this temporary variable to the secure location of the certificate&#8217;s keystore required in the certificate authentication process.</p>
+</li>
+<li>
+<p><strong>Password Variable</strong> ( <em>Optional</em> ) - the name of the environment variable that will be bound to the password associated with the certificate.</p>
+</li>
+<li>
+<p><strong>Alias Variable</strong> ( <em>Optional</em> ) - the name of the environment variable that will be bound to the unique alias associated with the certificate.</p>
+</li>
+<li>
+<p><strong>Credentials</strong> - choose the certificate credentials stored in Jenkins.
+The value of this field is the credential ID, which Jenkins writes out to the generated snippet.</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p><strong>Docker client certificate</strong> - to handle Docker Host Certificate Authentication.</p>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>Click <strong>Generate Pipeline Script</strong> and Jenkins generates a <code>withCredentials(&#8230;&#8203;) { &#8230;&#8203; }</code> Pipeline step snippet for the credentials you specified, which you can then copy and paste into your Declarative or Scripted Pipeline code.<br>
+<strong>Notes:</strong></p>
+<div class="ulist">
+<ul>
+<li>
+<p>The <strong>Credentials</strong> fields (above) show the names of credentials configured in Jenkins.
+However, these values are converted to credential IDs after clicking <strong>Generate Pipeline Script</strong>. <a id="withcredentials-script-examples"></a></p>
+</li>
+<li>
+<p>To combine more than one credential in a single <code>withCredentials(&#8230;&#8203;) { &#8230;&#8203; }</code> Pipeline step, see <a href="#combining-credentials-in-one-step">Combining credentials in one step</a> (below) for details.</p>
+</li>
+</ul>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p><strong>SSH User Private Key example</strong></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight nowrap"><code data-lang="groovy"><span class="n">withCredentials</span><span class="o">(</span><span class="nl">bindings:</span> <span class="o">[</span><span class="n">sshUserPrivateKey</span><span class="o">(</span><span class="nl">credentialsId:</span> <span class="s1">'jenkins-ssh-key-for-abc'</span><span class="o">,</span> <span class="err">\</span>
+                                             <span class="nl">keyFileVariable:</span> <span class="s1">'SSH_KEY_FOR_ABC'</span><span class="o">,</span> <span class="err">\</span>
+                                             <span class="nl">passphraseVariable:</span> <span class="s1">''</span><span class="o">,</span> <span class="err">\</span>
+                                             <span class="nl">usernameVariable:</span> <span class="s1">''</span><span class="o">)])</span> <span class="o">{</span>
+  <span class="c1">// some block</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The optional <code>passphraseVariable</code> and <code>usernameVariable</code> definitions can be deleted in your final Pipeline code.</p>
+</div>
+<div class="paragraph">
+<p><strong>Certificate example</strong></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight nowrap"><code data-lang="groovy"><span class="n">withCredentials</span><span class="o">(</span><span class="nl">bindings:</span> <span class="o">[</span><span class="n">certificate</span><span class="o">(</span><span class="nl">aliasVariable:</span> <span class="s1">''</span><span class="o">,</span> <span class="err">\</span>
+                                       <span class="nl">credentialsId:</span> <span class="s1">'jenkins-certificate-for-xyz'</span><span class="o">,</span> <span class="err">\</span>
+                                       <span class="nl">keystoreVariable:</span> <span class="s1">'CERTIFICATE_FOR_XYZ'</span><span class="o">,</span> <span class="err">\</span>
+                                       <span class="nl">passwordVariable:</span> <span class="s1">'XYZ-CERTIFICATE-PASSWORD'</span><span class="o">)])</span> <span class="o">{</span>
+  <span class="c1">// some block</span>
+<span class="o">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The optional <code>aliasVariable</code> and <code>passwordVariable</code> variable definitions can be deleted in your final Pipeline code.</p>
+</div>
+<div class="paragraph">
+<p>The following code snippet shows an example Pipeline in its entirety, which implements the <strong>SSH User Private Key</strong> and <strong>Certificate</strong> snippets above:</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent {
+        <span style="color:#777">// define agent details</span>
+    }
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example stage 1</span><span style="color:#710">'</span></span>) {
+            steps {
+                withCredentials(<span style="color:#606">bindings</span>: [sshUserPrivateKey(<span style="color:#606">credentialsId</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">jenkins-ssh-key-for-abc</span><span style="color:#710">'</span></span>, \
+                                                             <span style="color:#606">keyFileVariable</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">SSH_KEY_FOR_ABC</span><span style="color:#710">'</span></span>)]) {
+                  <span style="color:#777">// <i class="conum" data-value="1"></i><b>(1)</b></span>
+                }
+                withCredentials(<span style="color:#606">bindings</span>: [certificate(<span style="color:#606">credentialsId</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">jenkins-certificate-for-xyz</span><span style="color:#710">'</span></span>, \
+                                                       <span style="color:#606">keystoreVariable</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">CERTIFICATE_FOR_XYZ</span><span style="color:#710">'</span></span>, \
+                                                       <span style="color:#606">passwordVariable</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">XYZ-CERTIFICATE-PASSWORD</span><span style="color:#710">'</span></span>)]) {
+                  <span style="color:#777">// <i class="conum" data-value="2"></i><b>(2)</b></span>
+                }
+            }
+        }
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example stage 2</span><span style="color:#710">'</span></span>) {
+            steps {
+                <span style="color:#777">// <i class="conum" data-value="3"></i><b>(3)</b></span>
+            }
+        }
+    }
+}</code></pre>
+</div></div></div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Within this step, you can reference the credential environment variable with the syntax <code>$SSH_KEY_FOR_ABC</code>.
+For example, here you can authenticate to the ABC application with its configured SSH public/private key pair credentials, whose <strong>SSH User Private Key</strong> file is assigned to <code>$SSH_KEY_FOR_ABC</code>.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>Within this step, you can reference the credential environment variable with the syntax <code>$CERTIFICATE_FOR_XYZ</code> and <code>$XYZ-CERTIFICATE-PASSWORD</code>.
+For example, here you can authenticate to the XYZ application with its configured certificate credentials, whose <strong>Certificate</strong>'s keystore file and password are assigned to the variables <code>$CERTIFICATE_FOR_XYZ</code> and <code>$XYZ-CERTIFICATE-PASSWORD</code>, respectively.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>In this Pipeline example, the credentials assigned to the <code>$SSH_KEY_FOR_ABC</code>, <code>$CERTIFICATE_FOR_XYZ</code> and <code>$XYZ-CERTIFICATE-PASSWORD</code> environment variables are scoped only within their respective <code>withCredentials( &#8230;&#8203; ) { &#8230;&#8203; }</code> steps, so these credential variables are not available for use in this <code>Example stage 2</code> stage&#8217;s steps.</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>To maintain the security and anonymity of these credentials, if you attempt to retrieve the value of these credential variables from within these <code>withCredentials( &#8230;&#8203; ) { &#8230;&#8203; }</code> steps, the same behavior described in the <a href="#secret-text">Secret text</a> example (above) applies to these SSH public/private key pair credential and certificate variable types too.
+This only reduces the risk of <strong>accidental exposure</strong>.
+It does not prevent a malicious user from capturing the credential value by other means.
+A Pipeline that uses credentials can also disclose those credentials.
+Don&#8217;t allow untrusted Pipeline jobs to use trusted credentials.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<div class="ulist">
+<ul>
+<li>
+<p>When using the <strong>Sample Step</strong> field&#8217;s <strong>withCredentials: Bind credentials to variables</strong> option in the <strong>Snippet Generator</strong>, only credentials which your current Pipeline project/item has access to can be selected from any <strong>Credentials</strong> field&#8217;s list.
+While you can manually write a <code>withCredentials( &#8230;&#8203; ) { &#8230;&#8203; }</code> step for your Pipeline (like the examples <a href="#withcredentials-script-examples">above</a>), using the <strong>Snippet Generator</strong> is recommended to avoid specifying credentials that are out of scope for this Pipeline project/item, which when run, will make the step fail.</p>
+</li>
+<li>
+<p>You can also use the <strong>Snippet Generator</strong> to generate <code>withCredentials( &#8230;&#8203; ) { &#8230;&#8203; }</code> steps to handle secret text, usernames and passwords and secret files.
+However, if you only need to handle these types of credentials, it is recommended you use the relevant procedure described in the section <a href="#for-secret-text-usernames-and-passwords-and-secret-files">above</a> for improved Pipeline code readability.</p>
+</li>
+<li>
+<p>The use of <strong>single-quotes</strong> instead of <strong>double-quotes</strong> to define the <code>script</code> (the implicit parameter to <code>sh</code>) in Groovy above.
+The single-quotes will cause the secret to be expanded by the shell as an environment variable.
+The double-quotes are potentially less secure as the secret is interpolated by Groovy, and so typical operating system process listings will accidentally disclose it :</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight nowrap"><code>node {
+  withCredentials([string(credentialsId: 'mytoken', variable: 'TOKEN')]) {
+    sh /* WRONG! */ """
+      set +x
+      curl -H "Token: $TOKEN" https://some.api/
+    """
+    sh /* CORRECT */ '''
+      set +x
+      curl -H "Token: $TOKEN" https://some.api/
+    '''
+  }
+}</code></pre>
+</div>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="sect4">
+<h5 id="combining-credentials-in-one-step"><a class="anchor" href="#combining-credentials-in-one-step"></a>Combining credentials in one step</h5>
+<div class="paragraph">
+<p>Using the <strong>Snippet Generator</strong>, you can make multiple credentials available within a single <code>withCredentials( &#8230;&#8203; ) { &#8230;&#8203; }</code> step by doing the following:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>From the Jenkins Dashboard, select the name of your Pipeline project/item.</p>
+</li>
+<li>
+<p>In the left navigation pane, select <strong>Pipeline Syntax</strong> and ensure that the <strong>Snippet Generator</strong> option is available at the top of the navigation pane.</p>
+</li>
+<li>
+<p>From the <strong>Sample Step</strong> field, choose <strong>withCredentials: Bind credentials to variables</strong>.</p>
+</li>
+<li>
+<p>Click <strong>Add</strong> under <strong>Bindings</strong>.</p>
+</li>
+<li>
+<p>Choose the credential type to add to the <code>withCredentials( &#8230;&#8203; ) { &#8230;&#8203; }</code> step from the dropdown list.</p>
+</li>
+<li>
+<p>Specify the credential <strong>Bindings</strong> details.
+Read more above these in the procedure under <a href="#for-other-credential-types">For other credential types</a> (above).</p>
+</li>
+<li>
+<p>Repeat from "Click <strong>Add</strong> &#8230;&#8203;" (above) for each (set of) credential/s to add to the <code>withCredentials( &#8230;&#8203; ) { &#8230;&#8203; }</code> step.</p>
+</li>
+<li>
+<p>Select <strong>Generate Pipeline Script</strong> to generate the final <code>withCredentials( &#8230;&#8203; ) { &#8230;&#8203; }</code> step snippet.</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="string-interpolation"><a class="anchor" href="#string-interpolation"></a>String interpolation</h3>
+<div class="paragraph">
+<p>Jenkins Pipeline uses rules identical to <a href="http://groovy-lang.org">Groovy</a> for string interpolation.
+Groovy&#8217;s String interpolation support can be confusing to many newcomers to the language.
+While Groovy supports declaring a string with either single quotes, or double quotes, for example:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight nowrap"><code data-lang="groovy"><span class="kt">def</span> <span class="n">singlyQuoted</span> <span class="o">=</span> <span class="s1">'Hello'</span>
+<span class="kt">def</span> <span class="n">doublyQuoted</span> <span class="o">=</span> <span class="s2">"World"</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Only the latter string will support the dollar-sign (<code>$</code>) based string
+interpolation, for example:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight nowrap"><code data-lang="groovy"><span class="kt">def</span> <span class="n">username</span> <span class="o">=</span> <span class="s1">'Jenkins'</span>
+<span class="n">echo</span> <span class="s1">'Hello Mr. ${username}'</span>
+<span class="n">echo</span> <span class="s2">"I said, Hello Mr. ${username}"</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Would result in:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight nowrap"><code>Hello Mr. ${username}
+I said, Hello Mr. Jenkins</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Understanding how to use string interpolation is vital for using some of
+Pipeline&#8217;s more advanced features.</p>
+</div>
+<div class="sect3">
+<h4 id="interpolation-of-sensitive-environment-variables"><a class="anchor" href="#interpolation-of-sensitive-environment-variables"></a>Interpolation of sensitive environment variables</h4>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Groovy string interpolation should <strong class="red">never</strong> be used with credentials.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Groovy GStrings (double-quoted or triple-double-quoted strings) expand <code>${TOKEN}</code> before the command is sent to the agent.
+When that happens, the secret is copied into the process arguments (visible via tooling such as <code>ps</code>) and any shell metacharacters inside the secret or user-controlled value are executed immediately.
+Always send a literal command string to <code>sh</code>, <code>bat</code>, <code>powershell</code>, or <code>pwsh</code> and let the shell read secrets from its environment, which <code>withCredentials</code> or the <code>environment</code> block have already populated.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent any
+    environment {
+        API_TOKEN = credentials(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">example-token-id</span><span style="color:#710">'</span></span>)
+    }
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example</span><span style="color:#710">'</span></span>) {
+            steps {
+                <span style="color:#777">/* WRONG */</span>
+                    sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">&quot;</span><span style="color:#D20">curl -H 'Authorization: Bearer </span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">${</span>API_TOKEN<span style="font-weight:bold;color:#666">}</span></span><span style="color:#D20">' https://example.com</span><span style="color:#710">&quot;</span></span>
+                <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">&quot;&quot;&quot;</span><span style="color:#D20">
+            }
+        }
+    }
+}</span></span></code></pre>
+</div></div></div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent any
+    environment {
+        API_TOKEN = credentials(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">example-token-id</span><span style="color:#710">'</span></span>)
+    }
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example</span><span style="color:#710">'</span></span>) {
+            steps {
+                <span style="color:#777">/* CORRECT */</span>
+                sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">curl -H &quot;Authorization: Bearer ${API_TOKEN}&quot; https://example.com</span><span style="color:#710">'</span></span>
+            }
+        }
+    }
+}</code></pre>
+</div></div></div>
+<div class="paragraph">
+<p>Any Groovy construct that avoids interpolation (for example, <code>sh(script: 'curl &#8230;&#8203; $API_TOKEN', label: 'call API')</code>) is safe; the key is keeping secrets out of GStrings so only the shell expands them.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="injection-via-interpolation"><a class="anchor" href="#injection-via-interpolation"></a>Injection via interpolation</h4>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Groovy string interpolation can inject rogue commands into command interpreters via special characters.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Another note of caution.
+Using Groovy string interpolation for user-controlled variables with steps that pass their arguments to command interpreters such as the <code>sh</code>, <code>bat</code>, <code>powershell</code>, or <code>pwsh</code> steps can result in problems analogous to SQL injection.
+This occurs when a user-controlled variable (generally an environment variable, usually a parameter passed to the build) that contains special characters (e.g. <code>/ \ $ &amp; % ^ &gt; &lt; | ;</code>) is passed to the <code>sh</code>, <code>bat</code>, <code>powershell</code>, or <code>pwsh</code> steps using Groovy interpolation.
+For a simple example:</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+  agent any
+  parameters {
+    string(<span style="color:#606">name</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">STATEMENT</span><span style="color:#710">'</span></span>, <span style="color:#606">defaultValue</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">hello; ls /</span><span style="color:#710">'</span></span>, <span style="color:#606">description</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">What should I say?</span><span style="color:#710">'</span></span>)
+  }
+  stages {
+    stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example</span><span style="color:#710">'</span></span>) {
+      steps {
+        <span style="color:#777">/* WRONG! */</span>
+        sh(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">&quot;</span><span style="color:#D20">echo </span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">${</span>STATEMENT<span style="font-weight:bold;color:#666">}</span></span><span style="color:#710">&quot;</span></span>)
+      }
+    }
+  }
+}</code></pre>
+</div></div></div>
+<div class="paragraph">
+<p>In this example, the argument to the <code>sh</code> step is evaluated by Groovy, and <code>STATEMENT</code> is interpolated directly into the argument as if <code>sh('echo hello; ls /')</code> has been written in the Pipeline.
+When this is processed on the agent, rather than echoing the value <code>hello; ls /</code>, it will echo <code>hello</code> then proceed to list the entire root directory of the agent.
+Any user able to control a variable interpolated by such a step would be able to make the <code>sh</code> step run arbitrary code on the agent.
+To avoid this problem, make sure arguments to steps such as <code>sh</code> or <code>bat</code> that reference parameters or other user-controlled environment variables use single quotes to avoid Groovy interpolation.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+  agent any
+  parameters {
+    string(<span style="color:#606">name</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">STATEMENT</span><span style="color:#710">'</span></span>, <span style="color:#606">defaultValue</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">hello; ls /</span><span style="color:#710">'</span></span>, <span style="color:#606">description</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">What should I say?</span><span style="color:#710">'</span></span>)
+  }
+  stages {
+    stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example</span><span style="color:#710">'</span></span>) {
+      steps {
+        <span style="color:#777">/* CORRECT */</span>
+        sh(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">echo ${STATEMENT}</span><span style="color:#710">'</span></span>)
+      }
+    }
+  }
+}</code></pre>
+</div></div></div>
+<div class="paragraph">
+<p>Credential mangling is another issue that can occur when credentials that contain special characters are passed to a step using Groovy interpolation.
+When the credential value is mangled, it is no longer valid and will no longer be masked in the console log.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+  agent any
+  environment {
+    EXAMPLE_KEY = credentials(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">example-credentials-id</span><span style="color:#710">'</span></span>) <span style="color:#777">// Secret value is 'sec%ret'</span>
+  }
+  stages {
+    stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example</span><span style="color:#710">'</span></span>) {
+      steps {
+          <span style="color:#777">/* WRONG! */</span>
+          bat <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">&quot;</span><span style="color:#D20">echo </span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">${</span>EXAMPLE_KEY<span style="font-weight:bold;color:#666">}</span></span><span style="color:#710">&quot;</span></span>
+      }
+    }
+  }
+}</code></pre>
+</div></div></div>
+<div class="paragraph">
+<p>Here, the <code>bat</code> step receives <code>echo sec%ret</code> and the Windows batch shell will simply drop the <code>%</code> and print out the value <code>secret</code>.
+Because there is a single character difference, the value <code>secret</code> will not be masked.
+Though the value is not the same as the actual credential, this is still a significant exposure of sensitive information.
+Again, single-quotes avoids this issue.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+  agent any
+  environment {
+    EXAMPLE_KEY = credentials(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">example-credentials-id</span><span style="color:#710">'</span></span>) <span style="color:#777">// Secret value is 'sec%ret'</span>
+  }
+  stages {
+    stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example</span><span style="color:#710">'</span></span>) {
+      steps {
+          <span style="color:#777">/* CORRECT */</span>
+          bat <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">echo %EXAMPLE_KEY%</span><span style="color:#710">'</span></span>
+      }
+    }
+  }
+}</code></pre>
+</div></div></div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="handling-parameters"><a class="anchor" href="#handling-parameters"></a>Handling parameters</h3>
+<div class="paragraph">
+<p>Declarative Pipeline supports parameters out-of-the-box, allowing the Pipeline to accept user-specified parameters at runtime via the <a href="../syntax/#parameters">parameters directive</a>.
+Configuring parameters with Scripted Pipeline is done with the <code>properties</code> step, which can be found in the Snippet Generator.</p>
+</div>
+<div class="paragraph">
+<p>If you configured your pipeline to accept parameters using the <strong>Build with Parameters</strong> option, those parameters are accessible as members of the <code>params</code> variable.</p>
+</div>
+<div class="paragraph">
+<p>Assuming that a String parameter named "Greeting" has been configured in the <code>Jenkinsfile</code>, it can access that parameter via <code>${params.Greeting}</code>:</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent any
+    parameters {
+        string(<span style="color:#606">name</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Greeting</span><span style="color:#710">'</span></span>, <span style="color:#606">defaultValue</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Hello</span><span style="color:#710">'</span></span>, <span style="color:#606">description</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">How should I greet the world?</span><span style="color:#710">'</span></span>)
+    }
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Example</span><span style="color:#710">'</span></span>) {
+            steps {
+                echo <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">&quot;</span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">${</span>params.Greeting<span style="font-weight:bold;color:#666">}</span></span><span style="color:#D20"> World!</span><span style="color:#710">&quot;</span></span>
+            }
+        }
+    }
+}</code></pre>
+</div></div>  <div class="pipeline-script-expand">
+    <a href="#" onclick="javascript:$(this).parent().siblings('.pipeline-script').toggle(); return false;">Toggle Scripted Pipeline</a>
+    <em>(Advanced)</em>
+  </div>
+  <div class="listingblock pipeline-script"
+        style="display: none">
+    <div class="title">Jenkinsfile (Scripted Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">properties([parameters([string(<span style="color:#606">defaultValue</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Hello</span><span style="color:#710">'</span></span>, <span style="color:#606">description</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">How should I greet the world?</span><span style="color:#710">'</span></span>, <span style="color:#606">name</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Greeting</span><span style="color:#710">'</span></span>)])])
+
+node {
+    echo <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">&quot;</span><span style="background-color:hsla(0,0%,0%,0.07);color:black"><span style="font-weight:bold;color:#666">${</span>params.Greeting<span style="font-weight:bold;color:#666">}</span></span><span style="color:#D20"> World!</span><span style="color:#710">&quot;</span></span>
+}</code></pre>
+</div></div></div>
+</div>
+<div class="sect2">
+<h3 id="handling-failure"><a class="anchor" href="#handling-failure"></a>Handling failure</h3>
+<div class="paragraph">
+<p>Declarative Pipeline supports robust failure handling by default via its <a href="../syntax/#post">post section</a> which allows declaring a number of different "post conditions" such as: <code>always</code>, <code>unstable</code>, <code>success</code>, <code>failure</code>, and <code>changed</code>.
+The <a href="../syntax/#post">Pipeline Syntax</a> section provides more detail on how to use the various post conditions.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent any
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Test</span><span style="color:#710">'</span></span>) {
+            steps {
+                sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make check</span><span style="color:#710">'</span></span>
+            }
+        }
+    }
+    post {
+        always {
+            junit <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.xml</span><span style="color:#710">'</span></span>
+        }
+        failure {
+            mail <span style="color:#606">to</span>: team<span style="color:#007">@example</span>.com, <span style="color:#606">subject</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">The Pipeline failed :(</span><span style="color:#710">'</span></span>
+        }
+    }
+}</code></pre>
+</div></div>  <div class="pipeline-script-expand">
+    <a href="#" onclick="javascript:$(this).parent().siblings('.pipeline-script').toggle(); return false;">Toggle Scripted Pipeline</a>
+    <em>(Advanced)</em>
+  </div>
+  <div class="listingblock pipeline-script"
+        style="display: none">
+    <div class="title">Jenkinsfile (Scripted Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">node {
+    <span style="color:#777">/* .. snip .. */</span>
+    stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Test</span><span style="color:#710">'</span></span>) {
+        <span style="color:#080;font-weight:bold">try</span> {
+            sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make check</span><span style="color:#710">'</span></span>
+        }
+        <span style="color:#080;font-weight:bold">finally</span> {
+            junit <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.xml</span><span style="color:#710">'</span></span>
+        }
+    }
+    <span style="color:#777">/* .. snip .. */</span>
+}</code></pre>
+</div></div></div>
+<div class="paragraph">
+<p>Scripted Pipeline however relies on Groovy&#8217;s built-in <code>try</code>/<code>catch</code>/<code>finally</code> semantics for handling failures during execution of the Pipeline.</p>
+</div>
+<div class="paragraph">
+<p>In the <a href="#test">Test</a> example above, the <code>sh</code> step was modified to never return a non-zero exit code (<code>sh 'make check || true'</code>).
+This approach, while valid, means the following stages need to check <code>currentBuild.result</code> to know if there has been a test failure or not.</p>
+</div>
+<div class="paragraph">
+<p>An alternative way of handling this, which preserves the early-exit behavior of failures in Pipeline, while still giving <code>junit</code> the chance to capture test reports, is to use a series of <code>try</code>/<code>finally</code> blocks:</p>
+</div>
+<div class="sect3">
+<h4 id="error-handling-steps"><a class="anchor" href="#error-handling-steps"></a>Error-handling steps</h4>
+<div class="paragraph">
+<p>Jenkins Pipelines provide dedicated steps for flexible error handling, allowing you to control how your Pipeline responds to errors and warnings.
+These steps help you surface errors and warnings clearly in Jenkins, giving you control over whether the Pipeline fails, continues, or simply reports a warning.
+For more information, refer to:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="/doc/pipeline/steps/workflow-basic-steps/#catcherror-catch-error-and-set-build-result-to-failure">catchError</a></p>
+</li>
+<li>
+<p><a href="/doc/pipeline/steps/workflow-basic-steps/#error-error-signal">error</a></p>
+</li>
+<li>
+<p><a href="/doc/pipeline/steps/workflow-basic-steps/#unstable-set-stage-result-to-unstable">unstable</a></p>
+</li>
+<li>
+<p><a href="/doc/pipeline/steps/workflow-basic-steps/#warnerror-catch-error-and-set-build-and-stage-result-to-unstable">warnError</a></p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="using-multiple-agents"><a class="anchor" href="#using-multiple-agents"></a>Using multiple agents</h3>
+<div class="paragraph">
+<p>In all the previous examples, only a single agent has been used.
+This means Jenkins will allocate an executor wherever one is available, regardless of how it is labeled or configured.
+Not only can this behavior be overridden, but Pipeline allows utilizing multiple agents in the Jenkins environment from within the <em>same</em> <code>Jenkinsfile</code>, which can be helpful for more advanced use-cases such as executing builds/tests across multiple platforms.</p>
+</div>
+<div class="paragraph">
+<p>In the example below, the "Build" stage will be performed on one agent and the built results will be reused on two subsequent agents, labelled "linux" and "windows" respectively, during the "Test" stage.</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-declarative">
+    <div class="title">Jenkinsfile (Declarative Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">pipeline {
+    agent none
+    stages {
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Build</span><span style="color:#710">'</span></span>) {
+            agent any
+            steps {
+                checkout scm
+                sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make</span><span style="color:#710">'</span></span>
+                stash <span style="color:#606">includes</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.jar</span><span style="color:#710">'</span></span>, <span style="color:#606">name</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">app</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="1"></i><b>(1)</b></span>
+            }
+        }
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Test on Linux</span><span style="color:#710">'</span></span>) {
+            agent { <span style="color:#777"><i class="conum" data-value="2"></i><b>(2)</b></span>
+                label <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">linux</span><span style="color:#710">'</span></span>
+            }
+            steps {
+                unstash <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">app</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="3"></i><b>(3)</b></span>
+                sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make check</span><span style="color:#710">'</span></span>
+            }
+            post {
+                always {
+                    junit <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.xml</span><span style="color:#710">'</span></span>
+                }
+            }
+        }
+        stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Test on Windows</span><span style="color:#710">'</span></span>) {
+            agent {
+                label <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">windows</span><span style="color:#710">'</span></span>
+            }
+            steps {
+                unstash <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">app</span><span style="color:#710">'</span></span>
+                bat <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make check</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="4"></i><b>(4)</b></span>
+            }
+            post {
+                always {
+                    junit <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.xml</span><span style="color:#710">'</span></span>
+                }
+            }
+        }
+    }
+}</code></pre>
+</div></div>  <div class="pipeline-script-expand">
+    <a href="#" onclick="javascript:$(this).parent().siblings('.pipeline-script').toggle(); return false;">Toggle Scripted Pipeline</a>
+    <em>(Advanced)</em>
+  </div>
+  <div class="listingblock pipeline-script"
+        style="display: none">
+    <div class="title">Jenkinsfile (Scripted Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Build</span><span style="color:#710">'</span></span>) {
+    node {
+        checkout scm
+        sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make</span><span style="color:#710">'</span></span>
+        stash <span style="color:#606">includes</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.jar</span><span style="color:#710">'</span></span>, <span style="color:#606">name</span>: <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">app</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="1"></i><b>(1)</b></span>
+    }
+}
+
+stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Test</span><span style="color:#710">'</span></span>) {
+    node(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">linux</span><span style="color:#710">'</span></span>) { <span style="color:#777"><i class="conum" data-value="2"></i><b>(2)</b></span>
+        checkout scm
+        <span style="color:#080;font-weight:bold">try</span> {
+            unstash <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">app</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="3"></i><b>(3)</b></span>
+            sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make check</span><span style="color:#710">'</span></span>
+        }
+        <span style="color:#080;font-weight:bold">finally</span> {
+            junit <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.xml</span><span style="color:#710">'</span></span>
+        }
+    }
+    node(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">windows</span><span style="color:#710">'</span></span>) {
+        checkout scm
+        <span style="color:#080;font-weight:bold">try</span> {
+            unstash <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">app</span><span style="color:#710">'</span></span>
+            bat <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make check</span><span style="color:#710">'</span></span> <span style="color:#777"><i class="conum" data-value="4"></i><b>(4)</b></span>
+        }
+        <span style="color:#080;font-weight:bold">finally</span> {
+            junit <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.xml</span><span style="color:#710">'</span></span>
+        }
+    }
+}</code></pre>
+</div></div></div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>The <code>stash</code> step allows capturing files matching an inclusion pattern (<code>**/target/*.jar</code>) for reuse within the <em>same</em> Pipeline.
+Once the Pipeline has completed its execution, stashed files are deleted from the Jenkins controller.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>The parameter in <code>agent</code>/<code>node</code> allows for any valid Jenkins label expression.
+Consult the <a href="../syntax/">Pipeline Syntax</a> section for more details.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td><code>unstash</code> will retrieve the named "stash" from the Jenkins controller into the Pipeline&#8217;s current workspace.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>The <code>bat</code> script allows for executing batch scripts on Windows-based platforms.</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="optional-step-arguments"><a class="anchor" href="#optional-step-arguments"></a>Optional step arguments</h3>
+<div class="paragraph">
+<p>Pipeline follows the Groovy language convention of allowing parentheses to be omitted around method arguments.</p>
+</div>
+<div class="paragraph">
+<p>Many Pipeline steps also use the named-parameter syntax as a shorthand for creating a Map in Groovy, which uses the syntax <code>[key1: value1, key2: value2]</code>.
+Making statements like the following functionally equivalent:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight nowrap"><code data-lang="groovy"><span class="n">git</span> <span class="nl">url:</span> <span class="s1">'git://example.com/amazing-project.git'</span><span class="o">,</span> <span class="nl">branch:</span> <span class="s1">'master'</span>
+<span class="n">git</span><span class="o">([</span><span class="nl">url:</span> <span class="s1">'git://example.com/amazing-project.git'</span><span class="o">,</span> <span class="nl">branch:</span> <span class="s1">'master'</span><span class="o">])</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>For convenience, when calling steps taking only one parameter (or only one mandatory parameter), the parameter name may be omitted, for example:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="rouge highlight nowrap"><code data-lang="groovy"><span class="n">sh</span> <span class="s1">'echo hello'</span> <span class="cm">/* short form  */</span>
+<span class="n">sh</span><span class="o">([</span><span class="nl">script:</span> <span class="s1">'echo hello'</span><span class="o">])</span>  <span class="cm">/* long form */</span></code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="advanced-scripted-pipeline"><a class="anchor" href="#advanced-scripted-pipeline"></a>Advanced Scripted Pipeline</h3>
+<div class="paragraph">
+<p>Scripted Pipeline is a domain-specific language <sup class="footnote" id="_footnote_dsl">[<a id="_footnoteref_3" class="footnote" href="#_footnotedef_3" title="View footnote.">3</a>]</sup> based on Groovy, most <a href="http://groovy-lang.org/semantics.html">Groovy syntax</a> can be used in Scripted Pipeline without modification.</p>
+</div>
+<div class="sect3">
+<h4 id="parallel-execution"><a class="anchor" href="#parallel-execution"></a>Parallel execution</h4>
+<div class="paragraph">
+<p>The example in the <a href="#using-multiple-agents">section above</a> runs tests across two different platforms in a linear series.
+In practice, if the <code>make check</code> execution takes 30 minutes to complete, the "Test" stage would now take 60 minutes to complete!</p>
+</div>
+<div class="paragraph">
+<p>Fortunately, Pipeline has built-in functionality for executing portions of Scripted Pipeline in parallel, implemented in the aptly named <code>parallel</code> step.</p>
+</div>
+<div class="paragraph">
+<p>Refactoring the example above to use the <code>parallel</code> step:</p>
+</div>
+<div class="pipeline-block">  <div class="listingblock pipeline-script"
+        style="display: true">
+    <div class="title">Jenkinsfile (Scripted Pipeline)</div>
+    <div class="content">
+  <pre class="CodeRay highlight nowrap"><code class="language-groovy" data-lang="groovy">stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Build</span><span style="color:#710">'</span></span>) {
+    <span style="color:#777">/* .. snip .. */</span>
+}
+
+stage(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">Test</span><span style="color:#710">'</span></span>) {
+    parallel <span style="color:#606">linux</span>: {
+        node(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">linux</span><span style="color:#710">'</span></span>) {
+            checkout scm
+            <span style="color:#080;font-weight:bold">try</span> {
+                unstash <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">app</span><span style="color:#710">'</span></span>
+                sh <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">make check</span><span style="color:#710">'</span></span>
+            }
+            <span style="color:#080;font-weight:bold">finally</span> {
+                junit <span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">**/target/*.xml</span><span style="color:#710">'</span></span>
+            }
+        }
+    },
+    <span style="color:#606">windows</span>: {
+        node(<span style="background-color:hsla(0,100%,50%,0.05)"><span style="color:#710">'</span><span style="color:#D20">windows</span><span style="color:#710">'</span></span>) {
+            <span style="color:#777">/* .. snip .. */</span>
+        }
+    }
+}</code></pre>
+</div></div></div>
+<div class="paragraph">
+<p>Instead of executing the tests on the "linux" and "windows" labelled nodes in series, they will now execute in parallel assuming the requisite capacity exists in the Jenkins environment.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="footnotes">
+<hr>
+<div class="footnote" id="_footnotedef_1">
+<a href="#_footnoteref_1">1</a>. <a href="https://en.wikipedia.org/wiki/Source_control_management" class="bare">en.wikipedia.org/wiki/Source_control_management</a>
+</div>
+<div class="footnote" id="_footnotedef_2">
+<a href="#_footnoteref_2">2</a>. <a href="https://en.wikipedia.org/wiki/Single_Source_of_Truth" class="bare">en.wikipedia.org/wiki/Single_Source_of_Truth</a>
+</div>
+<div class="footnote" id="_footnotedef_3">
+<a href="#_footnoteref_3">3</a>. <a href="https://en.wikipedia.org/wiki/Domain-specific_language" class="bare">en.wikipedia.org/wiki/Domain-specific_language</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<hr>
+<div>
+<div class='row'>
+<div class='col-md-4'>
+<a class='prev doc-page-link' href='../getting-started'>
+⇐ Getting started with Pipeline
+</a>
+</div>
+<div class='col-md-4'>
+<a class='up doc-page-link' href='../'>
+⇑ Pipeline
+</a>
+<a class='index doc-page-link' href='../../'>
+Index
+</a>
+</div>
+<div class='col-md-4'>
+<a class='next doc-page-link' href='../running-pipelines'>
+Running Pipelines ⇒
+</a>
+</div>
+</div>
+</div>
+<hr>
+<div class='container'></div>
+<!-- HTML inclusion for chapter and section layouts (i.e. as footers) as well as
+     for use in AsciiDoc file inclusions. -->
+
+<!--
+This feedback form was prepared from a Google Form, based on the techniques in
+the following documentation sources:
+https://codepen.io/learningcode/post/customize-a-google-form-for-your-website,
+https://mrhaki.blogspot.com.au/2014/06/awesome-asciidoc-include-raw-html.html,
+https://www.freshtechtips.com/2013/05/custom-google-drive-contact-form.html,
+https://stackoverflow.com/questions/24436165/set-value-of-hidden-input-inside-form
+-->
+
+<!-- Feedback form functionality in JavaScript - refer to comments in this file
+     for details on the functionality. -->
+<script>
+var feedbackForm = {
+    formKey : 'e/1FAIpQLSfCEexH09x_-ytEyE7wetizqOvE_-06WkK89dpBLEJcYnOp8w'
+};
+$(document).ready(function() {
+    window.onload = feedbackForm.start(window.location.href);
+});
+</script>
+<script src="/js/feedback-form-functionality.js"></script>
+
+<p><a href="#feedback" data-bs-toggle="collapse">Was this page helpful?</a></p>
+
+<div id="feedback" class="collapse">
+
+<p>Please submit your feedback about this page through this
+<a href="/doc/feedback-form/">quick form</a>.</p>
+
+<p>Alternatively, if you don't wish to complete the quick form, you can simply
+indicate if you found this page helpful?</p>
+
+<!-- Redirects to custom "thank you" page once form is submitted. -->
+<script type="text/javascript">
+var submitted=false;
+</script>
+<iframe name="hidden_iframe" id="hidden_iframe" style="display:none;"
+onload="if(submitted) {window.location='/doc/thank-you-for-your-feedback/';}">
+</iframe>
+<form action="https://docs.google.com/forms/d/e/1FAIpQLSfCEexH09x_-ytEyE7wetizqOvE_-06WkK89dpBLEJcYnOp8w/formResponse" method="POST" id="ss-form" target="hidden_iframe" onsubmit="submitted=true;">
+
+<!-- Set the value of the current URL into the form. -->
+<input type="hidden" name="entry.1246830226" id="current-url" value=""/>
+
+<!-- The answer bit -->
+<p><input type="radio" name="entry.790002525" id="h1" value="Yes" required/>
+<label for="h1">Yes</label>&nbsp;&nbsp;&nbsp;&nbsp;
+<input type="radio" name="entry.790002525" id="h2" value="No"/>
+<label for="h2">No</label></p>
+
+<!-- The CAPTCHA bit -->
+
+<p><label id="ssTestLabel" for="ssTestValue"></label><br/>
+<input type="text" name="ssTestValue" value="" id="ssTestValue"/></p>
+
+<!-- Submit button -->
+
+<p><button class="app-button">Submit</button></p>
+
+</form>
+
+<p>See existing feedback <a href="https://docs.google.com/spreadsheets/d/1IIdpVs39JDYKg0sLQIv-MNO928qcGApAIfdW5ohfD78">here</a>.</p>
+
+</div>
+
+
+</div>
+</div>
+</div>
+
+
+<script src='/assets/bower/anchor-js/anchor.min.js'></script>
+<script src='/assets/bower/@popperjs/core/umd/popper.min.js'></script>
+<script src='/assets/bower/bootstrap/js/bootstrap.min.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/lit@3.3.3/polyfill-support.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/@webcomponents/webcomponentsjs@2.8.0/webcomponents-loader.js'></script>
+<script data='ionicons' defer='' src='https://cdnjs.cloudflare.com/ajax/libs/ionicons/7.4.0/ionicons/ionicons.esm.js' type='module'></script>
+<script data='ionicons' defer='' nomodule='' src='https://cdnjs.cloudflare.com/ajax/libs/ionicons/7.4.0/ionicons/ionicons.js'></script>
+<script defer='' src='https://cdn.jsdelivr.net/npm/@jenkinsci/jenkins-io-components/+esm' type='module'></script>
+<script defer='' nomodule='' src='https://cdn.jsdelivr.net/npm/@jenkinsci/jenkins-io-components/'></script>
+<jio-footer githubBranch='master' githubRepo='jenkins-infra/jenkins.io' property='https://www.jenkins.io' reportAProblemTemplate='4-bug.yml' sourcePath='content/doc/book/pipeline/jenkinsfile.adoc'></jio-footer>
+<script>
+  $(function(){
+    const updateTheme = () => {
+        const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "";
+    }
+    updateTheme();
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateTheme);
+  })
+</script>
+</body>
+</html>

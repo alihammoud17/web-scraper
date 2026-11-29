@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<title>
+The Jenkins Blog
+</title>
+<meta content='text/html; charset=UTF-8' http-equiv='Content-Type'>
+<meta content='Jenkins – an open source automation server which enables developers around the world to reliably build, test, and deploy their software' name='description'>
+<meta charset='utf-8'>
+<meta content='width=device-width, initial-scale=1' name='viewport'>
+<meta content='ie=edge' http-equiv='x-ua-compatible'>
+<link href='https://www.jenkins.io/blog/' rel='canonical'>
+<!-- Favicons -->
+<link href='/favicon.ico' rel='shortcut icon' type='image/x-icon'>
+<link href='/apple-touch-icon.png' rel='apple-touch-icon' sizes='180x180'>
+<link href='/favicon-32x32.png' rel='icon' sizes='32x32' type='image/png'>
+<link href='/favicon-16x16.png' rel='icon' sizes='16x16' type='image/png'>
+<link href='/site.webmanifest' rel='manifest'>
+<link color='#5bbad5' href='/safari-pinned-tab.svg' rel='mask-icon'>
+<meta content='#2b5797' name='msapplication-TileColor'>
+<meta content='#ffffff' name='theme-color'>
+<meta content='The Jenkins Blog' name='apple-mobile-web-app-title'>
+<!-- Twitter Card data -->
+<meta content='summary_large_image' name='twitter:card'>
+<meta content='@JenkinsCI' name='twitter:site'>
+<meta content='The Jenkins Blog' name='twitter:title'>
+<meta content='Jenkins – an open source automation server which enables developers around the world to reliably build, test, and deploy their software' name='twitter:description'>
+<meta content='@JenkinsCI' name='twitter:creator'>
+<!-- Twitter Summary card images must be at least 120x120px -->
+<meta content='/images/logo-title-opengraph.png' name='twitter:image'>
+<!-- Open Graph data -->
+<meta content='The Jenkins Blog' property='og:title'>
+<meta content='article' property='og:type'>
+<meta content='https://www.jenkins.io/blog/' property='og:url'>
+<meta content='Jenkins – an open source automation server which enables developers around the world to reliably build, test, and deploy their software' property='og:description'>
+<meta content='The Jenkins Blog' property='og:site_name'>
+<meta content='/images/logo-title-opengraph.png' property='og:image'>
+<link href='/assets/bower/bootstrap/css/bootstrap.min.css' media='screen' rel='stylesheet'>
+<link href='/css/jenkins.css' media='screen' rel='stylesheet'>
+<link href='/css/copy-to-clipboard.css' media='screen' rel='stylesheet'>
+<link href='/stylesheets/styles.css' media='screen' rel='stylesheet'>
+<!-- Non-obtrusive CSS styles -->
+<link href='/css/footer.css' media='screen' rel='stylesheet'>
+<link href='/css/font-awesome.min.css' media='screen' rel='stylesheet'>
+<link href='https://cdn.jsdelivr.net/npm/@docsearch/css@3' rel='stylesheet'>
+</head>
+<body>
+<script src='/assets/bower/jquery/jquery.min.js'></script>
+<script src='/js/copy-to-clipboard.js'></script>
+<jio-navbar class='fixed-nav' id='ji-toolbar' property='https://www.jenkins.io' showSearchBox theme='auto'></jio-navbar>
+
+<div class='app-container app-blog-page'>
+<div class='app-app-bar'>
+<div class='app-app-bar__content'>
+<h1>
+<a href='/blog/' tabindex='-1'>
+The Jenkins Blog
+</a>
+</h1>
+</div>
+<div class='app-app-bar__controls app-mobile-hide'>
+<div class='app-button app-button--tertiary app-tags-picker'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M435.25 48h-122.9a14.46 14.46 0 00-10.2 4.2L56.45 297.9a28.85 28.85 0 000 40.7l117 117a28.85 28.85 0 0040.7 0L459.75 210a14.46 14.46 0 004.2-10.2v-123a28.66 28.66 0 00-28.7-28.8z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="40"/><path d="M384 160a32 32 0 1132-32 32 32 0 01-32 32z" fill="currentColor" /></svg>
+
+<select id='tag-switcher'>
+<option selected value='all'>
+All
+</option>
+<optgroup label='Tags'>
+<option value='aarch64'>
+aarch64
+</option>
+<option value='administration'>
+administration
+</option>
+<option value='advocacy-and-outreach'>
+advocacy-and-outreach
+</option>
+<option value='agent'>
+agent
+</option>
+<option value='agentic-systems'>
+agentic-systems
+</option>
+<option value='agents'>
+agents
+</option>
+<option value='ai'>
+ai
+</option>
+<option value='AI'>
+AI
+</option>
+<option value='alexa'>
+alexa
+</option>
+<option value='alpha-omega'>
+alpha-omega
+</option>
+<option value='alpha-release'>
+alpha-release
+</option>
+<option value='android'>
+android
+</option>
+<option value='announcement'>
+announcement
+</option>
+<option value='ansible'>
+ansible
+</option>
+<option value='antora'>
+antora
+</option>
+<option value='api'>
+api
+</option>
+<option value='appreciation'>
+appreciation
+</option>
+<option value='arm32'>
+arm32
+</option>
+<option value='artifactory'>
+artifactory
+</option>
+<option value='artifacts'>
+artifacts
+</option>
+<option value='artwork'>
+artwork
+</option>
+<option value='asktheexpert'>
+asktheexpert
+</option>
+<option value='audit'>
+audit
+</option>
+<option value='authentication'>
+authentication
+</option>
+<option value='automation'>
+automation
+</option>
+<option value='awards'>
+awards
+</option>
+<option value='aws'>
+aws
+</option>
+<option value='aws-ec2-mac'>
+aws-ec2-mac
+</option>
+<option value='azure'>
+azure
+</option>
+<option value='baremetal'>
+baremetal
+</option>
+<option value='batch'>
+batch
+</option>
+<option value='benchmark'>
+benchmark
+</option>
+<option value='bintray'>
+bintray
+</option>
+<option value='bitbucket'>
+bitbucket
+</option>
+<option value='blueocean'>
+blueocean
+</option>
+<option value='brakeman'>
+brakeman
+</option>
+<option value='build-tools'>
+build-tools
+</option>
+<option value='casc'>
+casc
+</option>
+<option value='case-study'>
+case-study
+</option>
+<option value='casestudies'>
+casestudies
+</option>
+<option value='cdcon'>
+cdcon
+</option>
+<option value='cdf'>
+cdf
+</option>
+<option value='certification'>
+certification
+</option>
+<option value='cfp'>
+cfp
+</option>
+<option value='chat'>
+chat
+</option>
+<option value='chatbot'>
+chatbot
+</option>
+<option value='chinese'>
+chinese
+</option>
+<option value='ci'>
+ci
+</option>
+<option value='cia'>
+cia
+</option>
+<option value='cicd'>
+cicd
+</option>
+<option value='cli'>
+cli
+</option>
+<option value='cloud'>
+cloud
+</option>
+<option value='cloud-native'>
+cloud-native
+</option>
+<option value='cloud-native-sig'>
+cloud-native-sig
+</option>
+<option value='cloudevents'>
+cloudevents
+</option>
+<option value='codecoverage'>
+codecoverage
+</option>
+<option value='community'>
+community
+</option>
+<option value='community-bridge'>
+community-bridge
+</option>
+<option value='communitybonding'>
+communitybonding
+</option>
+<option value='compliance'>
+compliance
+</option>
+<option value='conditional-build-step'>
+conditional-build-step
+</option>
+<option value='conference'>
+conference
+</option>
+<option value='configuration as code'>
+configuration as code
+</option>
+<option value='configuration-as-code'>
+configuration-as-code
+</option>
+<option value='containers'>
+containers
+</option>
+<option value='continuous delivery'>
+continuous delivery
+</option>
+<option value='continuousdelivery'>
+continuousdelivery
+</option>
+<option value='contribute'>
+contribute
+</option>
+<option value='contributing'>
+contributing
+</option>
+<option value='contributor-summit'>
+contributor-summit
+</option>
+<option value='contributors'>
+contributors
+</option>
+<option value='contributorsummit'>
+contributorsummit
+</option>
+<option value='convention-plugin'>
+convention-plugin
+</option>
+<option value='conventionalcommits'>
+conventionalcommits
+</option>
+<option value='core'>
+core
+</option>
+<option value='crd'>
+crd
+</option>
+<option value='credential-provider'>
+credential-provider
+</option>
+<option value='credentials'>
+credentials
+</option>
+<option value='csp'>
+csp
+</option>
+<option value='dashboard'>
+dashboard
+</option>
+<option value='data-visualization'>
+data-visualization
+</option>
+<option value='datascience'>
+datascience
+</option>
+<option value='debugging'>
+debugging
+</option>
+<option value='declarative'>
+declarative
+</option>
+<option value='deprecation'>
+deprecation
+</option>
+<option value='developer'>
+developer
+</option>
+<option value='developer-tools'>
+developer-tools
+</option>
+<option value='development'>
+development
+</option>
+<option value='devops'>
+devops
+</option>
+<option value='devopsworld'>
+devopsworld
+</option>
+<option value='devopsworld2019'>
+devopsworld2019
+</option>
+<option value='devopsworld2020'>
+devopsworld2020
+</option>
+<option value='devopsworld2022'>
+devopsworld2022
+</option>
+<option value='devopsworld2024'>
+devopsworld2024
+</option>
+<option value='devopsworldjenkinsworld2019'>
+devopsworldjenkinsworld2019
+</option>
+<option value='devsecops'>
+devsecops
+</option>
+<option value='digitalocean'>
+digitalocean
+</option>
+<option value='distribution'>
+distribution
+</option>
+<option value='docker'>
+docker
+</option>
+<option value='docker-compose'>
+docker-compose
+</option>
+<option value='docs'>
+docs
+</option>
+<option value='documentation'>
+documentation
+</option>
+<option value='donation'>
+donation
+</option>
+<option value='dsl'>
+dsl
+</option>
+<option value='durable-task'>
+durable-task
+</option>
+<option value='ebook'>
+ebook
+</option>
+<option value='ec2'>
+ec2
+</option>
+<option value='editor'>
+editor
+</option>
+<option value='elections'>
+elections
+</option>
+<option value='email'>
+email
+</option>
+<option value='emailext'>
+emailext
+</option>
+<option value='embedded'>
+embedded
+</option>
+<option value='europeancommission'>
+europeancommission
+</option>
+<option value='event'>
+event
+</option>
+<option value='events'>
+events
+</option>
+<option value='evergreen'>
+evergreen
+</option>
+<option value='extended-read'>
+extended-read
+</option>
+<option value='external-storage'>
+external-storage
+</option>
+<option value='external-workspace-manager'>
+external-workspace-manager
+</option>
+<option value='feedback'>
+feedback
+</option>
+<option value='ffmpeg'>
+ffmpeg
+</option>
+<option value='fine-tuning'>
+fine-tuning
+</option>
+<option value='fingerprint'>
+fingerprint
+</option>
+<option value='fosdem'>
+fosdem
+</option>
+<option value='fosdem2026'>
+fosdem2026
+</option>
+<option value='freestyle'>
+freestyle
+</option>
+<option value='game-development'>
+game-development
+</option>
+<option value='gc'>
+gc
+</option>
+<option value='general'>
+general
+</option>
+<option value='git'>
+git
+</option>
+<option value='github'>
+github
+</option>
+<option value='github-actions'>
+github-actions
+</option>
+<option value='github-branch-source'>
+github-branch-source
+</option>
+<option value='gitlab'>
+gitlab
+</option>
+<option value='gitops'>
+gitops
+</option>
+<option value='gitpod'>
+gitpod
+</option>
+<option value='governance'>
+governance
+</option>
+<option value='governance-board'>
+governance-board
+</option>
+<option value='gradle'>
+gradle
+</option>
+<option value='groovy'>
+groovy
+</option>
+<option value='gsoc'>
+gsoc
+</option>
+<option value='gsoc2017'>
+gsoc2017
+</option>
+<option value='gsoc2018'>
+gsoc2018
+</option>
+<option value='gsoc2019'>
+gsoc2019
+</option>
+<option value='gsoc2020'>
+gsoc2020
+</option>
+<option value='gsoc2021'>
+gsoc2021
+</option>
+<option value='gsoc2022'>
+gsoc2022
+</option>
+<option value='gsoc2023'>
+gsoc2023
+</option>
+<option value='gsoc2024'>
+gsoc2024
+</option>
+<option value='gsoc2025'>
+gsoc2025
+</option>
+<option value='gsoc2025-endterm'>
+gsoc2025-endterm
+</option>
+<option value='gsoc2025-midterm'>
+gsoc2025-midterm
+</option>
+<option value='gsoc2026'>
+gsoc2026
+</option>
+<option value='gsoc2026-endterm'>
+gsoc2026-endterm
+</option>
+<option value='gsoc2026-midterm'>
+gsoc2026-midterm
+</option>
+<option value='gsoc21'>
+gsoc21
+</option>
+<option value='gsod'>
+gsod
+</option>
+<option value='gsod2020'>
+gsod2020
+</option>
+<option value='guest post'>
+guest post
+</option>
+<option value='hackergarten'>
+hackergarten
+</option>
+<option value='hacktoberfest'>
+hacktoberfest
+</option>
+<option value='health'>
+health
+</option>
+<option value='healthcheck'>
+healthcheck
+</option>
+<option value='healthscore'>
+healthscore
+</option>
+<option value='helm'>
+helm
+</option>
+<option value='hipchat'>
+hipchat
+</option>
+<option value='infra'>
+infra
+</option>
+<option value='infrastructure'>
+infrastructure
+</option>
+<option value='infrastructure-as-code'>
+infrastructure-as-code
+</option>
+<option value='installers'>
+installers
+</option>
+<option value='interoperability'>
+interoperability
+</option>
+<option value='interview'>
+interview
+</option>
+<option value='iOS'>
+iOS
+</option>
+<option value='issues'>
+issues
+</option>
+<option value='jam'>
+jam
+</option>
+<option value='JAM'>
+JAM
+</option>
+<option value='java'>
+java
+</option>
+<option value='java10'>
+java10
+</option>
+<option value='java11'>
+java11
+</option>
+<option value='java17'>
+java17
+</option>
+<option value='java21'>
+java21
+</option>
+<option value='java25'>
+java25
+</option>
+<option value='java8'>
+java8
+</option>
+<option value='javadoc'>
+javadoc
+</option>
+<option value='javaone'>
+javaone
+</option>
+<option value='javascript'>
+javascript
+</option>
+<option value='jcasc'>
+jcasc
+</option>
+<option value='JCasC'>
+JCasC
+</option>
+<option value='jcli'>
+jcli
+</option>
+<option value='jdk21'>
+jdk21
+</option>
+<option value='jenkins'>
+jenkins
+</option>
+<option value='Jenkins User Conference'>
+Jenkins User Conference
+</option>
+<option value='jenkins world'>
+jenkins world
+</option>
+<option value='jenkins-community-day-paris'>
+jenkins-community-day-paris
+</option>
+<option value='jenkins-infra'>
+jenkins-infra
+</option>
+<option value='jenkins-is-the-way'>
+jenkins-is-the-way
+</option>
+<option value='jenkins-minute'>
+jenkins-minute
+</option>
+<option value='jenkins-plugin'>
+jenkins-plugin
+</option>
+<option value='jenkins-user-conference'>
+jenkins-user-conference
+</option>
+<option value='jenkins-world'>
+jenkins-world
+</option>
+<option value='jenkins-x'>
+jenkins-x
+</option>
+<option value='jenkins.io'>
+jenkins.io
+</option>
+<option value='jenkins2'>
+jenkins2
+</option>
+<option value='jenkins_ru'>
+jenkins_ru
+</option>
+<option value='jenkinsci'>
+jenkinsci
+</option>
+<option value='jenkinsevergreen'>
+jenkinsevergreen
+</option>
+<option value='jenkinsfile'>
+jenkinsfile
+</option>
+<option value='jenkinsfile-runner'>
+jenkinsfile-runner
+</option>
+<option value='jenkinsistheway'>
+jenkinsistheway
+</option>
+<option value='Jenkinsistheway'>
+Jenkinsistheway
+</option>
+<option value='jenkinsonlinemeetup'>
+jenkinsonlinemeetup
+</option>
+<option value='jenkinsuserconference'>
+jenkinsuserconference
+</option>
+<option value='Jenkinsuserstories'>
+Jenkinsuserstories
+</option>
+<option value='jenkinsworld'>
+jenkinsworld
+</option>
+<option value='JenkinsWorld'>
+JenkinsWorld
+</option>
+<option value='jenkinsworld2016'>
+jenkinsworld2016
+</option>
+<option value='jenkinsworld2017'>
+jenkinsworld2017
+</option>
+<option value='jenkinsworld2018'>
+jenkinsworld2018
+</option>
+<option value='jenkinsworld2019'>
+jenkinsworld2019
+</option>
+<option value='jenkinsx'>
+jenkinsx
+</option>
+<option value='jetbrains'>
+jetbrains
+</option>
+<option value='jfrog'>
+jfrog
+</option>
+<option value='jira'>
+jira
+</option>
+<option value='jmh'>
+jmh
+</option>
+<option value='jobs'>
+jobs
+</option>
+<option value='jruby'>
+jruby
+</option>
+<option value='juc'>
+juc
+</option>
+<option value='junit'>
+junit
+</option>
+<option value='jupyter'>
+jupyter
+</option>
+<option value='just for fun'>
+just for fun
+</option>
+<option value='jvm'>
+jvm
+</option>
+<option value='kafka'>
+kafka
+</option>
+<option value='kotlin'>
+kotlin
+</option>
+<option value='kubecon'>
+kubecon
+</option>
+<option value='kubernetes'>
+kubernetes
+</option>
+<option value='layout'>
+layout
+</option>
+<option value='lifx'>
+lifx
+</option>
+<option value='links'>
+links
+</option>
+<option value='linux'>
+linux
+</option>
+<option value='llama2'>
+llama2
+</option>
+<option value='llm'>
+llm
+</option>
+<option value='LLM'>
+LLM
+</option>
+<option value='localization'>
+localization
+</option>
+<option value='logging'>
+logging
+</option>
+<option value='lts'>
+lts
+</option>
+<option value='mac'>
+mac
+</option>
+<option value='machinelearning'>
+machinelearning
+</option>
+<option value='macos'>
+macos
+</option>
+<option value='mailing list'>
+mailing list
+</option>
+<option value='maintenance'>
+maintenance
+</option>
+<option value='matrix'>
+matrix
+</option>
+<option value='maven'>
+maven
+</option>
+<option value='media'>
+media
+</option>
+<option value='meetup'>
+meetup
+</option>
+<option value='memory'>
+memory
+</option>
+<option value='mentor'>
+mentor
+</option>
+<option value='merge queue'>
+merge queue
+</option>
+<option value='Mergify'>
+Mergify
+</option>
+<option value='meta'>
+meta
+</option>
+<option value='metadata-storage'>
+metadata-storage
+</option>
+<option value='microservices'>
+microservices
+</option>
+<option value='midterm'>
+midterm
+</option>
+<option value='miniJen'>
+miniJen
+</option>
+<option value='mirrors'>
+mirrors
+</option>
+<option value='mobile'>
+mobile
+</option>
+<option value='mobile-game'>
+mobile-game
+</option>
+<option value='monitoring'>
+monitoring
+</option>
+<option value='msi'>
+msi
+</option>
+<option value='multibranch'>
+multibranch
+</option>
+<option value='natural-language-processing'>
+natural-language-processing
+</option>
+<option value='new-year-blogpost'>
+new-year-blogpost
+</option>
+<option value='newcomer'>
+newcomer
+</option>
+<option value='newfeatures'>
+newfeatures
+</option>
+<option value='news'>
+news
+</option>
+<option value='newsletter'>
+newsletter
+</option>
+<option value='nightwatch'>
+nightwatch
+</option>
+<option value='node'>
+node
+</option>
+<option value='nodejs'>
+nodejs
+</option>
+<option value='notifications'>
+notifications
+</option>
+<option value='oauth'>
+oauth
+</option>
+<option value='oci'>
+oci
+</option>
+<option value='office hours'>
+office hours
+</option>
+<option value='open-rewrite'>
+open-rewrite
+</option>
+<option value='open-source'>
+open-source
+</option>
+<option value='open-telemetry'>
+open-telemetry
+</option>
+<option value='opensource'>
+opensource
+</option>
+<option value='operator'>
+operator
+</option>
+<option value='outage'>
+outage
+</option>
+<option value='outreach'>
+outreach
+</option>
+<option value='outreach-programs'>
+outreach-programs
+</option>
+<option value='outreachy'>
+outreachy
+</option>
+<option value='outreachy2018'>
+outreachy2018
+</option>
+<option value='packaging'>
+packaging
+</option>
+<option value='performance'>
+performance
+</option>
+<option value='pipeline'>
+pipeline
+</option>
+<option value='pipeline authoring'>
+pipeline authoring
+</option>
+<option value='Pipeline-Authoring'>
+Pipeline-Authoring
+</option>
+<option value='pipeline-authoring'>
+pipeline-authoring
+</option>
+<option value='pipelines'>
+pipelines
+</option>
+<option value='platform'>
+platform
+</option>
+<option value='platform-sig'>
+platform-sig
+</option>
+<option value='platforms'>
+platforms
+</option>
+<option value='pluggable-storage'>
+pluggable-storage
+</option>
+<option value='plugin'>
+plugin
+</option>
+<option value='plugin-development'>
+plugin-development
+</option>
+<option value='plugin-health-scoring'>
+plugin-health-scoring
+</option>
+<option value='plugin-modernization'>
+plugin-modernization
+</option>
+<option value='plugin-of-the-month'>
+plugin-of-the-month
+</option>
+<option value='pluginmanagement'>
+pluginmanagement
+</option>
+<option value='plugins'>
+plugins
+</option>
+<option value='popularity'>
+popularity
+</option>
+<option value='PostgreSQL'>
+PostgreSQL
+</option>
+<option value='postman'>
+postman
+</option>
+<option value='postmortem'>
+postmortem
+</option>
+<option value='powershell'>
+powershell
+</option>
+<option value='pre-commit'>
+pre-commit
+</option>
+<option value='probes'>
+probes
+</option>
+<option value='puppet'>
+puppet
+</option>
+<option value='puppetenterprise'>
+puppetenterprise
+</option>
+<option value='quality'>
+quality
+</option>
+<option value='rag'>
+rag
+</option>
+<option value='RAG'>
+RAG
+</option>
+<option value='rails'>
+rails
+</option>
+<option value='react'>
+react
+</option>
+<option value='redis'>
+redis
+</option>
+<option value='releases'>
+releases
+</option>
+<option value='remoting'>
+remoting
+</option>
+<option value='repo.jenkins-ci.org'>
+repo.jenkins-ci.org
+</option>
+<option value='restyling'>
+restyling
+</option>
+<option value='retooling'>
+retooling
+</option>
+<option value='risc-v'>
+risc-v
+</option>
+<option value='riscv'>
+riscv
+</option>
+<option value='ruby'>
+ruby
+</option>
+<option value='saucelabs'>
+saucelabs
+</option>
+<option value='scalability'>
+scalability
+</option>
+<option value='scale'>
+scale
+</option>
+<option value='screencast'>
+screencast
+</option>
+<option value='scripted'>
+scripted
+</option>
+<option value='secrets'>
+secrets
+</option>
+<option value='security'>
+security
+</option>
+<option value='selenium'>
+selenium
+</option>
+<option value='serverless'>
+serverless
+</option>
+<option value='service'>
+service
+</option>
+<option value='sharedlibrary'>
+sharedlibrary
+</option>
+<option value='SIG'>
+SIG
+</option>
+<option value='sig'>
+sig
+</option>
+<option value='slack'>
+slack
+</option>
+<option value='software-development'>
+software-development
+</option>
+<option value='sonarqube'>
+sonarqube
+</option>
+<option value='sponsor'>
+sponsor
+</option>
+<option value='sponsors'>
+sponsors
+</option>
+<option value='ssh'>
+ssh
+</option>
+<option value='stability'>
+stability
+</option>
+<option value='statistics'>
+statistics
+</option>
+<option value='stats'>
+stats
+</option>
+<option value='steps'>
+steps
+</option>
+<option value='storage'>
+storage
+</option>
+<option value='support-core'>
+support-core
+</option>
+<option value='supporters'>
+supporters
+</option>
+<option value='survey'>
+survey
+</option>
+<option value='sustainability'>
+sustainability
+</option>
+<option value='svg-migration'>
+svg-migration
+</option>
+<option value='system-read'>
+system-read
+</option>
+<option value='systemd'>
+systemd
+</option>
+<option value='talks'>
+talks
+</option>
+<option value='tekton'>
+tekton
+</option>
+<option value='telemetry'>
+telemetry
+</option>
+<option value='template'>
+template
+</option>
+<option value='termux'>
+termux
+</option>
+<option value='testing'>
+testing
+</option>
+<option value='tools'>
+tools
+</option>
+<option value='trigger'>
+trigger
+</option>
+<option value='tutorial'>
+tutorial
+</option>
+<option value='tutorials'>
+tutorials
+</option>
+<option value='twistlock'>
+twistlock
+</option>
+<option value='type-2-virtualization'>
+type-2-virtualization
+</option>
+<option value='ui'>
+ui
+</option>
+<option value='ui/ux'>
+ui/ux
+</option>
+<option value='update'>
+update
+</option>
+<option value='update-center'>
+update-center
+</option>
+<option value='updates.jenkins.io'>
+updates.jenkins.io
+</option>
+<option value='upgrade'>
+upgrade
+</option>
+<option value='usage-statistics'>
+usage-statistics
+</option>
+<option value='user-experience'>
+user-experience
+</option>
+<option value='ux'>
+ux
+</option>
+<option value='validation'>
+validation
+</option>
+<option value='video'>
+video
+</option>
+<option value='vienna'>
+vienna
+</option>
+<option value='vitejs'>
+vitejs
+</option>
+<option value='VSCode'>
+VSCode
+</option>
+<option value='vscode'>
+vscode
+</option>
+<option value='vulnerabilities'>
+vulnerabilities
+</option>
+<option value='warnings'>
+warnings
+</option>
+<option value='web development'>
+web development
+</option>
+<option value='webapis'>
+webapis
+</option>
+<option value='webhooks'>
+webhooks
+</option>
+<option value='wiki'>
+wiki
+</option>
+<option value='windows'>
+windows
+</option>
+<option value='winsw'>
+winsw
+</option>
+<option value='workflow'>
+workflow
+</option>
+<option value='workshops'>
+workshops
+</option>
+<option value='www'>
+www
+</option>
+<option value='xunit'>
+xunit
+</option>
+<option value='yaml'>
+yaml
+</option>
+<option value='yeswehack'>
+yeswehack
+</option>
+<option value='yourkit'>
+yourkit
+</option>
+</optgroup>
+</select>
+<script>
+  $(document).ready(function() {
+    const tagSwitcher = document.querySelector("#tag-switcher");
+    tagSwitcher.addEventListener('change', () => {
+      const value = tagSwitcher.value;
+      window.location.href = value === 'all' ? `/blog/` : `/blog/tags/${tagSwitcher.value}/`;
+    })
+  });
+</script>
+</div>
+<a class='app-button app-button--tertiary' href='https://feeds.feedburner.com/ContinuousBlog/'>
+<svg xmlns="http://www.w3.org/2000/svg" width="460px" height="460px"
+     viewBox="0 0 460 460" version="1.1">
+    <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g transform="translate(56.440081, 56.222063)" stroke="currentColor">
+            <path d="M51.8355914,263.237609 C60.9709503,263.260732 69.2414786,266.967806 75.2384778,272.952922 C81.2358437,278.938404 84.9594026,287.202208 85.0001926,296.338927 C84.9725106,305.421743 81.2764727,313.639618 75.3166433,319.590173 C69.3466112,325.550914 61.1050301,329.236566 52.0036901,329.237536 C42.9023476,329.238505 34.6599806,325.554606 28.6886687,319.595137 C22.7173419,313.635654 19.017079,305.400589 18.9999666,296.299365 C18.9829135,287.198016 22.6522367,278.949119 28.6011501,272.967262 C34.5402452,266.995277 42.7514145,263.282855 51.8355914,263.237609 Z"
+                  stroke-width="38" fill-rule="nonzero"/>
+            <path d="M15.5639188,0 C189.695661,18.9886079 327.916779,157.508264 346.44594,331.777403" stroke-width="40"
+                  stroke-linecap="round"/>
+            <path d="M16.5639188,121.777403 C126.781388,133.796328 214.269067,221.472967 225.997183,331.777403"
+                  stroke-width="40" stroke-linecap="round"/>
+        </g>
+    </g>
+</svg>
+
+</a>
+<a class='app-button app-button--tertiary' href='https://twitter.com/jenkinsci'>
+<svg width="300" height="271" viewBox="0 0 300 271" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M236 0H282L181 115L299 271H206.4L133.9 176.2L50.8999 271H4.8999L111.9 148L-1.1001 0H93.7999L159.3 86.6L236 0ZM219.9 244H245.4L80.3999 26H52.9999L219.9 244Z"
+          fill="currentColor"/>
+</svg>
+
+</a>
+</div>
+</div>
+<ul class='app-cards'>
+<li class='app-card'>
+<a href='/blog/2026/11/27/plugin_month_november/'>
+<div class='app-card__preview'>
+<img alt='Plugin of the Month – November 2026: Entra ID Plugin' loading='lazy' onload='this.style.opacity = 1' src='/images/post-images/2026/11/plugin_of_the_month_november_2026_entra_id.jpg'>
+</div>
+<h5 class='app-card__title'>
+Plugin of the Month – November 2026: Entra ID Plugin
+</h5>
+<p class='app-card__teaser'>
+As organizations scale their CI/CD infrastructure, managing local user accounts directly inside Jenkins quickly becomes an administrative bottleneck and a security risk.
+Centralizing identity management ensures that when team members join, change roles, or leave, their permissions update automatically across your entire toolchain.
+
+
+This November, we are highlighting the Microsoft Entra ID (previously Azure AD) Plugin—a community-maintained integration that brings enterprise Single...
+</p>
+</a>
+<div class='app-card__details'>
+<div class='app-card__details__authors'>
+<a class="app-author-link" data-user-name="Stefan Spieker" href="/blog/authors/stefan_spieker/"><div class="app-avatar"><img alt="Stefan Spieker" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/stefan_spieker.png"></div><span>Stefan Spieker</span></a>
+November 27, 2026
+</div>
+</div>
+</li>
+<li class='app-card'>
+<a href='/blog/2026/11/24/introducing-batch-control-plugin/'>
+<div class='app-card__preview'>
+<img alt='Introducing the Batch Control Plugin' loading='lazy' onload='this.style.opacity = 1' src='/images/post-images/2026/11/batch-control/cover.png'>
+</div>
+<h5 class='app-card__title'>
+Introducing the Batch Control Plugin
+</h5>
+<p class='app-card__teaser'>
+Many Jenkins controllers do not build software.
+They run nightly settlements, data loads and reconciliation scripts on a timer, the way a batch scheduler would.
+
+
+On those controllers the scheduled run is rarely the problem.
+The manual one is.
+A vendor file arrives late, so someone opens the job, changes BUSINESS_DATE and presses Build Now.
+A colleague is given Item/Configure for one fix, and keeps...
+</p>
+</a>
+<div class='app-card__details'>
+<div class='app-card__details__authors'>
+<a class="app-author-link" data-user-name="Yongjun Hong" href="/blog/authors/yonggoose/"><div class="app-avatar"></div><span>Yongjun Hong</span></a>
+November 24, 2026
+</div>
+</div>
+</li>
+<li class='app-card'>
+<a href='/blog/2026/11/18/mitigating-java4shell/'>
+<div class='app-card__preview'>
+<img alt='Jenkins and Java4Shell' loading='lazy' onload='this.style.opacity = 1' src='/images/post-images/2026/11/mitigating-java4shell.png'>
+</div>
+<h5 class='app-card__title'>
+Jenkins and Java4Shell
+</h5>
+<p class='app-card__teaser'>
+CVE-2026-114938 ("Java4Shell") is a heap overflow vulnerability in OpenJDK&#8217;s hardware-accelerated Base64 decoder affecting Java 17, 21, and 25 running on x86-64 CPUs with AVX-512 VBMI (Intel Ice Lake or newer; AMD Zen 4 or newer).
+
+
+The issue is fixed in the November 2026 Java releases 17.0.21.1, 21.0.13.1, and 25.0.5.1.
+Upgrade Java and restart Jenkins to fix the issue.
+
+
+If you cannot immediately upgrade...
+</p>
+</a>
+<div class='app-card__details'>
+<div class='app-card__details__authors'>
+<a class="app-author-link" data-user-name="Mark Waite" href="/blog/authors/markewaite/"><div class="app-avatar"><img alt="Mark Waite" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/markewaite.jpg"></div><span>Mark Waite</span></a>
+November 18, 2026
+</div>
+</div>
+</li>
+<li class='app-card'>
+<a href='/blog/2026/11/13/introducing-artifact-explorer-plugin/'>
+<div class='app-card__preview'>
+<img alt='Introducing Artifact Explorer: A Modern Interactive File Browser for Jenkins' loading='lazy' onload='this.style.opacity = 1' src='/images/post-images/2026/11/artifact-explorer/comparison_classic_vs_explorer.png'>
+</div>
+<h5 class='app-card__title'>
+Introducing Artifact Explorer: A Modern Interactive File Browser for Jenkins
+</h5>
+<p class='app-card__teaser'>
+Archiving build artifacts is one of the most fundamental capabilities of Jenkins. Whether you are generating test reports, code coverage summaries, deployment manifests, release binaries, or packaging distributions, inspecting what a build produced is a regular part of everyday development.
+
+
+However, the classic artifact browsing interface has remained virtually unchanged for over a decade. Navigating complex directory hierarchies has historically meant...
+</p>
+</a>
+<div class='app-card__details'>
+<div class='app-card__details__authors'>
+<a class="app-author-link" data-user-name="Caleb Reder" href="/blog/authors/redersoft/"><div class="app-avatar"></div><span>Caleb Reder</span></a>
+November 13, 2026
+</div>
+</div>
+</li>
+<li class='app-card'>
+<a href='/blog/2026/11/12/jenkins-election-candidates/'>
+<div class='app-card__preview'>
+<img alt='2026 Jenkins Election Candidate Statements' loading='lazy' onload='this.style.opacity = 1' src='/images/governance/elections/2026/2026-candidate-statements-opengraph.svg'>
+</div>
+<h5 class='app-card__title'>
+2026 Jenkins Election Candidate Statements
+</h5>
+<p class='app-card__teaser'>
+Candidate nominations for the 2026 Jenkins elections are now complete.
+Thanks to everyone who submitted nominations and to the candidates that have accepted the nominations.
+
+
+Candidate statements
+
+
+This announcement shares the election candidates and their statements.
+Nominees for the Jenkins governance board include:
+
+
+
+
+Alexander Brandes
+
+
+Valentin Delaye
+
+
+Alex Earl
+
+
+Jan Faracik
+
+
+Sam Gleske
+
+
+Dr. Ullrich Hafner
+
+
+
+
+As in years past, when a particular role receives only one nomination, an election is...
+</p>
+</a>
+<div class='app-card__details'>
+<div class='app-card__details__authors'>
+<a class="app-author-link" data-user-name="Mark Waite" href="/blog/authors/markewaite/"><div class="app-avatar"><img alt="Mark Waite" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/markewaite.jpg"></div><span>Mark Waite</span></a><a class="app-author-link" data-user-name="Damien DUPORTAL" href="/blog/authors/dduportal/"><div class="app-avatar"><img alt="Damien DUPORTAL" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/dduportal.jpg"></div><span>Damien DUPORTAL</span></a><a class="app-author-link" data-user-name="Jan Faracik" href="/blog/authors/janfaracik/"><div class="app-avatar"><img alt="Jan Faracik" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/janfaracik.jpg"></div><span>Jan Faracik</span></a><a class="app-author-link" data-user-name="Valentin Delaye" href="/blog/authors/jonesbusy/"><div class="app-avatar"><img alt="Valentin Delaye" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/jonesbusy.png"></div><span>Valentin Delaye</span></a><a class="app-author-link" data-user-name="Kris Stern" href="/blog/authors/krisstern/"><div class="app-avatar"><img alt="Kris Stern" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/krisstern.png"></div><span>Kris Stern</span></a><a class="app-author-link" data-user-name="Alexander Brandes" href="/blog/authors/notmyfault/"><div class="app-avatar"><img alt="Alexander Brandes" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/notmyfault.jpeg"></div><span>Alexander Brandes</span></a><a class="app-author-link" data-user-name="Raul Arabaolaza Barquin" href="/blog/authors/raul-arabaolaza/"><div class="app-avatar"><img alt="Raul Arabaolaza Barquin" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/raul-arabaolaza.png"></div><span>Raul Arabaolaza Barquin</span></a><a class="app-author-link" data-user-name="Sam Gleske" href="/blog/authors/sgleske/"><div class="app-avatar"><img alt="Sam Gleske" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/sgleske.png"></div><span>Sam Gleske</span></a><a class="app-author-link" data-user-name="Alex Earl" href="/blog/authors/slide_o_mix/"><div class="app-avatar"><img alt="Alex Earl" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/slide_o_mix.jpg"></div><span>Alex Earl</span></a><a class="app-author-link" data-user-name="Stefan Spieker" href="/blog/authors/stefan_spieker/"><div class="app-avatar"><img alt="Stefan Spieker" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/stefan_spieker.png"></div><span>Stefan Spieker</span></a><a class="app-author-link" data-user-name="Tim Jacomb" href="/blog/authors/timja/"><div class="app-avatar"><img alt="Tim Jacomb" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/timja.jpg"></div><span>Tim Jacomb</span></a><a class="app-author-link" data-user-name="Ullrich Hafner" href="/blog/authors/uhafner/"><div class="app-avatar"><img alt="Ullrich Hafner" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/uhafner.jpg"></div><span>Ullrich Hafner</span></a>
+November 12, 2026
+</div>
+</div>
+</li>
+<li class='app-card'>
+<a href='/blog/2026/11/02/gating-video-renders-on-loudness-and-format/'>
+<div class='app-card__preview'>
+<img alt='Gating Video Renders on Loudness and Format in a Jenkins Pipeline' loading='lazy' onload='this.style.opacity = 1' src='/images/post-images/2026/11/render-qa/test-case.png'>
+</div>
+<h5 class='app-card__title'>
+Gating Video Renders on Loudness and Format in a Jenkins Pipeline
+</h5>
+<p class='app-card__teaser'>
+A video render can be wrong while the job that made it is green.
+The encoder exits with status 0, the file plays, and nobody notices that the audio sits 10 LU above the delivery target or that the teaser was exported at 720p and 25 fps instead of 1080p and 30 fps.
+Those problems turn up after publishing, when they are...
+</p>
+</a>
+<div class='app-card__details'>
+<div class='app-card__details__authors'>
+<a class="app-author-link" data-user-name="Mark Santos" href="/blog/authors/markksantos/"><div class="app-avatar"></div><span>Mark Santos</span></a>
+November 2, 2026
+</div>
+</div>
+</li>
+<li class='app-card'>
+<a href='/blog/2026/10/18/plugin_month_october/'>
+<div class='app-card__preview'>
+<img alt='Plugin of the Month – October 2026: Kubernetes Plugin' loading='lazy' onload='this.style.opacity = 1' src='/images/post-images/2026/10/plugin_of_the_month_october_2026_kubernetes.png'>
+</div>
+<h5 class='app-card__title'>
+Plugin of the Month – October 2026: Kubernetes Plugin
+</h5>
+<p class='app-card__teaser'>
+Welcome back to the Plugin of the Month series, where we highlight useful and impactful tools from the Jenkins ecosystem.
+
+
+As Halloween approaches, Jenkins builds don&#8217;t need to haunt a fleet of idle agents.
+This October, we&#8217;re featuring the Kubernetes Plugin, which conjures build agents as pods in a Kubernetes cluster whenever a pipeline needs them.
+Teams can tailor each pod&#8217;s containers to...
+</p>
+</a>
+<div class='app-card__details'>
+<div class='app-card__details__authors'>
+<a class="app-author-link" data-user-name="Stefan Spieker" href="/blog/authors/stefan_spieker/"><div class="app-avatar"><img alt="Stefan Spieker" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/stefan_spieker.png"></div><span>Stefan Spieker</span></a>
+October 18, 2026
+</div>
+</div>
+</li>
+<li class='app-card'>
+<a href='/blog/2026/10/14/board-officer-election-announcement/'>
+<div class='app-card__preview'>
+<img alt='Jenkins Board and Officer Elections 2026 - Nominations Open' loading='lazy' onload='this.style.opacity = 1' src='/images/governance/elections/2026/2026-announcement-opengraph.svg'>
+</div>
+<h5 class='app-card__title'>
+Jenkins Board and Officer Elections 2026 - Nominations Open
+</h5>
+<p class='app-card__teaser'>
+We are excited to announce the 2026 Jenkins Governance Board and Officer elections!
+
+
+Nominations
+
+
+Nominations can be submitted for governance board positions and all officer positions (Security, Events, Release, Infrastructure, and Documentation).
+
+
+During the registration period, we invite community members to nominate candidates by sending a message to the election-committee group.
+In your message, please include the name of the nominee, the specific position...
+</p>
+</a>
+<div class='app-card__details'>
+<div class='app-card__details__authors'>
+<a class="app-author-link" data-user-name="Mark Waite" href="/blog/authors/markewaite/"><div class="app-avatar"><img alt="Mark Waite" class="app-avatar__image" loading="lazy" onload="this.style.opacity = 1" src="/images/avatars/markewaite.jpg"></div><span>Mark Waite</span></a>
+October 14, 2026
+</div>
+</div>
+</li>
+<li class='app-card'>
+<a href='/blog/2026/10/09/admin-blog_03/'>
+<div class='app-card__preview'>
+<img alt='Daily Life as a Jenkins Administrator' loading='lazy' onload='this.style.opacity = 1' src='/images/post-images/2026/jenkins_blog_admin.png'>
+</div>
+<h5 class='app-card__title'>
+Daily Life as a Jenkins Administrator
+</h5>
+<p class='app-card__teaser'>
+Agent ecosystem overview
+
+
+The second blog post focused on one specific part of your Kubernetes environment.
+I felt the urge to write more about it, so I thought a post about agents and managing them would be a good follow-up.
+
+
+Our agents include:
+
+
+
+
+200 user-managed agents running on Windows and Linux
+
+
+100,000 Kubernetes pods created each month
+
+
+
+
+
+
+
+
+
+
+Every Jenkins agent runs on Java 21.
+
+
+
+
+
+
+
+The agents
+
+
+User-managed agents
+
+Users...
+</p>
+</a>
+<div class='app-card__details'>
+<div class='app-card__details__authors'>
+<a class="app-author-link" data-user-name="Mark Schulz" href="/blog/authors/schulmak/"><div class="app-avatar"></div><span>Mark Schulz</span></a>
+October 9, 2026
+</div>
+</div>
+</li>
+<script>
+  $(document).ready(function() {
+      document.querySelectorAll(".app-card__details__authors").forEach(authors => {
+        if (authors.offsetHeight > 30) {
+          authors.classList.add("app-card__details__authors--compact")
+        }
+      })
+      document.querySelector(".app-cards").style.opacity = 1;
+  });
+</script>
+</ul>
+
+<div>
+<nav aria-label='Blog pagination'>
+<ul class='app-pagination'>
+<li class='app-pagination__page-item app-pagination__page-item--hidden'>
+<a aria-label='Previous page' class='app-button app-button--tertiary app-pagination__page-link'>
+<ion-icon name='arrow-back-outline'></ion-icon>
+</a>
+</li>
+<li class='app-pagination__page-item app-pagination__page-item__active'>
+<a class='app-button app-button--tertiary app-pagination__page-link app-pagination__page-link__current'>
+1
+</a>
+</li>
+<li class='app-pagination__page-item'>
+<a class='app-button app-button--tertiary app-pagination__page-link' href='./page/2.html'>
+2
+</a>
+</li>
+<li class='app-pagination__page-item'>
+<a class='app-button app-button--tertiary app-pagination__page-link' href='./page/3.html'>
+3
+</a>
+</li>
+<li class='app-pagination__page-item app-pagination__page-item--disabled'>
+<div class='app-button app-button--tertiary app-pagination__page-link'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><circle cx="256" cy="256" r="48" fill="var(--color--secondary)" /><circle cx="466" cy="256" r="48" fill="var(--color--secondary)" /><circle cx="46" cy="256" r="48" fill="var(--color--secondary)" /></svg>
+</div>
+</li>
+<li class='app-pagination__page-item'>
+<a class='app-button app-button--tertiary app-pagination__page-link' href='./page/116.html'>
+116
+</a>
+</li>
+<li class='app-pagination__page-item'>
+<a class='app-button app-button--tertiary app-pagination__page-link' href='./page/117.html'>
+117
+</a>
+</li>
+<li class='app-pagination__page-item'>
+<a class='app-button app-button--tertiary app-pagination__page-link' href='./page/118.html'>
+118
+</a>
+</li>
+<div class='app-button app-button--tertiary app-page-switcher'>
+<label for='page-switcher' style='position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;'>Jump to page</label>
+<select id='page-switcher'>
+<option selected value='1'>
+Page 1
+</option>
+<option value='2'>
+Page 2
+</option>
+<option value='3'>
+Page 3
+</option>
+<option value='4'>
+Page 4
+</option>
+<option value='5'>
+Page 5
+</option>
+<option value='6'>
+Page 6
+</option>
+<option value='7'>
+Page 7
+</option>
+<option value='8'>
+Page 8
+</option>
+<option value='9'>
+Page 9
+</option>
+<option value='10'>
+Page 10
+</option>
+<option value='11'>
+Page 11
+</option>
+<option value='12'>
+Page 12
+</option>
+<option value='13'>
+Page 13
+</option>
+<option value='14'>
+Page 14
+</option>
+<option value='15'>
+Page 15
+</option>
+<option value='16'>
+Page 16
+</option>
+<option value='17'>
+Page 17
+</option>
+<option value='18'>
+Page 18
+</option>
+<option value='19'>
+Page 19
+</option>
+<option value='20'>
+Page 20
+</option>
+<option value='21'>
+Page 21
+</option>
+<option value='22'>
+Page 22
+</option>
+<option value='23'>
+Page 23
+</option>
+<option value='24'>
+Page 24
+</option>
+<option value='25'>
+Page 25
+</option>
+<option value='26'>
+Page 26
+</option>
+<option value='27'>
+Page 27
+</option>
+<option value='28'>
+Page 28
+</option>
+<option value='29'>
+Page 29
+</option>
+<option value='30'>
+Page 30
+</option>
+<option value='31'>
+Page 31
+</option>
+<option value='32'>
+Page 32
+</option>
+<option value='33'>
+Page 33
+</option>
+<option value='34'>
+Page 34
+</option>
+<option value='35'>
+Page 35
+</option>
+<option value='36'>
+Page 36
+</option>
+<option value='37'>
+Page 37
+</option>
+<option value='38'>
+Page 38
+</option>
+<option value='39'>
+Page 39
+</option>
+<option value='40'>
+Page 40
+</option>
+<option value='41'>
+Page 41
+</option>
+<option value='42'>
+Page 42
+</option>
+<option value='43'>
+Page 43
+</option>
+<option value='44'>
+Page 44
+</option>
+<option value='45'>
+Page 45
+</option>
+<option value='46'>
+Page 46
+</option>
+<option value='47'>
+Page 47
+</option>
+<option value='48'>
+Page 48
+</option>
+<option value='49'>
+Page 49
+</option>
+<option value='50'>
+Page 50
+</option>
+<option value='51'>
+Page 51
+</option>
+<option value='52'>
+Page 52
+</option>
+<option value='53'>
+Page 53
+</option>
+<option value='54'>
+Page 54
+</option>
+<option value='55'>
+Page 55
+</option>
+<option value='56'>
+Page 56
+</option>
+<option value='57'>
+Page 57
+</option>
+<option value='58'>
+Page 58
+</option>
+<option value='59'>
+Page 59
+</option>
+<option value='60'>
+Page 60
+</option>
+<option value='61'>
+Page 61
+</option>
+<option value='62'>
+Page 62
+</option>
+<option value='63'>
+Page 63
+</option>
+<option value='64'>
+Page 64
+</option>
+<option value='65'>
+Page 65
+</option>
+<option value='66'>
+Page 66
+</option>
+<option value='67'>
+Page 67
+</option>
+<option value='68'>
+Page 68
+</option>
+<option value='69'>
+Page 69
+</option>
+<option value='70'>
+Page 70
+</option>
+<option value='71'>
+Page 71
+</option>
+<option value='72'>
+Page 72
+</option>
+<option value='73'>
+Page 73
+</option>
+<option value='74'>
+Page 74
+</option>
+<option value='75'>
+Page 75
+</option>
+<option value='76'>
+Page 76
+</option>
+<option value='77'>
+Page 77
+</option>
+<option value='78'>
+Page 78
+</option>
+<option value='79'>
+Page 79
+</option>
+<option value='80'>
+Page 80
+</option>
+<option value='81'>
+Page 81
+</option>
+<option value='82'>
+Page 82
+</option>
+<option value='83'>
+Page 83
+</option>
+<option value='84'>
+Page 84
+</option>
+<option value='85'>
+Page 85
+</option>
+<option value='86'>
+Page 86
+</option>
+<option value='87'>
+Page 87
+</option>
+<option value='88'>
+Page 88
+</option>
+<option value='89'>
+Page 89
+</option>
+<option value='90'>
+Page 90
+</option>
+<option value='91'>
+Page 91
+</option>
+<option value='92'>
+Page 92
+</option>
+<option value='93'>
+Page 93
+</option>
+<option value='94'>
+Page 94
+</option>
+<option value='95'>
+Page 95
+</option>
+<option value='96'>
+Page 96
+</option>
+<option value='97'>
+Page 97
+</option>
+<option value='98'>
+Page 98
+</option>
+<option value='99'>
+Page 99
+</option>
+<option value='100'>
+Page 100
+</option>
+<option value='101'>
+Page 101
+</option>
+<option value='102'>
+Page 102
+</option>
+<option value='103'>
+Page 103
+</option>
+<option value='104'>
+Page 104
+</option>
+<option value='105'>
+Page 105
+</option>
+<option value='106'>
+Page 106
+</option>
+<option value='107'>
+Page 107
+</option>
+<option value='108'>
+Page 108
+</option>
+<option value='109'>
+Page 109
+</option>
+<option value='110'>
+Page 110
+</option>
+<option value='111'>
+Page 111
+</option>
+<option value='112'>
+Page 112
+</option>
+<option value='113'>
+Page 113
+</option>
+<option value='114'>
+Page 114
+</option>
+<option value='115'>
+Page 115
+</option>
+<option value='116'>
+Page 116
+</option>
+<option value='117'>
+Page 117
+</option>
+<option value='118'>
+Page 118
+</option>
+</select>
+<ion-icon name='chevron-down-outline'></ion-icon>
+</div>
+<script>
+  $(document).ready(function() {
+    const pageSwitcher = document.querySelector("#page-switcher");
+    pageSwitcher.style.width = (`Page ${pageSwitcher.value}`.length * 15.625) + 'px';
+    pageSwitcher.addEventListener('change', () => {
+      const value = pageSwitcher.value;
+      window.location.href = value === '1' ? `/blog/` : `/blog/page/${value}.html`;
+    })
+  });
+</script>
+<li class='app-pagination__page-item'>
+<a aria-label='Next page' class='app-button app-button--tertiary app-pagination__page-link' href='/blog/page/2.html'>
+<ion-icon name='arrow-forward-outline'></ion-icon>
+</a>
+</li>
+</ul>
+</nav>
+</div>
+
+<div class='app-events-container'>
+<h2 class='app-events__heading'>
+Upcoming events
+</h2>
+<ul class='app-events'>
+</ul>
+
+</div>
+</div>
+
+
+<script src='/assets/bower/anchor-js/anchor.min.js'></script>
+<script src='/assets/bower/@popperjs/core/umd/popper.min.js'></script>
+<script src='/assets/bower/bootstrap/js/bootstrap.min.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/lit@3.3.3/polyfill-support.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/@webcomponents/webcomponentsjs@2.8.0/webcomponents-loader.js'></script>
+<script data='ionicons' defer='' src='https://cdnjs.cloudflare.com/ajax/libs/ionicons/7.4.0/ionicons/ionicons.esm.js' type='module'></script>
+<script data='ionicons' defer='' nomodule='' src='https://cdnjs.cloudflare.com/ajax/libs/ionicons/7.4.0/ionicons/ionicons.js'></script>
+<script defer='' src='https://cdn.jsdelivr.net/npm/@jenkinsci/jenkins-io-components/+esm' type='module'></script>
+<script defer='' nomodule='' src='https://cdn.jsdelivr.net/npm/@jenkinsci/jenkins-io-components/'></script>
+<jio-footer githubBranch='master' githubRepo='jenkins-infra/jenkins.io' property='https://www.jenkins.io' reportAProblemTemplate='4-bug.yml' sourcePath='content/blog/index.html.haml'></jio-footer>
+<script>
+  $(function(){
+    const updateTheme = () => {
+        const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "";
+    }
+    updateTheme();
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateTheme);
+  })
+</script>
+</body>
+</html>

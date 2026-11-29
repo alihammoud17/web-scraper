@@ -26,6 +26,15 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - `MetricsSnapshot.Replies` (forum) and `.Stars` (Artifact Hub); `ContentMetrics` carries them.
 - `DocumentValidator` rules: jenkins.io blog posts need a publish date; forum topics need category, author handle,
   creation date and post blocks; Artifact Hub packages need kind, repository and version.
+- `JenkinsIoExtractor`: documentation under `/doc/` (root `div.col-lg-9`) and blog posts `/blog/YYYY/MM/DD/slug/` (root
+  `div.blog-content`, authors and date from the byline); title from the `h1` (the steps reference falls back to its `h2`),
+  section, page kind (`Documentation`, `StepsReference`, `BlogPost`), plugin ids from plugins.jenkins.io links. Asciidoctor
+  admonitions become a label plus content and code-callout tables become ordered lists, so only real data tables
+  (`table.tableblock`, option lists) become table blocks; Jenkinsfile examples become `groovy` code blocks; page navigation
+  and the in-page table of contents are dropped. Registered in `AddCrawler()`.
+- jenkins.io fixtures (`Fixtures/jenkins-io/`: two book pages, a steps-reference page, a blog post and the blog index,
+  captured 2026-11-29) and `JenkinsIoExtractorTests` with the static check (titles, authors, dates, plugin links, every
+  table cell and code block are in the raw response).
 - Tests: `ConceptTaggerTests`, excluded-path scope tests, validator tests for the three new sites, robots tests for the
   forum fixture, Artifact Hub's HTML response (no rules) and a 404 (allow all), and a store test for concepts and the new
   counters.

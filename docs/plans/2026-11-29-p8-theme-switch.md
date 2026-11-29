@@ -62,7 +62,7 @@ seeds and fixtures. P8 replaces the GTA-specific parts; the generic ones stay.
 ## Steps (one commit each; each updates `docs/CHANGELOG.md`)
 - [x] 1. `docs(compliance): rewrite site notes for the Jenkins theme`
 - [x] 2. `feat(domain): add Jenkins site types, concepts and excluded paths`
-- [ ] 3. `feat(infrastructure): add jenkins.io extractor with raw-response fixtures`
+- [x] 3. `feat(infrastructure): add jenkins.io extractor with raw-response fixtures`
 - [ ] 4. `feat(infrastructure): add Jenkins community extractor with raw-response fixtures`
 - [ ] 5. `refactor: remove the GTA sites, types, extractors and fixtures`
 - [ ] 6. `feat(scripts): rewrite the content demo for the Jenkins sites`
@@ -325,3 +325,16 @@ scripts/demo-versioning.sh    # TestSite: version 1 → edit → version 2 → 3
     so they don't collide with tools (`git` the tool vs `plugin:git`).
   - Excluded path patterns reuse the domain's `RobotsPattern` (`*`, `$`) on the normalized path and query.
   - Verified: full suite 437 passed, 0 skipped; format and Release build clean.
+- **2026-11-29: step 3, jenkins.io extractor and what the pages showed.**
+  - **The Jenkinsfile page has no data tables:** its 17 `<table>`s are Asciidoctor admonitions (7, "Note"/"Tip"/"Warning"
+    boxes) and code-callout lists (10). As tables they'd be noise, so the extractor rewrites them before cleaning:
+    admonition → a "Note:" label paragraph plus its content; callouts → an ordered list. The real tables live on the
+    Pipeline Syntax page (`table.tableblock`: "Required / Parameters / Allowed", cron syntax), so
+    `book-syntax.html` was added as a fifth fixture (one extra request). That page yields 30 table blocks: 13 data tables
+    plus 17 option lists (`dl`) such as "Available Options".
+  - Blog posts don't use `div.col-lg-9`: the body is `div.blog-content`, authors are `a.app-author-link[data-user-name]`,
+    and the date is plain text in `.post-attrs` ("November 27, 2026").
+  - The in-page "Table of Contents" (`#toc`) and the prev/up/next links are dropped (navigation).
+  - Plugin ids are hrefs, not text, so the static check verifies them against the raw response (as P7 did for JSON-LD);
+    everything else is checked against the markup with scripts removed.
+  - Verified: 14 extractor tests; full suite 451 passed, 0 skipped; format and Release build clean.
