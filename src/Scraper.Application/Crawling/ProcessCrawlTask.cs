@@ -156,19 +156,36 @@ public sealed class ProcessCrawlTask(
     private async Task<IReadOnlyList<ChildTask>> ChooseChildrenAsync(
         CrawlTaskMessage message, SiteConfig site, PoliteFetchOutcome outcome, IReadOnlyList<DiscoveredLink> found, CancellationToken cancellationToken)
     {
-        // A redirect target replaces the page at the same depth; links go one level deeper.
-        var (candidates, depth) = outcome.Kind == PoliteFetchKind.Redirected && outcome.RedirectTarget is { } target
-            ? ((IReadOnlyList<NormalizedUrl>)[target], message.Depth)
-            : (message.Depth + 1 <= site.MaxDepth ? [.. found.Select(l => l.Url)] : [], message.Depth + 1);
+        // A redirect target replaces the page at the same depth. Links go one level deeper, except listing page → listing
+        // page, which stays at the same depth (SiteConfig.ChildDepth, pagination-aware).
+        var parent = NormalizedUrl.Create(message.Url);
+        var depths = new Dictionary<NormalizedUrl, int>();
+        var order = new List<NormalizedUrl>(); // discovery order decides who gets the remaining budget
+        if (outcome.Kind == PoliteFetchKind.Redirected && outcome.RedirectTarget is { } target)
+        {
+            depths[target] = message.Depth;
+            order.Add(target);
+        }
+        else
+        {
+            foreach (var link in found)
+            {
+                // The depth depends only on the parent and the link, so a repeated link gets the same depth.
+                if (site.ChildDepth(parent, message.Depth, link.Url) is { } depth && depths.TryAdd(link.Url, depth))
+                {
+                    order.Add(link.Url);
+                }
+            }
+        }
 
-        var inScope = candidates.Where(site.IsInScope).Distinct().ToList();
+        var inScope = order.Where(site.IsInScope).ToList();
         if (inScope.Count == 0)
         {
             return [];
         }
         var unseen = await seen.FilterUnseenAsync(message.JobId, inScope, cancellationToken);
         var allowed = unseen.Count == 0 ? 0 : await budget.TryReserveAsync(message.JobId, site.MaxPages, unseen.Count, cancellationToken);
-        return [.. unseen.Take(allowed).Select(u => new ChildTask(u, depth))];
+        return [.. unseen.Take(allowed).Select(u => new ChildTask(u, depths[u]))];
     }
 
     private async Task<TaskDisposition> ToDispositionAsync(CrawlTaskMessage message, TaskDecision decision, CancellationToken cancellationToken)

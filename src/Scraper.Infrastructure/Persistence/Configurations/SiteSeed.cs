@@ -12,9 +12,11 @@ internal static class SiteSeed
 {
     public static readonly SiteConfig[] All =
     [
-        // Site A, static: documentation and blog posts. 1 req/s (a CDN-served project site); depth 2 and 150 pages from the
-        // docs and blog indexes take about 2.5 minutes. No robots.txt exists (404 = allow all); scope is our prefixes.
-        Site("jenkins-io", "jenkins.io", "https://www.jenkins.io/", ["/doc", "/blog"], FetchMode.Http, 1m, maxDepth: 2, maxPages: 150,
+        // Site A, static: documentation and blog posts. 1 req/s (a CDN-served project site); depth 2 and 300 pages from the
+        // docs and blog indexes take about 5 minutes. 300, not 150: P8's live run turned 57 of 150 fetches into documents
+        // (most others were 301s to the trailing-slash form of a link), so 300 gives the 100+ documents P9 needs.
+        // No robots.txt exists (404 = allow all); scope is our prefixes.
+        Site("jenkins-io", "jenkins.io", "https://www.jenkins.io/", ["/doc", "/blog"], FetchMode.Http, 1m, maxDepth: 2, maxPages: 300,
             seedUrls: ["https://www.jenkins.io/doc/", "https://www.jenkins.io/blog/"]),
 
         // Site B, JS-rendered: Tekton tasks and pipelines, Argo templates. One navigation costs the site 14-32 requests, so
@@ -22,12 +24,15 @@ internal static class SiteSeed
         Site("artifacthub", "Artifact Hub", "https://artifacthub.io/", ["/packages"], FetchMode.Browser, 0.2m, maxDepth: 1, maxPages: 200,
             seedUrls: ["https://artifacthub.io/packages/search?kind=7&kind=11&kind=18&sort=relevance&page=1"]),
 
-        // Site C, paginated forum (Discourse, crawler HTML). 0.5 req/s (community-run). Depth 1 until P9's pagination-aware
-        // depth: listing seeds -> topics. User pages (/u/, personal data) and per-topic .md/.rss alternates are excluded even
-        // where robots.txt allows them.
+        // Site C, paginated forum (Discourse, crawler HTML). 0.5 req/s (community-run). Listing pages (/latest?page=N and
+        // category listings /c/...) are pagination: they stay at depth 0, and the topics they list are depth 1 (maxDepth 1).
+        // 600 pages (about 20-25 listings of 30 topics plus about 575 topics) take 20 minutes and leave 100 pages of margin
+        // over the brief's 500 for redirects and duplicate listing URLs. User pages (/u/, personal data) and per-topic
+        // .md/.rss alternates are excluded even where robots.txt allows them.
         Site("jenkins-community", "Jenkins community forum", "https://community.jenkins.io/", ["/t", "/latest", "/c"], FetchMode.Http, 0.5m,
-            maxDepth: 1, maxPages: 500, seedUrls: ["https://community.jenkins.io/latest"],
-            excludedPathPatterns: ["/u/", "/t/*.md$", "/t/*.rss$", "/t/*/print"]),
+            maxDepth: 1, maxPages: 600, seedUrls: ["https://community.jenkins.io/latest"],
+            excludedPathPatterns: ["/u/", "/t/*.md$", "/t/*.rss$", "/t/*/print"],
+            paginationPathPatterns: ["/latest", "/c/"]),
 
         // Local test site (tools/Scraper.TestSite, the "testsite" compose service): rate-limit proof, failure demos
         // and the 585-page benchmark tree. Only reachable inside the compose network.
@@ -47,11 +52,13 @@ internal static class SiteSeed
 
     private static SiteConfig Site(
         string id, string name, string baseUrl, string[] allowedPathPrefixes, FetchMode fetchMode,
-        decimal requestsPerSecond, int maxDepth, int maxPages, string[]? seedUrls = null, string[]? excludedPathPatterns = null)
+        decimal requestsPerSecond, int maxDepth, int maxPages, string[]? seedUrls = null, string[]? excludedPathPatterns = null,
+        string[]? paginationPathPatterns = null)
     {
         var url = NormalizedUrl.Create(baseUrl);
         NormalizedUrl[] seeds = seedUrls is null ? [url] : [.. seedUrls.Select(NormalizedUrl.Create)];
         return new SiteConfig(
-            id, name, url, seeds, allowedPathPrefixes, fetchMode, new RateLimit(requestsPerSecond), maxDepth, maxPages, excludedPathPatterns);
+            id, name, url, seeds, allowedPathPrefixes, fetchMode, new RateLimit(requestsPerSecond), maxDepth, maxPages, excludedPathPatterns,
+            paginationPathPatterns);
     }
 }

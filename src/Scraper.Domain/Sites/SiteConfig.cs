@@ -23,7 +23,8 @@ public sealed partial class SiteConfig
         RateLimit rateLimit,
         int maxDepth,
         int maxPages,
-        IReadOnlyList<string>? excludedPathPatterns = null)
+        IReadOnlyList<string>? excludedPathPatterns = null,
+        IReadOnlyList<string>? paginationPathPatterns = null)
     {
         if (!SiteKey().IsMatch(id ?? string.Empty))
         {
@@ -45,6 +46,10 @@ public sealed partial class SiteConfig
         {
             throw new ArgumentException("Excluded path patterns start with '/'.", nameof(excludedPathPatterns));
         }
+        if (paginationPathPatterns?.Any(p => !p.StartsWith('/')) == true)
+        {
+            throw new ArgumentException("Pagination path patterns start with '/'.", nameof(paginationPathPatterns));
+        }
         ArgumentOutOfRangeException.ThrowIfNegative(maxDepth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPages);
 
@@ -58,6 +63,7 @@ public sealed partial class SiteConfig
         MaxDepth = maxDepth;
         MaxPages = maxPages;
         ExcludedPathPatterns = excludedPathPatterns ?? [];
+        PaginationPathPatterns = paginationPathPatterns ?? [];
     }
 
     /// <summary>Readable natural key, e.g. <c>jenkins-io</c>, <c>jenkins-community</c>, <c>artifacthub</c>.</summary>
@@ -88,6 +94,14 @@ public sealed partial class SiteConfig
     public IReadOnlyList<string> ExcludedPathPatterns { get; private set; } = [];
 
     /// <summary>
+    /// The site's listing pages, in robots.txt syntax, matched against path and query: e.g. the forum's <c>/latest</c>
+    /// (with its <c>?page=N</c> pages) and category listings <c>/c/</c>. Moving from one listing page to another doesn't
+    /// count as a depth level (see <see cref="ChildDepth"/>), so a crawl can page through 500+ listing pages at depth 0
+    /// and still take the topics they list at depth 1. Empty: every link is one level deeper.
+    /// </summary>
+    public IReadOnlyList<string> PaginationPathPatterns { get; private set; } = [];
+
+    /// <summary>
     /// Whether a URL belongs to this site's crawl: same scheme and authority (host and port) as
     /// <see cref="BaseUrl"/>, and a path under one of <see cref="AllowedPathPrefixes"/> (all paths when
     /// the list is empty), and not matching any of <see cref="ExcludedPathPatterns"/>. A prefix matches whole segments: <c>/doc</c> covers <c>/doc/…</c>
@@ -110,6 +124,32 @@ public sealed partial class SiteConfig
         }
         var path = Robots.RobotsPattern.NormalizeEncoding(url.PathAndQuery);
         return !ExcludedPathPatterns.Any(pattern => new Robots.RobotsPattern(pattern).Matches(path));
+    }
+
+    /// <summary>Whether <paramref name="url"/> is one of this site's listing pages (<see cref="PaginationPathPatterns"/>).</summary>
+    public bool IsListingPage(NormalizedUrl url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        if (PaginationPathPatterns.Count == 0)
+        {
+            return false;
+        }
+        var path = Robots.RobotsPattern.NormalizeEncoding(url.PathAndQuery);
+        return PaginationPathPatterns.Any(pattern => new Robots.RobotsPattern(pattern).Matches(path));
+    }
+
+    /// <summary>
+    /// The depth of a link <paramref name="child"/> found on <paramref name="parent"/> (crawled at
+    /// <paramref name="parentDepth"/>), or <c>null</c> when it would be deeper than <see cref="MaxDepth"/>. A listing page
+    /// linked from a listing page (the next page, a category listing) stays at the parent's depth; every other link is
+    /// one level deeper, including a listing linked from a topic, so topics can't restart the pagination.
+    /// </summary>
+    public int? ChildDepth(NormalizedUrl parent, int parentDepth, NormalizedUrl child)
+    {
+        ArgumentNullException.ThrowIfNull(parent);
+        ArgumentNullException.ThrowIfNull(child);
+        var depth = IsListingPage(parent) && IsListingPage(child) ? parentDepth : parentDepth + 1;
+        return depth <= MaxDepth ? depth : null;
     }
 
     private static bool IsUnder(string path, string prefix)

@@ -29,6 +29,7 @@ internal sealed class SiteConfigConfiguration : IEntityTypeConfiguration<SiteCon
             .HasColumnType("text[]");
         builder.Property(s => s.AllowedPathPrefixes).IsTextArray();
         builder.Property(s => s.ExcludedPathPatterns).IsTextArray();
+        builder.Property(s => s.PaginationPathPatterns).IsTextArray();
         builder.Property(s => s.FetchMode).IsEnumText();
         builder.Property(s => s.RateLimit)
             .HasConversion(r => r.RequestsPerSecond, value => new RateLimit(value))

@@ -77,6 +77,40 @@ public class ProcessCrawlTaskTests
     }
 
     [Fact]
+    public async Task A_listing_page_enqueues_the_next_listing_at_its_own_depth_and_its_topics_one_level_down()
+    {
+        _fakes.Extractor.Links.AddRange([
+            "https://community.jenkins.io/t/upgrade-jenkins/37561",
+            "https://community.jenkins.io/latest?no_definitions=true&page=3",
+            "https://community.jenkins.io/c/using-jenkins/7",
+            "https://community.jenkins.io/u/someone", // outside the fake site's prefixes, so never enqueued
+        ]);
+
+        await _fakes.Processor().HandleAsync(
+            CrawlFakes.Message("https://community.jenkins.io/latest?no_definitions=true&page=2", siteId: "jenkins-community"), CancellationToken.None);
+
+        var depths = _fakes.Store.Completed!.Children.ToDictionary(c => c.Url.Value, c => c.Depth);
+        Assert.Equal(new Dictionary<string, int>
+        {
+            ["https://community.jenkins.io/t/upgrade-jenkins/37561"] = 1,
+            ["https://community.jenkins.io/latest?no_definitions=true&page=3"] = 0,
+            ["https://community.jenkins.io/c/using-jenkins/7"] = 0,
+        }, depths);
+    }
+
+    [Fact]
+    public async Task A_topic_at_the_maximum_depth_does_not_restart_the_pagination()
+    {
+        _fakes.Extractor.Links.AddRange(["https://community.jenkins.io/latest", "https://community.jenkins.io/t/related/1"]);
+
+        await _fakes.Processor().HandleAsync(
+            CrawlFakes.Message("https://community.jenkins.io/t/upgrade-jenkins/37561", depth: 1, siteId: "jenkins-community"), CancellationToken.None);
+
+        Assert.Empty(_fakes.Store.Completed!.Children);
+        Assert.Equal(2, _fakes.Store.Completed.Links.Count); // the links are still stored
+    }
+
+    [Fact]
     public async Task A_redirect_target_is_enqueued_at_the_same_depth()
     {
         _fakes.Fetcher.Next = CrawlFakes.Html(status: 301, location: "/moved");

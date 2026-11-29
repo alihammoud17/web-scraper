@@ -38,7 +38,7 @@ in `SiteConfig`.
 
 ## Steps (one commit each; each updates `docs/CHANGELOG.md`)
 - [x] 1. `docs(compliance): record the Artifact Hub rendered check and terms` (with this plan file)
-- [ ] 2. `feat(crawl): add pagination-aware depth for listing pages`
+- [x] 2. `feat(crawl): add pagination-aware depth for listing pages`
 - [ ] 3. `feat(browser): add the Playwright fetcher for browser sites`
 - [ ] 4. `feat(api): enable browser sites in POST /crawls`
 - [ ] 5. `feat(infrastructure): add Artifact Hub extractor with rendered fixtures`
@@ -418,3 +418,30 @@ in `SiteConfig`.
     check the banner first" is in `sites.md`.
   - The rendered pages are kept in the scratchpad for step 5's fixtures. They're re-captured there with the real
     fetcher's options, so nothing from the throwaway console is committed.
+- **2026-11-29: step 2, pagination-aware depth.**
+  - As planned: `SiteConfig.PaginationPathPatterns` (robots syntax, must start with `/`), `IsListingPage`, `ChildDepth`
+    (pure Domain); `ProcessCrawlTask.ChooseChildrenAsync` computes the depth per link. Redirect targets keep the parent's
+    depth, as before. Discovery order is kept explicitly (a list next to the depth map), because it decides which links
+    get the remaining budget.
+  - **Seeds:** forum patterns `/latest` and `/c/`, budget 600; jenkins.io budget 300 (migration `AddPaginationPatterns`).
+  - **A consequence the plan didn't list:** `demo-content.sh` started the forum from two listing pages and waited for the
+    job to finish. Now that listings don't add depth, that job pages on to its 600-page budget (20 minutes) and would
+    exceed the demo's 900 s wait. The demo now **cancels the forum job once 40 topics are stored** (a cancelled job's
+    remaining tasks are skipped without a request; `ProcessCrawlTask` already did this), and prints forum pages per
+    depth. The full 600-page crawl stays in step 6's `demo-live-sites.sh`. Cancelling is a direct SQL update in the
+    script: there's no cancel endpoint yet, and adding one is P10's API work, not this step's.
+  - **Live check (`demo-content.sh`, 2026-11-29, 2 workers, 420 s):**
+    - jenkins.io: 300 pages → **201 documents** (budget 300), with table and code blocks; 0 rejections.
+    - Forum: **listing pages at depth 0: 16, topics at depth 1: 42** when the job was cancelled at 42 topics. So the rule
+      works live: the crawl paged through `/latest` and category listings without leaving depth 0.
+    - By then the forum job had **reserved 35 listing tasks (29 category listings, 6 `/latest` pages) and 304 topics**: about
+      one listing per nine pages. So the 600 budget should give about 60 listings and 540 topics, enough for 500+ pages
+      and 100+ documents.
+    - **One check failed, a false positive:** "blocks with an image URL" found 3 jenkins.io blocks. All are on
+      `/doc/pipeline/steps/badge/`, where the Badge plugin names its icons (`addBadge icon: 'completed.gif'`); they are
+      text, not image URLs. The check now matches `https?://….(png|jpe?g|gif|svg)`. Re-run on the same two jobs it
+      gives 0 / 0, and a positive control (`https://example.com/a/b.png`) still matches. The demo wasn't re-run in full
+      (7 more minutes of live load for the same data).
+  - The forum crawl was cancelled, so 281 of its reserved tasks were skipped without a request.
+  - Verified: full suite 446 passed, 0 skipped (183 Domain, 106 Application, 157 Infrastructure); format and Release
+    build clean; the migration applied to the dev database (`sites` shows the new patterns and budgets).

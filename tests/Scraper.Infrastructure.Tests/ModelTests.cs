@@ -82,6 +82,11 @@ public sealed class ModelTests : IDisposable
         Assert.Equal(["/doc", "/blog"], (IReadOnlyList<string>)docs[nameof(SiteConfig.AllowedPathPrefixes)]!);
         Assert.Equal(["/t", "/latest", "/c"], (IReadOnlyList<string>)forum[nameof(SiteConfig.AllowedPathPrefixes)]!);
         Assert.Equal(["/u/", "/t/*.md$", "/t/*.rss$", "/t/*/print"], (IReadOnlyList<string>)forum[nameof(SiteConfig.ExcludedPathPatterns)]!);
+        Assert.Equal(["/latest", "/c/"], (IReadOnlyList<string>)forum[nameof(SiteConfig.PaginationPathPatterns)]!);
+        Assert.Empty((IReadOnlyList<string>)docs[nameof(SiteConfig.PaginationPathPatterns)]!);
+        // Budgets sized for P9's targets: the forum reaches 500+ pages, jenkins.io 100+ documents.
+        Assert.Equal((1, 600), ((int)forum[nameof(SiteConfig.MaxDepth)]!, (int)forum[nameof(SiteConfig.MaxPages)]!));
+        Assert.Equal((2, 300), ((int)docs[nameof(SiteConfig.MaxDepth)]!, (int)docs[nameof(SiteConfig.MaxPages)]!));
         Assert.Equal(FetchMode.Browser, hub[nameof(SiteConfig.FetchMode)]);
         Assert.Equal((1m, 0.5m, 0.2m), (SeededRate("jenkins-io"), SeededRate("jenkins-community"), SeededRate("artifacthub")));
         string[] seeded = [.. _context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(SiteConfig))!.GetSeedData()

@@ -136,7 +136,7 @@ docker compose logs migrator   # "Applying migration ..." up to SwitchThemeToJen
 \dt                                   -- 12 tables + __EFMigrationsHistory
 \d pages                              -- unique (site_id, url), FK ... ON DELETE RESTRICT
 \d document_versions                  -- unique (document_id, content_hash), GIN index on concepts
-select id, fetch_mode, requests_per_second, max_depth, max_pages from sites;   -- 6 rows: jenkins-io (1 req/s), jenkins-community (0.5), artifacthub (0.2, Browser), testsite (5), testsite-bench (200), testsite-versions (depth 0)
+select id, fetch_mode, requests_per_second, max_depth, max_pages, pagination_path_patterns from sites;   -- 6 rows: jenkins-io (1 req/s, 300 pages), jenkins-community (0.5, 600 pages, listings {/latest,/c/}), artifacthub (0.2, Browser), testsite (5), testsite-bench (200), testsite-versions (depth 0)
 ```
 Crawls (step 7) fill `crawl_jobs`, `crawl_tasks`, `pages`, `page_fetches` and `links`; content pages also fill `documents`,
 `document_versions`, `content_blocks`, `metrics_snapshots` or `document_rejections` (step 10).
@@ -238,7 +238,7 @@ also outside the hash. A candidate that fails validation is stored in `document_
 | Script | Scenario | Expected (RESULT: PASS) |
 |---|---|---|
 | `scripts/demo-versioning.sh` | TestSite's `/editable/<key>` on the `testsite-versions` alias: full crawl, edit, incremental crawls, delete, restore | Version 1 → edit → version 2 (version 1 kept) → no change → 304, still 2 versions → DELETE → 410, page marked removed (document kept) → POST → removed mark cleared, version 3. About 10 s |
-| `scripts/demo-content.sh` | **Live sites** (not in CI): jenkins.io from the Pipeline book (1 req/s, budget 150 pages) and the forum's first two `/latest` pages (0.5 req/s, depth 1) | jenkins.io ≥ 20 documents with table and code blocks (57 on 2026-11-29; 92 of the 150 requests were 301s to the trailing-slash form of a link), forum ≥ 40 topics with likes/replies snapshots (60), no `/u/` pages, no image URLs, rejections printed with their reasons (1: `/doc/developer/` has another layout). About 5 minutes |
+| `scripts/demo-content.sh` | **Live sites** (not in CI): jenkins.io from the Pipeline book (1 req/s, budget 300 pages) and the forum from its first two `/latest` pages (0.5 req/s). Listing pages don't add depth (P9), so the forum job would page on to its 600-page budget; the demo cancels it once 40 topics are stored | jenkins.io ≥ 20 documents with table and code blocks (201 from 300 pages on 2026-11-29), forum ≥ 40 topics with likes/replies snapshots (42), forum pages by depth printed (listings at depth 0: 16, topics at depth 1: 42), no `/u/` pages, no image URLs, rejections printed with their reasons (0). About 7 minutes |
 
 Look at the results:
 ```sql

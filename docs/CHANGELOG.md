@@ -15,7 +15,23 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - P9 plan (`docs/plans/2026-11-29-p9-js-rendering-pagination.md`): Playwright fetcher for Artifact Hub, its extractor,
   and pagination-aware depth for the forum's 500+ pages.
 
+- **Pagination-aware depth** (P9 step 2): `SiteConfig.PaginationPathPatterns` (robots syntax) names a site's listing
+  pages, and `SiteConfig.ChildDepth` decides each link's depth: listing page → listing page keeps the depth, every other
+  link is one level deeper (a listing linked from a topic too, so topics can't restart the pagination). `ProcessCrawlTask`
+  uses it per link. The forum's `/latest` and `/c/` listings stay at depth 0 and their topics are depth 1, so a crawl can
+  page through hundreds of listings; the page budget bounds it. Tests: `PaginationDepthTests` and two `ProcessCrawlTask`
+  cases.
+
+### Database
+- Migration `AddPaginationPatterns`: `sites.pagination_path_patterns text[] NOT NULL DEFAULT '{}'`; the forum's patterns
+  `{/latest,/c/}` and budget 600; jenkins.io's budget 300.
+
 ### Changed
+- Site budgets for P9's targets: **jenkins-community 500 → 600 pages** (500+ pages with 100 of margin for redirects and
+  duplicate listing URLs; 20 min at 0.5 req/s) and **jenkins-io 150 → 300 pages** (100+ documents; 5 min at 1 req/s).
+- `scripts/demo-content.sh`: since a forum crawl now pages on to its budget, the quick demo cancels the forum job once 40
+  topics are stored (the full crawl is P9's live demo), prints forum pages per depth, and checks for image **URLs** rather
+  than any `.gif`/`.png` text (the Badge plugin's docs name icons such as `'completed.gif'`).
 - `docs/compliance/sites.md`, Artifact Hub: the **LF Terms of Use apply** (the footer states "© The Linux Foundation";
   the terms cover the LF's websites), so the `TODO: verify` is resolved; measured requests per navigation (13–14 search,
   22–33 package); P9's narrower prefixes and explicit search-page seeds (search pagination is buttons, not links); no
