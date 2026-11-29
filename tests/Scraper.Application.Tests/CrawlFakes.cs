@@ -17,6 +17,11 @@ internal sealed class CrawlFakes
         "artifacthub", "Artifact Hub", NormalizedUrl.Create("https://artifacthub.io/"), [NormalizedUrl.Create("https://artifacthub.io/packages/search")],
         ["/packages"], FetchMode.Browser, new RateLimit(0.2m), 1, 200);
 
+    /// <summary>A paginated site: listing pages (<c>/latest</c>, <c>/c/</c>) stay at depth 0, topics are depth 1.</summary>
+    public static readonly SiteConfig ForumSite = new(
+        "jenkins-community", "Forum", NormalizedUrl.Create("https://community.jenkins.io/"), [NormalizedUrl.Create("https://community.jenkins.io/latest")],
+        ["/t", "/latest", "/c"], FetchMode.Http, new RateLimit(0.5m), maxDepth: 1, maxPages: 600, paginationPathPatterns: ["/latest", "/c/"]);
+
     public List<string> Events { get; } = [];
 
     public FakeStore Store { get; }
@@ -27,7 +32,7 @@ internal sealed class CrawlFakes
 
     public FakeBudget Budget { get; }
 
-    public FakeSites Sites { get; } = new(TestSite, BrowserSite);
+    public FakeSites Sites { get; } = new(TestSite, BrowserSite, ForumSite);
 
     public FakeRobots Robots { get; } = new();
 
@@ -51,8 +56,8 @@ internal sealed class CrawlFakes
         Store, Sites, new PoliteFetcher(Sites, Robots, Fetcher), Extractor, ContentExtractors, new DocumentValidator(), Seen, Budget, Queue,
         new RetryPolicy(options ?? RetryOptions.Default), new FakeClassifier(), TimeProvider.System);
 
-    public static CrawlTaskMessage Message(string url = "http://testsite:8080/pages/1", int depth = 0, int attempt = 1) =>
-        new(Guid.CreateVersion7(), Guid.CreateVersion7(), "testsite", url, depth, attempt);
+    public static CrawlTaskMessage Message(string url = "http://testsite:8080/pages/1", int depth = 0, int attempt = 1, string siteId = "testsite") =>
+        new(Guid.CreateVersion7(), Guid.CreateVersion7(), siteId, url, depth, attempt);
 
     public static FetchResult Html(string body = "<html></html>", int status = 200, string? location = null, TimeSpan? retryAfter = null) =>
         new(status, new Dictionary<string, string> { ["content-type"] = "text/html" }, body, "\"etag\"", null, location, retryAfter, TimeSpan.Zero);

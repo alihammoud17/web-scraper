@@ -622,6 +622,11 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("name");
 
+                    b.Property<string[]>("PaginationPathPatterns")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("pagination_path_patterns");
+
                     b.Property<decimal>("RateLimit")
                         .HasPrecision(6, 2)
                         .HasColumnType("numeric(6,2)")
@@ -646,8 +651,9 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             ExcludedPathPatterns = new string[0],
                             FetchMode = "Http",
                             MaxDepth = 2,
-                            MaxPages = 150,
+                            MaxPages = 300,
                             Name = "jenkins.io",
+                            PaginationPathPatterns = new string[0],
                             RateLimit = 1m,
                             SeedUrls = new[] { "https://www.jenkins.io/doc/", "https://www.jenkins.io/blog/" }
                         },
@@ -661,6 +667,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             MaxDepth = 1,
                             MaxPages = 200,
                             Name = "Artifact Hub",
+                            PaginationPathPatterns = new string[0],
                             RateLimit = 0.2m,
                             SeedUrls = new[] { "https://artifacthub.io/packages/search?kind=11&kind=18&kind=7&page=1&sort=relevance" }
                         },
@@ -672,8 +679,9 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             ExcludedPathPatterns = new[] { "/u/", "/t/*.md$", "/t/*.rss$", "/t/*/print" },
                             FetchMode = "Http",
                             MaxDepth = 1,
-                            MaxPages = 500,
+                            MaxPages = 600,
                             Name = "Jenkins community forum",
+                            PaginationPathPatterns = new[] { "/latest", "/c/" },
                             RateLimit = 0.5m,
                             SeedUrls = new[] { "https://community.jenkins.io/latest" }
                         },
@@ -687,6 +695,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             MaxDepth = 3,
                             MaxPages = 1000,
                             Name = "Scraper Test Site",
+                            PaginationPathPatterns = new string[0],
                             RateLimit = 5m,
                             SeedUrls = new[] { "http://testsite:8080/" }
                         },
@@ -700,6 +709,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             MaxDepth = 3,
                             MaxPages = 1000,
                             Name = "Scraper Test Site (benchmark profile)",
+                            PaginationPathPatterns = new string[0],
                             RateLimit = 200m,
                             SeedUrls = new[] { "http://testsite-bench:8080/" }
                         },
@@ -713,6 +723,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             MaxDepth = 0,
                             MaxPages = 100,
                             Name = "Scraper Test Site (versioning demo)",
+                            PaginationPathPatterns = new string[0],
                             RateLimit = 5m,
                             SeedUrls = new[] { "http://testsite-versions:8080/editable/demo" }
                         });
