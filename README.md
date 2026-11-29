@@ -1,14 +1,15 @@
 # Distributed Web Scraper
 
-A distributed crawler for **GTA V vehicles and updates**, built on .NET 10. Workers share a RabbitMQ
-queue and Redis state, results go into PostgreSQL, and a Blazor dashboard shows them.
+A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
+Redis state, results go into PostgreSQL, and a Blazor dashboard shows them.
 
-**Status:** Phase 1, P7 processing (milestone M3, content pipeline): stateless workers consume a RabbitMQ work queue,
+**Status:** Phase 1, P8 theme switch (milestone M3, content pipeline): stateless workers consume a RabbitMQ work queue,
 crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers, timeouts, 429s and
-failing URLs. Every fetched GTA BOOM vehicle page and GTA5-Mods mod page is cleaned, extracted with CSS selectors,
-validated and stored as a versioned document with structured blocks (ADR 0013); counters go to metrics snapshots, and
-incremental crawls mark pages that disappeared as removed. The Playwright fetcher for the new Site B and 500+ page
-pagination (P8) come next. Plans and milestones: [`docs/plans/README.md`](docs/plans/README.md).
+failing URLs. Every fetched jenkins.io page and Jenkins community forum topic is cleaned, extracted with CSS selectors,
+validated and stored as a versioned document with structured blocks and shared concepts (ADR 0013, ADR 0014); counters
+go to metrics snapshots, and incremental crawls mark pages that disappeared as removed. The Playwright fetcher for
+Artifact Hub and 500+ page forum pagination (P9) come next. Plans and milestones:
+[`docs/plans/README.md`](docs/plans/README.md).
 
 ## Contents
 
@@ -24,15 +25,18 @@ pagination (P8) come next. Plans and milestones: [`docs/plans/README.md`](docs/p
 
 ## Target sites
 
-The **vehicle name** is the shared key across the three sites.
+Documents are linked across the three sites by **concepts**: plugin ids and CI/CD tools (maven, docker, kubernetes, …).
+The theme was GTA V until 2026-11-29; why it changed is in [`docs/compliance/sites.md`](docs/compliance/sites.md)
+("Theme history") and ADR 0014.
 
 | Site | Kind | How it's fetched |
 |---|---|---|
-| **GTA BOOM** (replaced GTACars.net) | Mostly static HTML (server-rendered Next.js) | Plain HTTP |
-| **Rockstar Newswire**, being replaced (P8): its terms forbid AI use of its content | JS-rendered single-page app | Headless browser (Playwright) |
-| **GTA5-Mods.com** | Paginated, 500+ listing pages | Plain HTTP |
+| **jenkins.io** (`jenkins-io`) | Mostly static HTML: docs, the Pipeline steps reference, blog posts | Plain HTTP, 1 req/s |
+| **Artifact Hub** (`artifacthub`) | JS-rendered single-page app: Tekton tasks and pipelines, Argo templates | Headless browser (Playwright, P9), 0.2 req/s |
+| **Jenkins community forum** (`jenkins-community`) | Discourse, paginated listings (500+ pages) and topics | Plain HTTP (crawler HTML, never the JSON API), 0.5 req/s |
 
-Robots.txt rules, terms and rate limits per site are in [`docs/compliance/sites.md`](docs/compliance/sites.md).
+Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate per site are in
+[`docs/compliance/sites.md`](docs/compliance/sites.md).
 
 ## Prerequisites
 
@@ -49,7 +53,7 @@ Robots.txt rules, terms and rate limits per site are in [`docs/compliance/sites.
    |---|---|
    | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database |
    | `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | Queue |
-   | `JWT_SIGNING_KEY` (32+ characters), `SEED_ADMIN_PASSWORD`, `SEED_VIEWER_PASSWORD` | Auth (from P9 on) |
+   | `JWT_SIGNING_KEY` (32+ characters), `SEED_ADMIN_PASSWORD`, `SEED_VIEWER_PASSWORD` | Auth (from P10 on) |
    | `CRAWLER_USER_AGENT` | The bot's name plus a real contact address; every site sees it |
    | `CRAWLER_PROBE_URL` | Optional; leave empty (see [Manual testing, step 9](#9-shared-rate-limit-8-workers-one-site-budget)) |
    | `QUEUE_MAX_ATTEMPTS`, `QUEUE_RETRY_DELAYS`, `CRAWLER_ATTEMPT_TIMEOUT_SECONDS` | Optional retry tuning (defaults 5 attempts; 5 s, 30 s, 2 min, 10 min; 30 s). The demo scripts set short values themselves |
@@ -117,7 +121,7 @@ CI (GitHub Actions) runs the format check, build and all tests on every push, an
 
 ## Manual testing
 
-Step-by-step checks for what is implemented so far (current: **P7, processing and versioning**).
+Step-by-step checks for what is implemented so far (current: **P8, theme switch to Jenkins & CI/CD automation**).
 Start with a running stack ([Getting started](#getting-started)) and the [automated tests](#tests)
 passing. Steps 2–5 use the SQL shell from [Everyday commands](#everyday-commands). Steps 7–8 are scripts that
 print each check and a final `RESULT: PASS` or `FAIL`.
@@ -281,7 +285,7 @@ When you're done, clean up with `docker compose down -v`.
 
 | Where | What |
 |---|---|
-| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0013) |
+| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0014) |
 | [`docs/plans/`](docs/plans/) | Approved plan for each step, with what changed during implementation; [index and numbering](docs/plans/README.md) |
 | [`docs/compliance/sites.md`](docs/compliance/sites.md) | robots.txt, terms and rate limits per site |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Every notable change, newest first |

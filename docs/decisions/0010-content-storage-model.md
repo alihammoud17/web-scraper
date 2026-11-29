@@ -1,6 +1,6 @@
 # ADR 0010: Content storage model
 
-**Status:** Accepted
+**Status:** Accepted. *Updated 2026-11-29 (P8, ADR 0014): the site field records are `JenkinsDocFields`, `ForumTopicFields`, `ArtifactHubPackageFields` and `TestSiteFields`; the `vehicle_name` join key was replaced by `document_versions.concepts` (GIN-indexed `text[]`, not hashed). The names below are the original GTA ones.*
 
 ## Context
 Three sites with different shapes have to be stored so that re-crawls are idempotent, removed pages

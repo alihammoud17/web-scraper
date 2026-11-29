@@ -15,6 +15,9 @@ namespace Scraper.Infrastructure.Persistence.Migrations
         /// them. Only rows of the old sites are touched; on a fresh database (CI, a clean checkout) nothing matches. This is a
         /// one-off removal of a dropped theme; the crawler itself still never deletes (ADR 0010).
         /// </summary>
+        /// <summary>The site ids of the dropped theme (used by the purge, and by the test that proves it).</summary>
+        public static readonly string[] OldSiteIds = ["gtaboom", "gta5mods", "newswire"];
+
         private const string PurgeOldSites = """
             CREATE TEMP TABLE old_pages ON COMMIT DROP AS SELECT id FROM pages WHERE site_id IN ('gtaboom', 'gta5mods', 'newswire');
             CREATE TEMP TABLE old_jobs ON COMMIT DROP AS SELECT id FROM crawl_jobs WHERE site_id IN ('gtaboom', 'gta5mods', 'newswire');

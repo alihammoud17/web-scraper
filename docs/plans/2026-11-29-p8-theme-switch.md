@@ -6,7 +6,7 @@
 - **Goal:** Replace the GTA sites with Jenkins & CI/CD automation everywhere: seeds, extractors, fixtures, type, field and
   enum names, tests, scripts and docs. The generic pipeline (P3–P7) keeps working unchanged. Site B (Artifact Hub) is
   seeded here; P9 fetches it with Playwright.
-- **Status:** in-progress
+- **Status:** done (pending PR)
 - **Approval:** approved in plan mode (2026-11-29)
 
 ## Context
@@ -66,7 +66,7 @@ seeds and fixtures. P8 replaces the GTA-specific parts; the generic ones stay.
 - [x] 4. `feat(infrastructure): add Jenkins community extractor with raw-response fixtures`
 - [x] 5. `refactor: remove the GTA sites, types, extractors and fixtures`
 - [x] 6. `feat(scripts): rewrite the content demo for the Jenkins sites`
-- [ ] 7. `docs: add ADR 0014 and renumber plans P8–P14`
+- [x] 7. `docs: add ADR 0014 and renumber plans P8–P14`
 
 The plan file is committed with step 1.
 
@@ -391,4 +391,23 @@ scripts/demo-versioning.sh    # TestSite: version 1 → edit → version 2 → 3
     documents; `/doc/developer/` uses another layout (no `div.col-lg-9`) and was rejected with a clear reason, the alarm
     working as designed. Not changed in P8 (the budget did its job); P12's crawl can raise it.
   - `demo-versioning.sh` still PASSes after the hash format change (19 checks).
+  - Verified: full suite 427 passed, 0 skipped; format and Release build clean.
+- **2026-11-29: step 7, docs and the final grep.**
+  - ADR 0014 written; dated "Updated" notes added to ADRs 0005, 0009, 0010 and 0013 (their text is kept); ADR 0008,
+    `.env.example` and `CrawlEndpoints` name P10 for auth. The plan index notes the renumbering (P8 inserted, later plans
+    +1) and that P7 was built against the GTA sites with its generic parts kept.
+  - **The grep found one more hit in `tests/`:** `ThemeSwitchMigrationTests` named the old site ids and URLs. It
+    had been missed because `git grep` searches only tracked files and the test wasn't staged when that grep ran. The test
+    now takes the old site id from the migration's `SwitchThemeToJenkins.OldSiteIds` (migrations are the allowed
+    exception) and uses neutral URLs; the final grep uses `--untracked`.
+  - **Final grep** (`git grep --untracked -i -P '\bgta|vehicle|\bmods?\b|newswire|\bforge\b|\bboom\b|rockstar|\badder\b|truffade|plebmasters|gtacars'`):
+    **no hits in `src/` (migrations excepted) or `tests/`.** Remaining hits, each with its reason:
+    - migrations (180, across the `AddDomainModel` … `SwitchThemeToJenkins` files and their designers): applied
+      history; the old seeds and the purge must stay as written;
+    - P3–P7 plans (167) and the CHANGELOG (43): written history, kept as is;
+    - this plan (58): it describes the switch;
+    - `docs/compliance/sites.md` (11): the "Theme history" section (report material);
+    - ADR 0014 (9): its context; ADRs 0005, 0009, 0010, 0013 (17): original text plus the dated notes;
+    - CLAUDE.md (3), README (1), `docs/plans/README.md` (1): one-line notes that the theme was GTA and that P4/P7 were
+      built against it.
   - Verified: full suite 427 passed, 0 skipped; format and Release build clean.

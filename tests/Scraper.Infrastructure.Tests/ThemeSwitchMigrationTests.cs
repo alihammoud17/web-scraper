@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 using Scraper.Infrastructure.Persistence;
+using Scraper.Infrastructure.Persistence.Migrations;
 
 namespace Scraper.Infrastructure.Tests;
 
@@ -25,16 +26,16 @@ public sealed class ThemeSwitchMigrationTests
                 var previous = db.Database.GetMigrations().Single(m => m.EndsWith("_AddThemeNeutralColumns", StringComparison.Ordinal));
                 await db.GetService<IMigrator>().MigrateAsync(previous);
             }
-            await ExecuteAsync(connection, OldSiteRows); // a crawl of gtaboom with everything that hangs off it, plus a testsite page
+            await ExecuteAsync(connection, OldSiteRows.Replace("{old}", OldSite, StringComparison.Ordinal)); // a crawl of an old site, plus a testsite page
 
             await using (var db = Context(connection))
             {
                 await db.Database.MigrateAsync(); // must not fail on the RESTRICT keys
 
                 Assert.Empty(await db.Database.GetPendingMigrationsAsync());
-                Assert.False(await db.Sites.AnyAsync(s => s.Id == "gtaboom" || s.Id == "gta5mods" || s.Id == "newswire"));
+                Assert.False(await db.Sites.AnyAsync(s => SwitchThemeToJenkins.OldSiteIds.Contains(s.Id)));
                 Assert.True(await db.Sites.AnyAsync(s => s.Id == "jenkins-io"));
-                Assert.Equal(0, await db.CrawlJobs.CountAsync(j => j.SiteId == "gtaboom"));
+                Assert.Equal(0, await db.CrawlJobs.CountAsync(j => j.SiteId == OldSite));
                 Assert.Equal(0, await db.Documents.CountAsync());
                 Assert.Equal(0, await db.ContentBlocks.CountAsync());
                 Assert.Equal(0, await db.MetricsSnapshots.CountAsync());
@@ -50,35 +51,38 @@ public sealed class ThemeSwitchMigrationTests
         }
     }
 
+    /// <summary>A site of the dropped theme; it still exists before the theme-switch migration.</summary>
+    private static readonly string OldSite = SwitchThemeToJenkins.OldSiteIds[0];
+
     private const string OldSiteRows = """
         INSERT INTO crawl_jobs (id, site_id, mode, status, requested_at) VALUES
-            ('00000000-0000-0000-0000-000000000001', 'gtaboom', 'Full', 'Completed', now());
+            ('00000000-0000-0000-0000-000000000001', '{old}', 'Full', 'Completed', now());
         INSERT INTO pages (id, site_id, url, first_seen_at) VALUES
-            ('00000000-0000-0000-0000-000000000010', 'gtaboom', 'https://www.gtaboom.com/vehicles/x-0000', now()),
+            ('00000000-0000-0000-0000-000000000010', '{old}', 'https://old.example/item', now()),
             ('00000000-0000-0000-0000-000000000011', 'testsite', 'http://testsite:8080/keep', now());
         INSERT INTO crawl_tasks (id, crawl_job_id, url, depth, status, attempt_count, enqueued_at, page_id) VALUES
-            ('00000000-0000-0000-0000-000000000020', '00000000-0000-0000-0000-000000000001', 'https://www.gtaboom.com/gta-v-vehicles-database-1fbe', 0, 'Succeeded', 1, now(), NULL);
+            ('00000000-0000-0000-0000-000000000020', '00000000-0000-0000-0000-000000000001', 'https://old.example/listing', 0, 'Succeeded', 1, now(), NULL);
         INSERT INTO crawl_tasks (id, crawl_job_id, url, depth, status, attempt_count, enqueued_at, page_id, discovered_by_task_id) VALUES
-            ('00000000-0000-0000-0000-000000000021', '00000000-0000-0000-0000-000000000001', 'https://www.gtaboom.com/vehicles/x-0000', 1, 'Succeeded', 1, now(),
+            ('00000000-0000-0000-0000-000000000021', '00000000-0000-0000-0000-000000000001', 'https://old.example/item', 1, 'Succeeded', 1, now(),
              '00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000020');
         INSERT INTO page_fetches (id, page_id, crawl_task_id, fetched_at, fetch_mode, status_code, headers) VALUES
             ('00000000-0000-0000-0000-000000000030', '00000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000021', now(), 'Http', 200, '{}');
         INSERT INTO links (id, source_page_id, target_url, text, first_seen_at, last_seen_at) VALUES
-            ('00000000-0000-0000-0000-000000000040', '00000000-0000-0000-0000-000000000010', 'https://www.gtaboom.com/', 'home', now(), now());
+            ('00000000-0000-0000-0000-000000000040', '00000000-0000-0000-0000-000000000010', 'https://old.example/', 'home', now(), now());
         INSERT INTO documents (id, page_id, kind, first_seen_at) VALUES
-            ('00000000-0000-0000-0000-000000000050', '00000000-0000-0000-0000-000000000010', 'Vehicle', now());
+            ('00000000-0000-0000-0000-000000000050', '00000000-0000-0000-0000-000000000010', 'Documentation', now());
         INSERT INTO document_versions (id, document_id, content_hash, captured_at, title, site_fields, version_number) VALUES
-            ('00000000-0000-0000-0000-000000000060', '00000000-0000-0000-0000-000000000050', repeat('a', 64), now(), 'x', '{"site":"gtaboom"}', 1);
+            ('00000000-0000-0000-0000-000000000060', '00000000-0000-0000-0000-000000000050', repeat('a', 64), now(), 'x', '{"site":"testsite"}', 1);
         UPDATE documents SET current_version_id = '00000000-0000-0000-0000-000000000060' WHERE id = '00000000-0000-0000-0000-000000000050';
         INSERT INTO content_blocks (id, ordinal, document_version_id, block_type, kind, text) VALUES
             ('00000000-0000-0000-0000-000000000070', 0, '00000000-0000-0000-0000-000000000060', 'content', 'Paragraph', 'x');
         INSERT INTO metrics_snapshots (id, document_id, crawl_task_id, captured_at, downloads) VALUES
             ('00000000-0000-0000-0000-000000000080', '00000000-0000-0000-0000-000000000050', '00000000-0000-0000-0000-000000000021', now(), 1);
         INSERT INTO document_rejections (id, crawl_task_id, page_id, site_id, url, reasons, rejected_at) VALUES
-            ('00000000-0000-0000-0000-000000000090', '00000000-0000-0000-0000-000000000020', '00000000-0000-0000-0000-000000000010', 'gtaboom',
-             'https://www.gtaboom.com/gta-v-vehicles-database-1fbe', ARRAY['x'], now());
+            ('00000000-0000-0000-0000-000000000090', '00000000-0000-0000-0000-000000000020', '00000000-0000-0000-0000-000000000010', '{old}',
+             'https://old.example/listing', ARRAY['x'], now());
         INSERT INTO dead_letter_entries (id, crawl_task_id, site_id, url, last_error, attempt_count, dead_lettered_at) VALUES
-            ('00000000-0000-0000-0000-0000000000a0', '00000000-0000-0000-0000-000000000020', 'gtaboom', 'https://www.gtaboom.com/', 'x', 1, now());
+            ('00000000-0000-0000-0000-0000000000a0', '00000000-0000-0000-0000-000000000020', '{old}', 'https://old.example/', 'x', 1, now());
         """;
 
     private static ScraperDbContext Context(string connection) =>

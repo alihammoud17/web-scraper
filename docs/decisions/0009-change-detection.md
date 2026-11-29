@@ -1,6 +1,6 @@
 # ADR 0009: Change detection by hashing cleaned content
 
-**Status:** Accepted
+**Status:** Accepted. *Updated 2026-11-29 (P8, ADR 0014): the volatile counters are now forum likes, views and replies and Artifact Hub stars; the canonical format label is `v2`; derived concepts are kept out of the hash too.*
 
 ## Context
 Pages are re-crawled to detect updates, and each real change should create a new content version.

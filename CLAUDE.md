@@ -4,17 +4,18 @@
 Individual, graded **Distributed Web Scraper** (Phase 1). Every decision must be defensible in a
 report and a narrated video: keep it simple, explain choices, and add nothing that wasn't asked for.
 
-Theme: **GTA V vehicles and updates.** The **vehicle name is the shared key** across all three sites
-(Phase 2 joins on it).
+Theme: **Jenkins & CI/CD automation** (since 2026-11-29, ADR 0014; the original GTA theme had no compliant JS-rendered
+site, see `docs/compliance/sites.md` "Theme history"). Documents are linked across sites by **concepts** (plugin ids,
+tools such as maven, docker, kubernetes), stored per version and not hashed (Phase 2 joins on them).
 
 | Site | Requirement | Target | Notes |
 |---|---|---|---|
-| A | Mostly static HTML | GTA BOOM (`gtaboom.com`, since 2026-11-29; replaced GTACars.net) | Server-rendered (Next.js). One page per vehicle: manufacturer, class, price, top speed, lap time, plus spec lists stored as **tables** (extra content type). Content CC BY-NC-SA 4.0: credit and link the source, never store comments or images |
-| B | JS-rendered | ~~Rockstar Newswire~~ **being replaced** (first step of P8) | Its Terms of Service forbid using content for generative AI (Phase 2 RAG); see `docs/compliance/sites.md`. Still seeded as `newswire` until P8 |
-| C | Paginated, 500+ pages | GTA5-Mods.com | `/vehicles/N` listings (884+ pages) plus mod detail pages |
+| A `jenkins-io` | Mostly static HTML | jenkins.io (`/doc/`, `/blog/`) | Asciidoctor HTML: docs, the Pipeline steps reference, blog posts; real data **tables** (extra content type) and Jenkinsfile code. No robots.txt (404). Content CC BY-SA 4.0 |
+| B `artifacthub` | JS-rendered | Artifact Hub (`/packages`) | SPA: Tekton tasks and pipelines, Argo templates. Seeded; crawled with Playwright in P9. Package READMEs belong to their publishers |
+| C `jenkins-community` | Paginated, 500+ pages | community.jenkins.io (Discourse) | `/latest?page=N` and `/c/…` listings plus topics `/t/…`; plain crawler HTML, never the `.json` API. Posts CC BY 3.0 (LF terms); author handles only |
 
-Compliance notes per site: `docs/compliance/sites.md` (never call GTA BOOM's `/api`, never store
-its comments or images, never follow GTA5-Mods download links, never bypass a bot challenge).
+Compliance notes per site: `docs/compliance/sites.md` (never crawl the forum's user pages `/u/` or use its JSON API,
+cite source and licence, never bypass a bot challenge), including the **Phase 2 compliance gate**.
 
 Stack: .NET 10 / C# 14, ASP.NET Core minimal API, Worker Service, Blazor Web App (Interactive
 Server), RabbitMQ 4 (quorum queues + DLX) via raw `RabbitMQ.Client` 7 (no MassTransit), Redis,
@@ -31,14 +32,16 @@ asserts, **no FluentAssertions**), GitHub Actions. Auth (later): API-issued JWT 
 
 ## Layout
 ```
-src/Scraper.Domain                  entities, value objects (NormalizedUrl, ContentHash, pages, documents, versions), RobotsTxt, document rejections
+src/Scraper.Domain                  entities, value objects (NormalizedUrl, ContentHash, pages, documents, versions), RobotsTxt, document rejections,
+                                    site fields (JenkinsDocFields, ForumTopicFields, ArtifactHubPackageFields, TestSiteFields)
 src/Scraper.Application             crawl ports, PoliteFetcher, RetryPolicy, use cases (ProcessCrawlTask, StartCrawl, RetryDeadLetter, RecordDeadLetter)
-                                    Content/: IHtmlCleaner, IContentExtractor, IDocumentValidator + DocumentValidator (processing ports and rules)
+                                    Content/: IHtmlCleaner, IContentExtractor, IDocumentValidator + DocumentValidator, ConceptTagger (rules)
 src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, migrations, snake_case), Redis, RabbitMQ; AddInfrastructure()
                                     Crawling/: HttpFetcher, Redis rate limiter (token-bucket.lua), seen set, budget, robots cache, link extractor
                                     Messaging/: RabbitMQ topology, consumer, confirmed publisher; Persistence/Stores/: PostgresCrawlStore
+                                    Content/: AngleSharpHtmlCleaner, JenkinsIoExtractor, JenkinsCommunityExtractor, TestSiteExtractor
                                     AddCrawlQueue() (API + worker), AddCrawler() (worker)
-src/Scraper.Infrastructure.Browser  Playwright (empty until P8)
+src/Scraper.Infrastructure.Browser  Playwright (empty until P9)
 src/Scraper.Contracts               API DTOs (HealthResponse)
 src/Scraper.Api                     minimal API: /health (+queueLength), POST /crawls, POST /dead-letters/{taskId}/retry, --migrate-only
 src/Scraper.Worker                  CrawlTaskConsumerService, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
@@ -50,7 +53,7 @@ tools/check-rate.sh                 proves the shared rate limit from TestSite's
 scripts/                            fault-tolerance demos (worker kill, timeout, 429, DLQ), demo-versioning.sh, demo-content.sh (live sites)
                                     + benchmark (benchmark-tree.sh [workers] [testsite|bench]), each prints PASS/FAIL
 tests/*                             xUnit test projects
-docs/decisions                      ADRs 0001–0013
+docs/decisions                      ADRs 0001–0014
 docs/plans                          approved step plans (saved with /save-plan); index + numbering in docs/plans/README.md
 docs/compliance/sites.md            robots.txt / terms / rate limits per site
 docs/CHANGELOG.md                   every notable change, newest first
@@ -95,12 +98,13 @@ changelog lists the *what* across the project.
 
 ## Phase 2 requirement (design for it now)
 Phase 2 adds RAG over the crawled content. **Store structured blocks (headings, paragraphs,
-lists, tables, code), links and content versions; never only flattened text.**
+lists, tables, code), links and content versions; never only flattened text.** Only sites that pass the Phase 2
+compliance gate in `docs/compliance/sites.md` feed it.
 
 ## Volatile-fields rule
-Download counts, likes and view counts change constantly. Store them as **separate metrics
-snapshots** and keep them **out of the content hash**, so re-crawls don't create fake versions
-(ADR 0009).
+Counters change constantly: forum **likes, views and reply counts** and Artifact Hub **stars**. Store them as
+**separate metrics snapshots** and keep them **out of the content hash**, so re-crawls don't create fake versions
+(ADR 0009). Concepts are derived data and stay out of the hash too.
 
 ## Persistence rules (ADR 0010)
 - Every worker write is an `INSERT … ON CONFLICT` on a natural key; never check-then-insert.
@@ -120,16 +124,17 @@ snapshots** and keep them **out of the content hash**, so re-crawls don't create
   - [x] P5: Queue, workers & fault tolerance: RabbitMQ topology (quorum + delay tiers + DLQ), ack-after-commit consumer, idempotent stores, minimal frontier, POST /crawls, demo scripts
   - [x] P6: Alignment: P/M numbering, P5 close-out, `testsite-bench` benchmark site, compliance values
 - **M3 Content pipeline**
-  - [x] P7: Processing: cleaning, site extractors (content blocks), validation, change detection, versioning, removed pages
-  - [ ] P8: JS rendering (choose a replacement Site B and check its robots.txt/terms/headless load, Playwright fetcher, browser sites in `POST /crawls`) and pagination-aware depth for GTA5-Mods (500+ pages)
+  - [x] P7: Processing: cleaning, site extractors (content blocks), validation, change detection, versioning, removed pages (built against the GTA sites; generic parts kept)
+  - [ ] P8: Theme switch to Jenkins & CI/CD automation: compliance, site types, extractors, fixtures, purge migration
+  - [ ] P9: JS rendering (Playwright fetcher for Artifact Hub, browser sites in `POST /crawls`) and pagination-aware depth for the forum (500+ pages)
 - **M4 Serving**
-  - [ ] P9: API: JWT roles, the brief's endpoints with their exact paths, full-text search
-  - [ ] P10: Web UI (Blazor dashboard pages)
+  - [ ] P10: API: JWT roles, the brief's endpoints with their exact paths, full-text search
+  - [ ] P11: Web UI (Blazor dashboard pages)
 - **M5 Evaluation & delivery**
-  - [ ] P11: Benchmark (1/2/4 workers) and sample data export
-  - [ ] P12: Report and video
+  - [ ] P12: Benchmark (1/2/4 workers) and sample data export
+  - [ ] P13: Report and video
 - **M6 Bonus**
-  - [ ] P13: Autoscaling on queue length
+  - [ ] P14: Autoscaling on queue length
 
 ## Commands
 `dotnet build` · `dotnet test` · `dotnet format --verify-no-changes` ·

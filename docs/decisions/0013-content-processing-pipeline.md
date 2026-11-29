@@ -1,6 +1,6 @@
 # ADR 0013: Content processing pipeline
 
-**Status:** Accepted (refines ADR 0009 and ADR 0010; P7)
+**Status:** Accepted (refines ADR 0009 and ADR 0010; P7). *Updated 2026-11-29 (P8, ADR 0014): the GTA extractors described below were replaced by `JenkinsIoExtractor` and `JenkinsCommunityExtractor`; the pipeline, cleaner, validation and versioning are unchanged.*
 
 ## Context
 Until P7 the crawler stored pages, fetches and links but no content: `documents`, `document_versions`,
