@@ -23,7 +23,7 @@ to the new numbers.
 | | P6 Alignment | ✅ done (PR #4) | [2026-11-28-p6-alignment.md](2026-11-28-p6-alignment.md) |
 | **M3 Content pipeline** | P7 Processing & versioning (built against the GTA sites; generic parts kept) | ✅ done (PR #5) | [2026-11-29-p7-processing.md](2026-11-29-p7-processing.md) |
 | | P8 Theme switch to Jenkins & CI/CD automation | ✅ done (PR #6) | [2026-11-29-p8-theme-switch.md](2026-11-29-p8-theme-switch.md) |
-| | P9 JS rendering (Artifact Hub) & 500+ pages (forum pagination) | ⏳ planned | |
+| | P9 JS rendering (Artifact Hub) & 500+ pages (forum pagination) | ⏳ planned | [2026-11-29-p9-js-rendering-pagination.md](2026-11-29-p9-js-rendering-pagination.md) |
 | **M4 Serving** | P10 API, auth & search | ⏳ planned | |
 | | P11 Web UI | ⏳ planned | |
 | **M5 Evaluation & delivery** | P12 Benchmark & data export | ⏳ planned | |

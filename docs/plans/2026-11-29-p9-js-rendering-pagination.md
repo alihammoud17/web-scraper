@@ -1,0 +1,420 @@
+# P9: JS rendering (Playwright) for Artifact Hub & pagination-aware crawling
+
+- **Date:** 2026-11-29
+- **Milestone:** M3 Content pipeline
+- **Branch:** `p9-js-rendering` (from `main` at `d56eb0f`)
+- **Goal:**
+  - Crawl **Artifact Hub** through a real headless browser. Only sites whose `FetchMode` is `Browser` are rendered.
+  - Crawl **500+ pages** of the Jenkins forum, politely, with depth that understands pagination.
+  - Reach **100+ valid documents per site**.
+- **Status:** in-progress
+- **Approval:** approved in plan mode (2026-11-29)
+
+## Context
+The brief asks for one JS-rendered site and one paginated site with 500+ pages. P8 seeded Artifact Hub as `Browser` but
+added no browser fetcher, and `POST /crawls` still answers 400 for it. With `maxDepth 1` from the single `/latest` seed,
+the forum reaches only one listing and its topics (76 pages in P8's live demo), so 500+ pages is out of reach. P9
+adds the Playwright fetcher (ADR 0005), the Artifact Hub extractor, and a generic "listing pages don't add depth" rule
+in `SiteConfig`.
+
+## Drift check (2026-11-29)
+| # | Finding (docs vs code) | Effect on P9 |
+|---|---|---|
+| 1 | `Scraper.Infrastructure.Browser` is **empty**: it references only Application and `Microsoft.Playwright` 1.65.1. The Worker already references it, but nothing is registered | All browser code goes here; the Worker registers it. `ArchitectureTests` already keeps it out of the Api |
+| 2 | `StartCrawl.cs:40-42` returns `Unsupported` for `Browser` sites ("arrives in P9"), and the Api maps that to 400 | Removed in step 4; the `StartCrawlTests` case is updated |
+| 3 | `IFetcher` is HTTP-only, and **`RedisRobotsPolicy` fetches robots.txt through `IFetcher`** | A separate `IBrowserFetcher` port; `PoliteFetcher` picks one by `site.FetchMode`. robots.txt always goes over plain HTTP |
+| 4 | ADR 0011: "every attempt takes a token" applies to the HTTP handler chain, and redirects are never followed automatically. A browser navigation fires 14–32 sub-requests (P8 probe) and Chromium follows redirects itself | ADR 0015 records the refinement: **one token per navigation**, sub-requests not counted (hence 0.2 req/s); a redirect detected after navigation is reported as `Redirected`, so its target is checked like any other URL |
+| 5 | ADR 0005's body still names Rockstar Newswire (P8 only added a dated note) and has no rules for timeouts, redirects or challenges | ADR 0015 holds the implementation decisions; ADR 0005 gets a dated pointer to it |
+| 6 | Artifact Hub seed: prefix `/packages`, **one** search page, depth 1, budget 200. The P8 probe showed that package pages link to **related Helm charts** (`/packages/helm/…`), which `/packages` puts in scope | Prefixes narrowed to the three kinds plus `/packages/search`; seeds are search pages 1–7 (step 5) |
+| 7 | Forum seed: depth 1, budget 500, one seed (`/latest`). Depth counts every hop, so listing page 2 is already depth 1 and its topics depth 2 | `SiteConfig.PaginationPathPatterns` plus a pure `ChildDepth` rule (step 2); budget 600 |
+| 8 | **jenkins-io gives 57 documents per 150 pages** (P8 live demo: 92 of the requests were 301s, because the site's links omit the trailing slash) | It misses "100+ valid documents per site", so its budget goes to 300 (step 2) |
+| 9 | `sites.md`: Artifact Hub terms are "TODO: verify"; maintenance on **30 Nov 2026, 07:00–11:00 UTC** | Step 1 confirms the terms and avoids that window for every live run |
+| 10 | Discourse listings link the same page in two forms (`/latest?page=2` and `/latest?no_definitions=true&page=2`) | They are two URLs to the seen set (a few wasted requests). Measured in step 6; no normalization special case unless the waste is significant |
+| 11 | CI runs no browser, and there's no test gate for one | New `[BrowserFact]` gate (`SCRAPER_TEST_BROWSER=1`); CI installs Chromium for the new browser test project |
+| 12 | The `MaxResponseBytes` limit (10 MB) exists only on the HTTP path | The browser fetcher applies the same limit to the rendered HTML |
+| 13 | `page_fetches` already records the site's `FetchMode` (`ProcessCrawlTask` passes it in) | Browser fetches show up as `Browser` with no schema change |
+| 14 | `ArtifactHubPackageFields`, `DocumentKind.Package`, `MetricsSnapshot.Stars`, the converter discriminator and the validator rules (kind, repository, version) **already exist** (P8) | The extractor only fills them in |
+| 15 | The `save-plan` skill isn't available in this session (same as P6–P8) | After approval, the plan is written to `docs/plans/` directly, as before |
+
+## Steps (one commit each; each updates `docs/CHANGELOG.md`)
+- [x] 1. `docs(compliance): record the Artifact Hub rendered check and terms` (with this plan file)
+- [ ] 2. `feat(crawl): add pagination-aware depth for listing pages`
+- [ ] 3. `feat(browser): add the Playwright fetcher for browser sites`
+- [ ] 4. `feat(api): enable browser sites in POST /crawls`
+- [ ] 5. `feat(infrastructure): add Artifact Hub extractor with rendered fixtures`
+- [ ] 6. `feat(scripts): add the browser demo and the live 500+ page crawl`
+- [ ] 7. `docs: add ADR 0015 and update docs for P9`
+
+### 1. Compliance check for Artifact Hub (outside the maintenance window)
+- **One rendered headless load per page type, with our User-Agent and images, fonts and media blocked.** Run in a
+  throwaway console in `mcr.microsoft.com/playwright/dotnet:v1.65.1-noble`, never committed, as in P4 and P8. Pages:
+  - search page 1 of the seed query;
+  - one Tekton task, one Tekton pipeline and one Argo template package page;
+  - a non-existent package (to see the app's "not found" view).
+- **Record:**
+  - whether a challenge appeared (stop if so, see the challenge rule);
+  - status and sub-request count per navigation;
+  - the content selector each page type shows when it's ready;
+  - every `/packages/search` anchor on a search page: are pagination and filters links, and with which parameters? This
+    decides the exclusion patterns in step 5;
+  - where name, version, publisher, repository, licence, stars and the README sit in the rendered DOM.
+- **robots.txt:** re-check that it still answers 200 `text/html` (the app shell, so no rules). The existing
+  `artifacthub-html.txt` fixture test covers it.
+- **Terms:**
+  - look for terms in Artifact Hub's own docs (`/docs`, the repository's README and `CODE_OF_CONDUCT`/`LICENSE`), and confirm that the **LF Terms of Use** apply through the footer's Linux Foundation links;
+  - record the result in `sites.md`. Anything unconfirmed stays `TODO: verify`, but a missing terms page isn't a blocker.
+- **Maintenance windows:** record the announced window, and add the rule "never run a live Artifact Hub crawl or check
+  during an announced window; look at the site banner first" to `sites.md`.
+- **Stop condition:** if a challenge appears, or a clause forbids crawling or AI use, stop and report before step 2.
+
+### 2. Pagination-aware depth (Domain + Application, generic)
+- **`SiteConfig.PaginationPathPatterns`** (`IReadOnlyList<string>`, robots syntax like `ExcludedPathPatterns`, matched on
+  path and query with `RobotsPattern`): the site's listing pages. Each pattern must start with `/`. Column
+  `sites.pagination_path_patterns text[] NOT NULL DEFAULT '{}'`.
+- **`SiteConfig.IsListingPage(url)`** and **`SiteConfig.ChildDepth(parent, parentDepth, child) → int?`**: pure,
+  unit-tested Domain logic. The rule:
+  - listing page → listing page: **same depth** (pagination and category listings don't count as a level);
+  - anything else: `parentDepth + 1`;
+  - `null` when the result is over `MaxDepth`;
+  - a listing found on a non-listing page (e.g. a topic linking back to `/latest`) is a normal `+1` hop. Topics can't restart pagination.
+- **`ProcessCrawlTask.ChooseChildrenAsync`** uses `ChildDepth` per link. Redirect targets keep the parent's depth, as
+  now. Unchanged: scope check → seen set → **page budget**. The budget is what bounds unbounded pagination.
+- **Incremental crawls:** known pages are still re-queued at `MaxDepth`. A known listing therefore expands only to
+  further listings, never to new topics; new topics are found from the seeds at depth 0, as today.
+- **Seeds (migration `AddPaginationPatterns`):**
+  - **jenkins-community:** `PaginationPathPatterns = ["/latest", "/c/"]`, `maxDepth 1` (listings at level 0, topics at
+    level 1), **`maxPages 600`**.
+    - Why 600: each listing has 30 topics plus a next link and about 8 category links, so 600 pages are roughly 20–25 listings and 575 topics, minus topics that appear in more than one listing.
+    - The 100-page margin over the 500-page target absorbs redirects and duplicate listing forms (drift #10).
+    - At 0.5 req/s: **600 ÷ 0.5 = 20 min**.
+  - **jenkins-io:** `maxPages 150 → 300`. P8 measured 38% of fetches becoming documents (57 of 150), so 300 should give
+    about 115. **300 ÷ 1 = 5 min.** No pagination patterns (the docs aren't paginated).
+- **Tests (Domain, unit):**
+  - listing → next listing keeps the depth;
+  - listing → topic is +1;
+  - topic → listing is +1, so dropped at `maxDepth 1`;
+  - over `MaxDepth` → `null`;
+  - the `/latest?no_definitions=true&page=2` form matches `/latest`;
+  - no patterns = the old behaviour (every hop is +1);
+  - patterns must start with `/`.
+- **Tests (Application, `ProcessCrawlTask` with the existing fakes):** a listing at depth 0 enqueues its next page at depth 0 and its topics at depth 1.
+- **Tests (model):** the seed values (patterns, budgets) and the ≤ 1 req/s guard.
+
+### 3. Browser `IFetcher` (Infrastructure.Browser)
+- **Port (Application):** `IBrowserFetcher` with the same `FetchAsync(FetchRequest, CancellationToken) → FetchResult`
+  signature. `PoliteFetcher` routes on `site.FetchMode`: known site → in scope → **robots.txt (over HTTP, before every
+  navigation)** → browser or HTTP fetch. `IFetcher` stays HTTP, for pages and robots.txt.
+- **`PlaywrightBrowser`** (singleton, `IAsyncDisposable`): **one Chromium and one `IBrowserContext` per worker, reused.**
+  - Started lazily on the first browser fetch, so a worker that only does HTTP crawls never starts Chromium.
+  - Headless, with `--disable-dev-shm-usage` (Docker's 64 MB `/dev/shm` crashes Chromium).
+  - Context: `UserAgent = Crawler__UserAgent`, locale `en-US`, and a route that **aborts `image`, `font` and `media`
+    requests**.
+  - Recreated on the next fetch if the browser disconnects.
+- **`PlaywrightFetcher : IBrowserFetcher`** (one new page per navigation, closed afterwards; the context and its cache
+  are kept):
+  1. **Take one token** from `IRateLimiter` for the site's authority (`ISiteCatalog`; an unknown host throws the
+     existing `UnknownSiteException`-equivalent refusal).
+  2. Refuse right away if this worker already met a challenge on this authority (see the challenge rule).
+  3. `GotoAsync(url, WaitUntil = DOMContentLoaded, Timeout = attempt timeout)`, then
+     **`WaitForSelectorAsync(site.RenderReadySelector)`** within the same deadline. It never waits for network idle.
+  4. **Challenge check:** if a challenge is detected, throw `BotChallengeException`.
+  5. **Redirect check:** if the main response chain was redirected, or the final `page.Url` differs from the request
+     after normalization, return a `Redirected`-style result with `RedirectLocation = final URL` and no body. The target
+     then goes through scope, robots and the rate limit like any URL.
+  6. Otherwise return status and lowercase headers from the main response, `Body = page.ContentAsync()` (the rendered
+     DOM), and `ETag`/`LastModified` = null. Conditional requests make no sense for an app shell; change detection is
+     the content hash (ADR 0009).
+  7. A rendered body over `MaxResponseBytes` is treated like the HTTP path's too-large response.
+- **Failure mapping into P5's classification** (no change to `FailureClassifier`):
+
+  | Failure | Thrown as | Classified as |
+  |---|---|---|
+  | navigation or selector timeout | `System.TimeoutException` | Transient (delayed retry) |
+  | `net::ERR_*` and browser or page crash | `HttpRequestException` | Transient |
+  | bot challenge | `BotChallengeException` (new, in Application) | **Permanent**, so dead-lettered with the URL |
+
+  - A 4xx/5xx main response is returned as a status, so `RetryPolicy` treats 429/503 exactly as on the HTTP path.
+- **`SiteConfig.RenderReadySelector`** (nullable; required when `FetchMode` is `Browser`, a constructor guard): a CSS
+  selector list that is present when the page has rendered (the listing's package cards, or a package page's name or
+  not-found view, from step 1). Column `sites.render_ready_selector text NULL` (migration `AddBrowserFetching`).
+- **No new settings:** the navigation deadline reuses `Crawler__AttemptTimeoutSeconds` (default 30 s), and the
+  User-Agent reuses `Crawler__UserAgent`.
+- **TestSite (no live sites in tests or demos):**
+  - **`/js/{n}`:** an HTML page whose `#links` list is **empty in the raw HTML** and filled by an inline script after
+    300 ms (links to `/js/{n+1}`, `/js/{n+2}` and an image `/js/pixel.png`).
+  - **`/js/challenge`:** a page titled "Just a moment..." with a `#challenge-form`, for the challenge test.
+  - **A `testsite-browser` alias site** (compose network alias, like `testsite-bench`): `Browser`, 5 req/s, prefix `/js`,
+    depth 2, 50 pages, `RenderReadySelector = "#links a"`. Seeded in `AddBrowserFetching`.
+- **Tests, new project `tests/Scraper.Infrastructure.Browser.Tests`** (`[BrowserFact]`, skipped unless
+  `SCRAPER_TEST_BROWSER=1`). Each test starts TestSite's pages on a free loopback port with Kestrel, in the test process
+  (TestSite's page HTML is shared through a small public class).
+  - The raw HTTP body of `/js/1` has 0 links; the browser fetch of the same URL has the 2 links;
+  - images are blocked (TestSite counts 0 hits on `/js/pixel.png`);
+  - **exactly one rate-limit token per navigation** (a counting fake `IRateLimiter`);
+  - a selector that never appears → `TimeoutException`; a 404 status is passed through;
+  - `/js/challenge` → `BotChallengeException`, and no second navigation to that host;
+  - a server redirect → a redirected result with the target and no body.
+- **Tests, unit (no browser):**
+  - `PoliteFetcher` routes `Browser` sites to `IBrowserFetcher` and `Http` sites to `IFetcher`;
+  - robots.txt is checked before a browser fetch, and a disallowed URL is never navigated;
+  - `FailureClassifier` treats `BotChallengeException` as permanent.
+- **Tests, repo (model-test style):** the Dockerfile's `playwright/dotnet:v<x>` tag equals the `Microsoft.Playwright`
+  version in `Directory.Packages.props`.
+- **CI:** a step installs Chromium for the browser test project (`playwright.ps1 install --with-deps chromium`, from the
+  build output) and sets `SCRAPER_TEST_BROWSER=1` for the test step.
+
+### 4. Enable browser sites in `POST /crawls`
+- Remove the `Unsupported` branch for `Browser` sites in `StartCrawl`. Keep the `Unsupported` result type only if
+  something else still uses it; otherwise remove it and its 400 mapping in `CrawlEndpoints`.
+- Tests: `StartCrawlTests` "browser site is unsupported" becomes "browser site starts a job"; the Api test (if any) is
+  updated.
+
+### 5. `ArtifactHubExtractor` (rendered DOM) and discovery
+- **Documents:** package pages `/packages/{tekton-task|tekton-pipeline|argo-template}/{repo}/{name}`. Search pages give
+  no document but are mined for links. Selectors are fixed from the step-1 fixtures, preferring `data-testid`
+  attributes where the app has them.
+- **Fields:**
+  - `ArtifactHubPackageFields.Kind`: from the URL segment (`tekton-task`, `tekton-pipeline`, `argo-template`);
+  - `Repository`, `Publisher`, `Version`, `License`: from the package header and details. The P8 probe's title
+    `verify-enterprise-contract 0.1.0 · conforma/enterprise-contract` confirms the name, version, publisher and repo are
+    in the DOM. The licence is nullable;
+  - the title is the package's display name.
+- **Blocks:**
+  - the README container only: headings, paragraphs, lists and code, with **parameter tables as table blocks** (the
+    existing cleaner handles the markdown-rendered `<table>`s);
+  - the header's description as the first paragraph.
+- **Kept out (volatile, not content):** stars, subscriptions, the views chart, "last year activity", the security report
+  ("last scan …"), related packages and install/manifest tabs. Otherwise every crawl would make a new version.
+- **Stars:** `ContentMetrics(Stars: n)`, written as a `MetricsSnapshot` outside the hash.
+- **Concepts:** computed automatically by `DocumentValidator`/`ConceptTagger` from the title and blocks (tools such as
+  kubernetes, helm, git, maven, docker), plus plugin ids from any `plugins.jenkins.io` links.
+- **Fixtures (rendered, saved with the same launch options as the fetcher):**
+  - search page 1;
+  - one Tekton task (with a parameter table), one Tekton pipeline and one Argo template;
+  - a synthetic copy of the task with only the star count changed (same hash, new metrics);
+  - a synthetic copy with a README line changed (new hash).
+
+  The static check compares every extracted field and table cell against the **rendered** fixture (the server HTML is
+  an empty shell), with scripts stripped. `Fixtures/README.md` says how they were captured.
+- **Discovery** (seed migration in this commit):
+  - **Kinds:** Tekton tasks (7), Tekton pipelines (11) and Argo templates (18): CI/CD pipeline building blocks, on theme.
+    Helm charts and the other ~20 kinds are deployment or tooling packages, off theme, and Helm alone has thousands.
+  - **Seeds:** the existing relevance query `…/packages/search?kind=7&kind=11&kind=18&sort=relevance&page=N` for
+    **N = 1–7**, i.e. 7 × 20 = **140 packages**.
+    - Explicit seeds instead of following pagination: the subset is exact and reproducible, and a navigation costs the
+      site 14–32 requests.
+    - The 40-package margin over the 100-document target covers rejections and packages whose ranking shifts during the
+      crawl.
+  - **Scope:** prefixes `/packages/search`, `/packages/tekton-task`, `/packages/tekton-pipeline`,
+    `/packages/argo-template`. This drops the related Helm charts (drift #6).
+  - **Exclusions:** `ExcludedPathPatterns` for any filter or facet anchors step 1 finds on search pages (e.g.
+    `/packages/search*ts_query=`), so only the seeded search pages are fetched. Version sub-pages sit at depth 2 and
+    aren't followed.
+  - **Limits:** `maxDepth 1`, `maxPages 160`.
+  - **Time: 147 navigations ÷ 0.2 req/s ≈ 12.5 min** (plus one HTTP robots.txt request). Rendering takes about 2–4 s,
+    less than the 5 s token spacing, so the rate limit sets the pace.
+- **Tests:**
+  - extractor fields, blocks and the parameter table;
+  - the volatile parts are excluded;
+  - search and not-found pages give no document;
+  - the static check;
+  - stars changed → same hash, different metrics; README changed → new hash;
+  - validator acceptance;
+  - store: the stars metric is written.
+
+### 6. Demos and measurements
+- **`scripts/demo-browser.sh`** (local, TestSite only, prints PASS/FAIL). A `testsite-browser` crawl from `/js/1` checks:
+  - pages are discovered only through script-inserted links (≥ 10 pages at depth ≤ 2);
+  - `page_fetches.fetch_mode = 'Browser'`;
+  - 0 image hits in TestSite's HIT log;
+  - the navigation rate stays ≤ 5 req/s (`tools/check-rate.sh`);
+  - a crawl of `/js/challenge` dead-letters with "bot challenge".
+- **`scripts/demo-live-sites.sh`** (live, manual, not CI; never during an announced Artifact Hub maintenance window).
+  - **4 workers**, starting all three sites:
+    - `artifacthub` (7 seeds);
+    - `jenkins-community` (`/latest`, budget 600);
+    - `jenkins-io` (budget 300).
+  - **Checks:**
+    - **≥ 100 valid documents per site**;
+    - **forum ≥ 500 pages crawled**, with listing pages at depth 0 and topics at depth 1;
+    - Artifact Hub documents with table blocks, and a stars snapshot per package;
+    - 0 challenges, 0 `/u/` pages;
+    - rejection reasons and the top concepts printed.
+  - **Wall time:** about 20 min. The forum is the longest; each site's limit is independent.
+- **Worker image and resources:**
+  - the repo test from step 3 keeps the image tag equal to the package version;
+  - record `docker image ls` (worker vs api size);
+  - record `docker stats --no-stream` samples during the live run: idle worker, HTTP-only worker, rendering worker (with
+    Chromium). Memory and CPU per worker go into the plan's Changes, the README and the report.
+  - A memory limit is added to compose only if a measurement shows a need for one; the numbers decide.
+
+### 7. Docs
+- **New ADR 0015 "Browser fetching and pagination-aware depth".** The decisions below, the one-token-per-navigation
+  refinement of ADR 0011, the redirect rule, the challenge rule, and the rejected alternatives.
+- **Dated notes:** ADR 0005 (implemented in P9; see ADR 0015) and ADR 0011 (browser navigations take one token;
+  sub-requests aren't counted).
+- **`sites.md`:**
+  - Artifact Hub terms result, maintenance rule, measured sub-requests per navigation, seeds and scope;
+  - the forum's crawl shape (listings at level 0, 600 pages);
+  - jenkins-io budget 300.
+- **README:**
+  - intro and status (P9);
+  - target-sites table (Playwright is now live);
+  - Manual testing steps: `demo-browser.sh`, `POST /crawls` for `artifacthub`, `demo-live-sites.sh` with the measured
+    numbers, SQL for stars snapshots and depth per page kind;
+  - the worker's measured memory and CPU.
+- **CLAUDE.md:** the layout line for `Scraper.Infrastructure.Browser`, the TestSite `/js` pages and the
+  `testsite-browser` alias, scripts, ADRs 0001–0015, and P9 ticked at close-out.
+- **`docs/plans/README.md`:** P9 row (in progress → done at close-out). **CHANGELOG:** an entry in every commit.
+
+## Decisions (each with one rejected alternative; recorded in ADR 0015)
+| # | Decision | Rejected alternative |
+|---|---|---|
+| 1 | A separate `IBrowserFetcher` port; `PoliteFetcher` routes on `site.FetchMode` | A composite `IFetcher` that looks the site up again and dispatches: it hides the choice, and robots.txt (fetched through `IFetcher`) would go through the browser |
+| 2 | One Chromium and one context per worker, started lazily; one page per navigation | A browser per navigation: a 1–2 s start each time and no shared cache. Reusing one page: SPA state and memory leak between packages |
+| 3 | **One rate-limit token per navigation**; the 14–32 sub-requests are covered by the low rate (0.2 req/s) | A token per sub-request: a single page would wait 3–6 s for its own scripts and API calls, timeouts would fire, and Chromium's internal requests can't be cleanly paused anyway |
+| 4 | Wait for a per-site `RenderReadySelector`, not network idle (ADR 0005) | `NetworkIdle`: slow, and never reached on pages with analytics or polling |
+| 5 | Redirects (HTTP or client-side) are reported as `Redirected`, so the target is re-checked | Using the redirected page's content as is: an unchecked URL's content would be stored under the requested URL |
+| 6 | Map browser failures onto existing exception types (`TimeoutException`, `HttpRequestException`) plus a new `BotChallengeException` | Making `FailureClassifier` reference Playwright: Infrastructure would depend on the browser library, against the dependency rule (only the Worker references it) |
+| 7 | Listing pages don't add depth: `PaginationPathPatterns` in `SiteConfig` plus a pure `ChildDepth` rule | Hard-coding `?page=` for the forum in `ProcessCrawlTask`; or `maxDepth 20`: depth 20 would also follow topic → topic links twenty levels deep |
+| 8 | Artifact Hub discovery from **explicit search-page seeds (pages 1–7)** | Following its pagination with a pagination pattern: search pages carry filter state, and each extra navigation costs the site 14–32 requests, so an exact, reproducible subset is safer |
+| 9 | No conditional requests (`ETag`/`Last-Modified`) for rendered pages | Sending them: the server's 304 is about the app shell, not the package data loaded by the API |
+| 10 | Chromium with `--disable-dev-shm-usage` | Compose `ipc: host`: it shares the host's IPC namespace (weaker isolation) |
+| 11 | Reuse `Crawler__AttemptTimeoutSeconds` for the navigation deadline | A new `Crawler__NavigationTimeoutSeconds`: one more setting with the same meaning (time for one attempt) |
+| 12 | Browser tests start the pages in-process (Kestrel on a free port), gated by `SCRAPER_TEST_BROWSER` | Testing against the compose `testsite` container: not reachable from the test host (no published port), and CI runs tests without compose |
+| 13 | Raise jenkins-io's budget to 300 for 100+ documents | Rewriting slash-less links before fetching: a URL rule tailored to one site, which goes against P8's lesson to keep URLs exactly as served |
+
+## Bot-challenge rule
+- **Detection, generic:**
+  - title `Just a moment...` or `Attention Required! | Cloudflare`;
+  - a `cf-mitigated: challenge` header;
+  - `#challenge-form`;
+  - an iframe from `challenges.cloudflare.com`, hCaptcha or reCAPTCHA.
+- **What the fetcher does:**
+  - throws `BotChallengeException`, a permanent failure, so the URL is dead-lettered with "bot challenge";
+  - this worker stops navigating to that host; later URLs are refused without a request.
+- **It never tries to solve, wait out, rotate or hide anything.**
+- **The operator stops the crawl and switches to the fallback:**
+  - pause Site B;
+  - record the challenge in `sites.md` ("Ruled out (current theme)");
+  - pick a replacement JS-rendered site with the same compliance procedure. No fallback is pre-verified; any candidate
+    gets its own robots, terms and headless check first.
+- **Never bypass.**
+
+## Crawl-time estimates (pages ÷ rate)
+| Site | Pages | Rate | Time |
+|---|---|---|---|
+| Artifact Hub | 7 search + 140 packages = 147 navigations | 0.2 req/s | ≈ 12.5 min |
+| Jenkins forum | 600 (≈ 20–25 listings + ≈ 575 topics) | 0.5 req/s | 20 min |
+| jenkins.io | 300 (≈ 115 documents, the rest mostly 301s) | 1 req/s | 5 min |
+| All three in parallel (4 workers) | | independent limits | ≈ 20 min wall time |
+
+## Files touched
+- **Domain:** `Sites/SiteConfig.cs` (`PaginationPathPatterns`, `RenderReadySelector`, `IsListingPage`, `ChildDepth`).
+- **Application:** `Crawling/{IBrowserFetcher (new), BotChallengeException (new), PoliteFetcher, ProcessCrawlTask,
+  StartCrawl}.cs`.
+- **Infrastructure:**
+  - `Crawling/FailureClassifier.cs`;
+  - `Content/ArtifactHubExtractor.cs` (new);
+  - `Persistence/Configurations/{SiteSeed, SiteConfigConfiguration}.cs`;
+  - migrations `AddPaginationPatterns` and `AddBrowserFetching` (plus the Artifact Hub seed change in step 5's migration);
+  - DI (`AddCrawler`: the extractor; `PoliteFetcher` wiring).
+- **Infrastructure.Browser:** `PlaywrightBrowser.cs`, `PlaywrightFetcher.cs`, `BrowserChallenge.cs` (detection),
+  `BrowserServiceCollectionExtensions.cs` (`AddBrowserFetching()`).
+- **Worker:** `Program.cs` (`AddBrowserFetching()`). **Api:** `CrawlEndpoints.cs` (if the 400 mapping goes).
+- **TestSite:** `Program.cs` (`/js/{n}`, `/js/pixel.png`, `/js/challenge`) and a public page-HTML class. **Compose:** the
+  `testsite-browser` network alias.
+- **CI:** `.github/workflows/ci.yml` (Chromium install, `SCRAPER_TEST_BROWSER`).
+- **Tests:**
+  - new project `tests/Scraper.Infrastructure.Browser.Tests` (added to the solution);
+  - Domain `SiteScopeTests`/new `PaginationDepthTests`;
+  - Application `PoliteFetcherTests`, `ProcessCrawlTaskTests`, `StartCrawlTests`;
+  - Infrastructure `ArtifactHubExtractorTests` (new), `FailureClassifierTests`, `ModelTests`, the store test, the
+    Dockerfile/package version test;
+  - fixtures `artifacthub/*` (+ `Fixtures/README.md`).
+- **Scripts:** `scripts/demo-browser.sh`, `scripts/demo-live-sites.sh` (new).
+- **Docs:**
+  - `docs/decisions/0015-browser-fetching-pagination-depth.md` (new);
+  - ADRs 0005 and 0011 (dated notes);
+  - `docs/compliance/sites.md`, README, CLAUDE.md, `docs/plans/README.md`, `docs/CHANGELOG.md`;
+  - this plan.
+
+## Done criteria
+- `sites.md` has the Artifact Hub rendered-check results (no challenge), the terms result (or `TODO: verify`), and the
+  maintenance rule.
+- Browser sites are fetched only through Playwright; HTTP sites never start Chromium. `POST /crawls` accepts
+  `artifacthub`.
+- **Live (`demo-live-sites.sh`):**
+  - **≥ 100 valid documents for each of Artifact Hub, the forum and jenkins.io**;
+  - **the forum crawl reaches ≥ 500 pages**;
+  - 0 challenges, 0 `/u/` pages;
+  - Artifact Hub stars recorded as snapshots;
+  - parameter tables stored as table blocks.
+- `demo-browser.sh` PASSes (links found only after rendering, images blocked, rate ≤ the limit, the challenge
+  dead-lettered).
+- Worker memory and CPU are measured and recorded; the image tag equals the package version (tested).
+- All tests pass locally (integration and browser variables set) and in CI; format and Release build are clean.
+- ADR 0015 is written; CHANGELOG, README, CLAUDE.md, `sites.md` and the plan index are updated.
+
+## Risks
+- **Artifact Hub markup changes** (React app): breakage shows up as rejection reasons or selector timeouts (retries,
+  then the DLQ). `data-testid` selectors are preferred, and fixtures pin today's DOM.
+- **A challenge appears later:** the challenge rule above. The crawl stops; nothing is bypassed.
+- **Hidden load from sub-requests:** 0.2 req/s × up to 32 requests ≈ 6 requests per second to artifacthub.io at peak
+  (about one every 160 ms) while a crawl runs. The report states this honestly; the crawl is small (147 navigations) and
+  never runs during maintenance.
+- **Chromium memory in containers:** measured in step 6. `--disable-dev-shm-usage` avoids the `/dev/shm` crash. With 4
+  workers, every worker may start Chromium; a limit is added if the numbers call for one.
+- **Ranking shifts during the crawl** (relevance sort): a package can move between pages, and another may be missed. The
+  140 candidates leave room for that.
+- **Forum duplicate listing URLs** (drift #10) and redirects eat budget: the 600 budget leaves 100 pages of margin;
+  measured.
+- **Budget order:** budget is reserved at discovery, so early listings claim most of it. Fine for "500+ pages", but the
+  topic mix favours recent topics. The report says so.
+- **CI time:** installing Chromium adds about 1 min. Browser tests are few and gated.
+- **The maintenance window (30 Nov, 07:00–11:00 UTC)** overlaps working time tomorrow; live steps are scheduled
+  around it.
+
+## Changes
+- **2026-11-29: plan saved.** The `save-plan` skill isn't available in this session, so the approved plan was written to
+  this file directly (as for P6–P8).
+- **2026-11-29: step 1, Artifact Hub compliance check (16:30–17:00 UTC, outside the 30 Nov maintenance window).**
+  - **Setup:** a throwaway console (scratchpad, not committed), built with `dotnet/sdk:10.0` and run in
+    `playwright/dotnet:v1.65.1-noble`: our User-Agent, `--disable-dev-shm-usage`, images, fonts and media aborted,
+    `DOMContentLoaded` then a selector wait (never network idle). 9 navigations in total.
+  - **No challenge** on any page: search (seed query and Argo-only), 3 Tekton tasks, 1 Tekton pipeline, 1 Argo template,
+    a non-existent package, `/terms`. All answered 200 (the app shell; a missing package is also 200).
+  - **Requests per navigation:** search 13–14, package 22–33, not-found 9, `/terms` 8. All to `artifacthub.io` except 2
+    per package page to `cncf.github.io`.
+  - **Ready selectors (for `RenderReadySelector`):**
+    - search page: package anchors `a[href^='/packages/tekton-']`/`a[href^='/packages/argo-']` (about 2 s);
+    - package page: `[data-testid='readme']` (0.8–1.3 s);
+    - not-found: only CSS-module classes (`_noDataWrapper_…`), so `[class*='noDataWrapper']`. Without it, a missing
+      package would time out and be retried five times.
+    - `[data-testid='mainPackage']` is **not** usable: the not-found view has it too.
+  - **Search pages carry no `/packages/search` anchors:** pagination is `<button>`s ("Open page 2"), and filters are
+    checkboxes. **So no exclusion patterns are needed for search pages**, and explicit seeds are the only way to reach
+    later pages (decision 8 confirmed). 22 pages × 20 for the three kinds on 2026-11-29, so the 7-page seed is a subset.
+  - **Package pages link outside the three kinds:** related Helm charts, KCL modules, Tekton step actions, plus one
+    absolute `…/packages/search?kind=7&repo=…` link. The narrowed prefixes keep the first three out; the search link
+    sits at depth 2 and isn't followed. In-page README anchors (`#parameters`) normalize to the page itself.
+  - **Argo templates: only 11 packages exist** (one search page, all from `artifacthub/sample-templates-catalog`), so
+    the subset is mostly Tekton.
+  - **README tables:** the Tekton catalog READMEs (`tekton-catalog-tasks/git-clone`), the Red Hat pipeline and the Argo
+    template have **no tables** (parameters are bullet lists). **Red Hat's task READMEs do:** `redhat-tekton-tasks/buildah`
+    has 3 (Workspaces, `Param | Type | Default | Description` with 9 rows, Results), and `openshift-client` has 2. Step 5
+    uses `buildah` as the table fixture; "parameter tables as table blocks" holds where publishers write tables.
+  - **Fields in the rendered DOM:** the page title `<name> <version> · <publisher>/<repository>` (e.g.
+    `git-clone 0.10.0 · tektoncd-legacy/tekton-catalog-tasks`), `data-testid` hooks `repoLink`, `starBadge`, `versions`,
+    `keywords`, `readme`, `lastViews`, `lastYearActivity`. **No licence is shown for the sampled packages**, so `License`
+    stays nullable. Volatile parts seen: stars, the views chart, last-year activity, the security report ("last scan …",
+    vulnerability counts), related packages.
+  - **robots.txt:** still 200 `text/html` (no rules).
+  - **Terms:** the LF Terms of Use are the "Terms and Conditions of Use for the Linux Foundation's Web Sites"; the
+    footer source (`artifacthub/hub`, `web/src/layout/navigation/Footer.tsx`) states "© The Linux Foundation. All rights
+    reserved." with LF privacy and trademark links. **So the LF terms apply; the `TODO: verify` is resolved.** The
+    repository has no other terms document. Nothing forbids crawling or AI use, so the stop condition wasn't triggered.
+  - **Maintenance:** the banner still announces 30 Nov 2026, 07:00–11:00 UTC. The rule "never during an announced window;
+    check the banner first" is in `sites.md`.
+  - The rendered pages are kept in the scratchpad for step 5's fixtures. They're re-captured there with the real
+    fetcher's options, so nothing from the throwaway console is committed.
