@@ -22,7 +22,7 @@ to the new numbers.
 | | P5 Queue, workers & fault tolerance | ✅ done (PR #3) | [2026-11-27-p5-queue-workers-fault-tolerance.md](2026-11-27-p5-queue-workers-fault-tolerance.md) |
 | | P6 Alignment | ✅ done (PR #4) | [2026-11-28-p6-alignment.md](2026-11-28-p6-alignment.md) |
 | **M3 Content pipeline** | P7 Processing & versioning (built against the GTA sites; generic parts kept) | ✅ done (PR #5) | [2026-11-29-p7-processing.md](2026-11-29-p7-processing.md) |
-| | P8 Theme switch to Jenkins & CI/CD automation | 🔄 in progress | [2026-11-29-p8-theme-switch.md](2026-11-29-p8-theme-switch.md) |
+| | P8 Theme switch to Jenkins & CI/CD automation | ✅ done (PR #6) | [2026-11-29-p8-theme-switch.md](2026-11-29-p8-theme-switch.md) |
 | | P9 JS rendering (Artifact Hub) & 500+ pages (forum pagination) | ⏳ planned | |
 | **M4 Serving** | P10 API, auth & search | ⏳ planned | |
 | | P11 Web UI | ⏳ planned | |

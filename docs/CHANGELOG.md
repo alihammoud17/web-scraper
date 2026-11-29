@@ -11,6 +11,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Changed
+- P8 closed out: its items moved from `Unreleased` into `[P8 · M3] … (PR #6)` below; CLAUDE.md ticks P8 and the plan
+  index marks it done.
+
+## [P8 · M3] Theme switch to Jenkins & CI/CD automation: 2026-11-29 (PR #6)
+
 ### Added
 - ADR 0014 "Theme switch to Jenkins & CI/CD automation": the compliance failures behind it (Newswire's Gen-AI clause,
   Forge's robots.txt), the three sites, what P7 keeps, concepts as the join key, the purge migration, and the rejected

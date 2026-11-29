@@ -125,7 +125,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P6: Alignment: P/M numbering, P5 close-out, `testsite-bench` benchmark site, compliance values
 - **M3 Content pipeline**
   - [x] P7: Processing: cleaning, site extractors (content blocks), validation, change detection, versioning, removed pages (built against the GTA sites; generic parts kept)
-  - [ ] P8: Theme switch to Jenkins & CI/CD automation: compliance, site types, extractors, fixtures, purge migration
+  - [x] P8: Theme switch to Jenkins & CI/CD automation: compliance, site types, extractors, fixtures, purge migration
   - [ ] P9: JS rendering (Playwright fetcher for Artifact Hub, browser sites in `POST /crawls`) and pagination-aware depth for the forum (500+ pages)
 - **M4 Serving**
   - [ ] P10: API: JWT roles, the brief's endpoints with their exact paths, full-text search

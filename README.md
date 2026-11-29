@@ -3,7 +3,7 @@
 A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
 Redis state, results go into PostgreSQL, and a Blazor dashboard shows them.
 
-**Status:** Phase 1, P8 theme switch (milestone M3, content pipeline): stateless workers consume a RabbitMQ work queue,
+**Status:** Phase 1, P8 theme switch done (milestone M3, content pipeline): stateless workers consume a RabbitMQ work queue,
 crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers, timeouts, 429s and
 failing URLs. Every fetched jenkins.io page and Jenkins community forum topic is cleaned, extracted with CSS selectors,
 validated and stored as a versioned document with structured blocks and shared concepts (ADR 0013, ADR 0014); counters

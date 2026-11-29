@@ -6,7 +6,7 @@
 - **Goal:** Replace the GTA sites with Jenkins & CI/CD automation everywhere: seeds, extractors, fixtures, type, field and
   enum names, tests, scripts and docs. The generic pipeline (P3–P7) keeps working unchanged. Site B (Artifact Hub) is
   seeded here; P9 fetches it with Playwright.
-- **Status:** done (pending PR)
+- **Status:** done (PR #6)
 - **Approval:** approved in plan mode (2026-11-29)
 
 ## Context
@@ -411,3 +411,6 @@ scripts/demo-versioning.sh    # TestSite: version 1 → edit → version 2 → 3
     - CLAUDE.md (3), README (1), `docs/plans/README.md` (1): one-line notes that the theme was GTA and that P4/P7 were
       built against it.
   - Verified: full suite 427 passed, 0 skipped; format and Release build clean.
+- **2026-11-29: closed out.** PR #6 was merged by rebase on 2026-11-29 (`d1390ae`; same tree as the branch). The
+  CHANGELOG's `Unreleased` items moved to `[P8 · M3] Theme switch to Jenkins & CI/CD automation: 2026-11-29 (PR #6)`;
+  CLAUDE.md ticks P8 and the plan index marks it done.
