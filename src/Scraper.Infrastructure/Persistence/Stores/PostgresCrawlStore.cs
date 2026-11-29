@@ -279,10 +279,12 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
 
         if (valid.Metrics is { } metrics)
         {
-            var snapshot = MetricsSnapshot.Capture(document.DocumentId, taskId, valid.CapturedAt, metrics.Downloads, metrics.Likes, metrics.Views);
+            var snapshot = MetricsSnapshot.Capture(
+                document.DocumentId, taskId, valid.CapturedAt, metrics.Downloads, metrics.Likes, metrics.Views, metrics.Replies, metrics.Stars);
             await db.Database.ExecuteSqlInterpolatedAsync($"""
-                INSERT INTO metrics_snapshots (id, document_id, crawl_task_id, captured_at, downloads, likes, views)
-                VALUES ({snapshot.Id}, {snapshot.DocumentId}, {snapshot.CrawlTaskId}, {snapshot.CapturedAt}, {snapshot.Downloads}, {snapshot.Likes}, {snapshot.Views})
+                INSERT INTO metrics_snapshots (id, document_id, crawl_task_id, captured_at, downloads, likes, views, replies, stars)
+                VALUES ({snapshot.Id}, {snapshot.DocumentId}, {snapshot.CrawlTaskId}, {snapshot.CapturedAt}, {snapshot.Downloads}, {snapshot.Likes},
+                        {snapshot.Views}, {snapshot.Replies}, {snapshot.Stars})
                 ON CONFLICT (crawl_task_id) DO NOTHING
                 """, cancellationToken);
         }
@@ -295,12 +297,12 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
         var next = (await db.Database.SqlQuery<int>($"""
             SELECT COALESCE(MAX(version_number), 0) + 1 AS "Value" FROM document_versions WHERE document_id = {document.DocumentId}
             """).ToListAsync(cancellationToken)).Single();
-        var version = DocumentVersion.Create(document.DocumentId, next, valid.Content, valid.CapturedAt);
+        var version = DocumentVersion.Create(document.DocumentId, next, valid.Content, valid.CapturedAt, valid.Concepts);
         var siteFields = Jsonb(JsonSerializer.Serialize(version.SiteFields, SiteFieldsJsonConverter.Options));
         var inserted = await db.Database.SqlQuery<Guid>($"""
-            INSERT INTO document_versions (id, document_id, version_number, content_hash, captured_at, title, vehicle_name, published_at, site_fields)
+            INSERT INTO document_versions (id, document_id, version_number, content_hash, captured_at, title, vehicle_name, published_at, site_fields, concepts)
             VALUES ({version.Id}, {version.DocumentId}, {version.VersionNumber}, {version.ContentHash.Value}, {version.CapturedAt},
-                    {version.Title}, {version.VehicleName}, {version.PublishedAt}, {siteFields})
+                    {version.Title}, {version.VehicleName}, {version.PublishedAt}, {siteFields}, {TextArray(version.Concepts)})
             ON CONFLICT (document_id, content_hash) DO NOTHING
             RETURNING id AS "Value"
             """).ToListAsync(cancellationToken);

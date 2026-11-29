@@ -25,12 +25,21 @@ public sealed class MetricsSnapshot
 
     public long? Views { get; private set; }
 
+    /// <summary>Replies to a forum topic.</summary>
+    public long? Replies { get; private set; }
+
+    /// <summary>Stars of an Artifact Hub package.</summary>
+    public long? Stars { get; private set; }
+
     public static MetricsSnapshot Capture(
-        Guid documentId, Guid crawlTaskId, DateTimeOffset capturedAt, long? downloads, long? likes, long? views)
+        Guid documentId, Guid crawlTaskId, DateTimeOffset capturedAt, long? downloads, long? likes, long? views,
+        long? replies = null, long? stars = null)
     {
         ThrowIfNegative(downloads, nameof(downloads));
         ThrowIfNegative(likes, nameof(likes));
         ThrowIfNegative(views, nameof(views));
+        ThrowIfNegative(replies, nameof(replies));
+        ThrowIfNegative(stars, nameof(stars));
         return new MetricsSnapshot
         {
             Id = Guid.CreateVersion7(),
@@ -40,6 +49,8 @@ public sealed class MetricsSnapshot
             Downloads = downloads,
             Likes = likes,
             Views = views,
+            Replies = replies,
+            Stars = stars,
         };
     }
 

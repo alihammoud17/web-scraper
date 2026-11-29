@@ -61,7 +61,7 @@ seeds and fixtures. P8 replaces the GTA-specific parts; the generic ones stay.
 
 ## Steps (one commit each; each updates `docs/CHANGELOG.md`)
 - [x] 1. `docs(compliance): rewrite site notes for the Jenkins theme`
-- [ ] 2. `feat(domain): add Jenkins site types, concepts and excluded paths`
+- [x] 2. `feat(domain): add Jenkins site types, concepts and excluded paths`
 - [ ] 3. `feat(infrastructure): add jenkins.io extractor with raw-response fixtures`
 - [ ] 4. `feat(infrastructure): add Jenkins community extractor with raw-response fixtures`
 - [ ] 5. `refactor: remove the GTA sites, types, extractors and fixtures`
@@ -315,3 +315,13 @@ scripts/demo-versioning.sh    # TestSite: version 1 → edit → version 2 → 3
     30 Nov 2026, 07:00–11:00 UTC (relevant for P9's crawl).
   - Robots fixtures captured now as evidence (one request each); their tests come with step 2.
   - No check failed, so the plan continues (the stop condition in step 1 wasn't triggered).
+- **2026-11-29: step 2, additive only.**
+  - As planned, the new types and columns sit **next to** the GTA ones; `VehicleName`, `Downloads`, the GTA field records
+    and `DocumentKind.Vehicle`/`NewsArticle`/`Mod` go in step 5, together with the hash format bump to `v2` (removing the
+    `"vehicle"` part of the canonical string is what changes the format). So `DocumentContent`'s signature is unchanged
+    in this step.
+  - Concepts are computed by `DocumentValidator` (via the static `ConceptTagger`) when it builds the `ValidDocument`, from
+    the title, the blocks and the extractor's `PluginIds`; the store writes them. Plugin ids are stored as `plugin:<id>`
+    so they don't collide with tools (`git` the tool vs `plugin:git`).
+  - Excluded path patterns reuse the domain's `RobotsPattern` (`*`, `$`) on the normalized path and query.
+  - Verified: full suite 437 passed, 0 skipped; format and Release build clean.

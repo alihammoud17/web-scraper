@@ -62,7 +62,8 @@ public sealed class DocumentValidator : IDocumentValidator
 
         var content = new DocumentContent(candidate.Title!, candidate.VehicleName, candidate.PublishedAt, candidate.SiteFields!, candidate.Blocks);
         return new ValidationResult.Valid(new ValidDocument(
-            candidate.SiteId, candidate.Url!, candidate.Kind, content, content.ComputeHash(), candidate.CapturedAt!.Value, candidate.Metrics));
+            candidate.SiteId, candidate.Url!, candidate.Kind, content, content.ComputeHash(), candidate.CapturedAt!.Value, candidate.Metrics,
+            ConceptTagger.Tag(candidate.Title, candidate.Blocks, candidate.PluginIds)));
     }
 
     private static IEnumerable<string> SiteRules(DocumentCandidate candidate, SiteFields fields)
@@ -91,6 +92,44 @@ public sealed class DocumentValidator : IDocumentValidator
                 if (candidate.PublishedAt is null)
                 {
                     yield return "missing publish date";
+                }
+                break;
+            case JenkinsDocFields doc:
+                if (doc.PageKind == JenkinsPageKind.BlogPost && candidate.PublishedAt is null)
+                {
+                    yield return "missing publish date (blog post)";
+                }
+                break;
+            case ForumTopicFields topic:
+                if (string.IsNullOrWhiteSpace(topic.Category))
+                {
+                    yield return "missing category";
+                }
+                if (string.IsNullOrWhiteSpace(topic.AuthorHandle))
+                {
+                    yield return "missing author handle";
+                }
+                if (topic.CreatedAt is null)
+                {
+                    yield return "missing creation date";
+                }
+                if (candidate.Blocks is { } posts && !posts.OfType<ContentBlock>().Any(b => b.Kind == ContentBlockKind.Heading && b.Text?.StartsWith('#') == true))
+                {
+                    yield return "no post blocks";
+                }
+                break;
+            case ArtifactHubPackageFields package:
+                if (string.IsNullOrWhiteSpace(package.Kind))
+                {
+                    yield return "missing package kind";
+                }
+                if (string.IsNullOrWhiteSpace(package.Repository))
+                {
+                    yield return "missing repository";
+                }
+                if (string.IsNullOrWhiteSpace(package.Version))
+                {
+                    yield return "missing version";
                 }
                 break;
             default:

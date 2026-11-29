@@ -235,6 +235,49 @@ public class RobotsTxtTests
         Assert.Equal(token, RobotsTxt.ProductTokenOf(userAgent));
     }
 
+    [Theory]
+    [InlineData("/t/upgrade-jenkins/37561", true)]
+    [InlineData("/latest?no_definitions=true&page=2", true)]
+    [InlineData("/c/using-jenkins/7", true)]
+    [InlineData("/u/someone", true)] // allowed by robots.txt; our own scope excludes it (SiteConfig.ExcludedPathPatterns)
+    [InlineData("/search?q=maven", false)]
+    [InlineData("/admin/users", false)]
+    [InlineData("/t/upgrade-jenkins/37561.rss", false)]
+    [InlineData("/c/using-jenkins.rss", false)]
+    [InlineData("/my/messages", false)]
+    [InlineData("/t/x/1?api_key=secret", false)]
+    public void The_jenkins_forum_allows_topics_and_listings_but_not_search_admin_or_feeds(string path, bool allowed)
+    {
+        Assert.Equal(allowed, Fixture("jenkins-community").IsAllowed(Us, path));
+    }
+
+    [Theory]
+    [InlineData("semrushbot")]
+    [InlineData("AhrefsBot")]
+    public void The_jenkins_forum_blocks_named_seo_bots(string bot)
+    {
+        Assert.False(Fixture("jenkins-community").IsAllowed(bot, "/t/x/1"));
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/packages/tekton-task/tekton-catalog-tasks/maven")]
+    [InlineData("/packages/search?kind=7")]
+    public void Artifact_hubs_html_instead_of_robots_txt_parses_as_no_rules(string path)
+    {
+        // artifacthub.io answers /robots.txt with 200 text/html (its app page): no user-agent groups, so nothing is disallowed.
+        Assert.True(RobotsTxt.FromResponse(200, File.ReadAllText(FixturePath("artifacthub-html"))).IsAllowed(Us, path));
+    }
+
+    [Fact]
+    public void A_missing_robots_txt_allows_everything()
+    {
+        // jenkins.io answers /robots.txt with 404.
+        Assert.True(RobotsTxt.FromResponse(404, "<!DOCTYPE html><title>Not Found</title>").IsAllowed(Us, "/doc/book/pipeline/jenkinsfile/"));
+    }
+
+    private static string FixturePath(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "robots", name + ".txt");
+
     private static RobotsTxt Fixture(string name) =>
         RobotsTxt.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "robots", name + ".txt")));
 }

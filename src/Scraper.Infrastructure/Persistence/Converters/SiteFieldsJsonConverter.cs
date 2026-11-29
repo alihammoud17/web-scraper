@@ -6,7 +6,7 @@ namespace Scraper.Infrastructure.Persistence.Converters;
 
 /// <summary>
 /// JSON options for the polymorphic <see cref="SiteFields"/> jsonb column. A <c>"site"</c>
-/// discriminator ("gtaboom", "newswire", "gta5mods", "testsite") picks the record type. It is configured here,
+/// discriminator ("jenkins-io", "jenkins-community", "artifacthub", "testsite", …) picks the record type. It is configured here,
 /// not with attributes, so the Domain stays free of serialization concerns.
 /// </summary>
 internal static class SiteFieldsJsonConverter
@@ -30,6 +30,9 @@ internal static class SiteFieldsJsonConverter
                     new JsonDerivedType(typeof(NewswireFields), NewswireFields.SiteKey),
                     new JsonDerivedType(typeof(Gta5ModsFields), Gta5ModsFields.SiteKey),
                     new JsonDerivedType(typeof(TestSiteFields), TestSiteFields.SiteKey),
+                    new JsonDerivedType(typeof(JenkinsDocFields), JenkinsDocFields.SiteKey),
+                    new JsonDerivedType(typeof(ForumTopicFields), ForumTopicFields.SiteKey),
+                    new JsonDerivedType(typeof(ArtifactHubPackageFields), ArtifactHubPackageFields.SiteKey),
                 },
             };
         }

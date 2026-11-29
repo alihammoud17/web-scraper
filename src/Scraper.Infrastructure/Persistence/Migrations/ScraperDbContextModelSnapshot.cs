@@ -163,6 +163,11 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("captured_at");
 
+                    b.Property<string[]>("Concepts")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("concepts");
+
                     b.Property<string>("ContentHash")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -199,6 +204,11 @@ namespace Scraper.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_document_versions");
+
+                    b.HasIndex("Concepts")
+                        .HasDatabaseName("ix_document_versions_concepts");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Concepts"), "gin");
 
                     b.HasIndex("VehicleName")
                         .HasDatabaseName("ix_document_versions_vehicle_name");
@@ -239,6 +249,14 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                     b.Property<long?>("Likes")
                         .HasColumnType("bigint")
                         .HasColumnName("likes");
+
+                    b.Property<long?>("Replies")
+                        .HasColumnType("bigint")
+                        .HasColumnName("replies");
+
+                    b.Property<long?>("Stars")
+                        .HasColumnType("bigint")
+                        .HasColumnName("stars");
 
                     b.Property<long?>("Views")
                         .HasColumnType("bigint")
@@ -591,6 +609,11 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("base_url");
 
+                    b.Property<string[]>("ExcludedPathPatterns")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("excluded_path_patterns");
+
                     b.Property<string>("FetchMode")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -632,6 +655,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             Id = "gtaboom",
                             AllowedPathPrefixes = new[] { "/vehicles", "/gta-v-vehicles-database-1fbe" },
                             BaseUrl = "https://www.gtaboom.com/",
+                            ExcludedPathPatterns = new string[0],
                             FetchMode = "Http",
                             MaxDepth = 3,
                             MaxPages = 200,
@@ -644,6 +668,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             Id = "newswire",
                             AllowedPathPrefixes = new[] { "/newswire" },
                             BaseUrl = "https://www.rockstargames.com/newswire",
+                            ExcludedPathPatterns = new string[0],
                             FetchMode = "Browser",
                             MaxDepth = 2,
                             MaxPages = 200,
@@ -656,6 +681,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             Id = "gta5mods",
                             AllowedPathPrefixes = new[] { "/vehicles" },
                             BaseUrl = "https://www.gta5-mods.com/vehicles",
+                            ExcludedPathPatterns = new string[0],
                             FetchMode = "Http",
                             MaxDepth = 1,
                             MaxPages = 1000,
@@ -668,6 +694,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             Id = "testsite",
                             AllowedPathPrefixes = new string[0],
                             BaseUrl = "http://testsite:8080/",
+                            ExcludedPathPatterns = new string[0],
                             FetchMode = "Http",
                             MaxDepth = 3,
                             MaxPages = 1000,
@@ -680,6 +707,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             Id = "testsite-bench",
                             AllowedPathPrefixes = new string[0],
                             BaseUrl = "http://testsite-bench:8080/",
+                            ExcludedPathPatterns = new string[0],
                             FetchMode = "Http",
                             MaxDepth = 3,
                             MaxPages = 1000,
@@ -692,6 +720,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             Id = "testsite-versions",
                             AllowedPathPrefixes = new[] { "/editable" },
                             BaseUrl = "http://testsite-versions:8080/",
+                            ExcludedPathPatterns = new string[0],
                             FetchMode = "Http",
                             MaxDepth = 0,
                             MaxPages = 100,
