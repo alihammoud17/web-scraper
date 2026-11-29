@@ -32,10 +32,18 @@ public sealed class DocumentVersion
 
     public SiteFields SiteFields { get; private set; } = null!;
 
+    /// <summary>
+    /// Shared concepts (plugin ids, tools such as maven, docker, kubernetes) that link documents across sites for Phase 2.
+    /// Derived from the content by rules, so they are <b>not</b> part of the hash: a changed dictionary must not create
+    /// fake versions (ADR 0009).
+    /// </summary>
+    public IReadOnlyList<string> Concepts { get; private set; } = [];
+
     /// <summary>Blocks in document order (<see cref="Block.Ordinal"/> 0, 1, 2, …).</summary>
     public IReadOnlyList<Block> Blocks => _blocks;
 
-    public static DocumentVersion Create(Guid documentId, int versionNumber, DocumentContent content, DateTimeOffset capturedAt)
+    public static DocumentVersion Create(
+        Guid documentId, int versionNumber, DocumentContent content, DateTimeOffset capturedAt, IReadOnlyList<string>? concepts = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(versionNumber, 1);
         ArgumentNullException.ThrowIfNull(content);
@@ -50,6 +58,7 @@ public sealed class DocumentVersion
             VehicleName = content.VehicleName,
             PublishedAt = content.PublishedAt,
             SiteFields = content.SiteFields,
+            Concepts = concepts ?? [],
         };
         for (var i = 0; i < content.Blocks.Count; i++)
         {

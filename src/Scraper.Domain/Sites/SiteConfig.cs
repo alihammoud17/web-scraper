@@ -22,7 +22,8 @@ public sealed partial class SiteConfig
         FetchMode fetchMode,
         RateLimit rateLimit,
         int maxDepth,
-        int maxPages)
+        int maxPages,
+        IReadOnlyList<string>? excludedPathPatterns = null)
     {
         if (!SiteKey().IsMatch(id ?? string.Empty))
         {
@@ -40,6 +41,10 @@ public sealed partial class SiteConfig
         {
             throw new ArgumentException("Path prefixes start with '/'.", nameof(allowedPathPrefixes));
         }
+        if (excludedPathPatterns?.Any(p => !p.StartsWith('/')) == true)
+        {
+            throw new ArgumentException("Excluded path patterns start with '/'.", nameof(excludedPathPatterns));
+        }
         ArgumentOutOfRangeException.ThrowIfNegative(maxDepth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPages);
 
@@ -52,6 +57,7 @@ public sealed partial class SiteConfig
         RateLimit = rateLimit;
         MaxDepth = maxDepth;
         MaxPages = maxPages;
+        ExcludedPathPatterns = excludedPathPatterns ?? [];
     }
 
     /// <summary>Readable natural key, e.g. <c>gtaboom</c>, <c>newswire</c>, <c>gta5mods</c>.</summary>
@@ -75,9 +81,16 @@ public sealed partial class SiteConfig
     public int MaxPages { get; private set; }
 
     /// <summary>
+    /// Paths never crawled even when robots.txt allows them, in robots.txt syntax (<c>*</c> wildcard, <c>$</c> end anchor),
+    /// matched against path and query: e.g. the forum's user pages (<c>/u/</c>, personal data) and per-topic alternates
+    /// (<c>/t/*.md$</c>). Checked before any request, like the prefixes.
+    /// </summary>
+    public IReadOnlyList<string> ExcludedPathPatterns { get; private set; } = [];
+
+    /// <summary>
     /// Whether a URL belongs to this site's crawl: same scheme and authority (host and port) as
     /// <see cref="BaseUrl"/>, and a path under one of <see cref="AllowedPathPrefixes"/> (all paths when
-    /// the list is empty). A prefix matches whole segments: <c>/newswire</c> covers <c>/newswire/…</c>
+    /// the list is empty), and not matching any of <see cref="ExcludedPathPatterns"/>. A prefix matches whole segments: <c>/newswire</c> covers <c>/newswire/…</c>
     /// but not <c>/newswirefoo</c>.
     /// </summary>
     public bool IsInScope(NormalizedUrl url)
@@ -87,7 +100,16 @@ public sealed partial class SiteConfig
         {
             return false;
         }
-        return AllowedPathPrefixes.Count == 0 || AllowedPathPrefixes.Any(prefix => IsUnder(url.Path, prefix));
+        if (AllowedPathPrefixes.Count > 0 && !AllowedPathPrefixes.Any(prefix => IsUnder(url.Path, prefix)))
+        {
+            return false;
+        }
+        if (ExcludedPathPatterns.Count == 0)
+        {
+            return true;
+        }
+        var path = Robots.RobotsPattern.NormalizeEncoding(url.PathAndQuery);
+        return !ExcludedPathPatterns.Any(pattern => new Robots.RobotsPattern(pattern).Matches(path));
     }
 
     private static bool IsUnder(string path, string prefix)

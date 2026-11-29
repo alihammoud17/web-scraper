@@ -47,6 +47,32 @@ public class SiteScopeTests
         Assert.Equal(inScope, TestSite.IsInScope(NormalizedUrl.Create(url)));
     }
 
+    [Theory]
+    [InlineData("https://community.jenkins.io/t/some-topic/37561", true)]
+    [InlineData("https://community.jenkins.io/latest?no_definitions=true&page=2", true)]
+    [InlineData("https://community.jenkins.io/c/using-jenkins/7", true)]
+    [InlineData("https://community.jenkins.io/u/someone", false)]              // personal data, even though robots.txt allows it
+    [InlineData("https://community.jenkins.io/u/someone/activity", false)]
+    [InlineData("https://community.jenkins.io/t/some-topic/37561.md", false)]  // per-topic alternates
+    [InlineData("https://community.jenkins.io/t/some-topic/37561.rss", false)]
+    [InlineData("https://community.jenkins.io/t/some-topic/37561/print", false)]
+    [InlineData("https://community.jenkins.io/badges", false)]                // not under a prefix
+    public void Excluded_path_patterns_take_urls_out_of_scope(string url, bool inScope)
+    {
+        var forum = new SiteConfig(
+            "forum", "Forum", NormalizedUrl.Create("https://community.jenkins.io/"), [NormalizedUrl.Create("https://community.jenkins.io/latest")],
+            ["/t", "/latest", "/c", "/u"], FetchMode.Http, new RateLimit(0.5m), 1, 500, ["/u/", "/t/*.md$", "/t/*.rss$", "/t/*/print"]);
+
+        Assert.Equal(inScope, forum.IsInScope(NormalizedUrl.Create(url)));
+    }
+
+    [Fact]
+    public void Excluded_path_patterns_must_start_with_a_slash()
+    {
+        var url = NormalizedUrl.Create("https://community.jenkins.io/");
+        Assert.Throws<ArgumentException>(() => new SiteConfig("forum", "Forum", url, [url], [], FetchMode.Http, new RateLimit(0.5m), 1, 10, ["u/"]));
+    }
+
     private static SiteConfig Site(string baseUrl, params string[] prefixes)
     {
         var url = NormalizedUrl.Create(baseUrl);

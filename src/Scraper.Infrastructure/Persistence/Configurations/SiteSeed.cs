@@ -40,10 +40,11 @@ internal static class SiteSeed
 
     private static SiteConfig Site(
         string id, string name, string baseUrl, string[] allowedPathPrefixes, FetchMode fetchMode,
-        decimal requestsPerSecond, int maxDepth, int maxPages, string[]? seedUrls = null)
+        decimal requestsPerSecond, int maxDepth, int maxPages, string[]? seedUrls = null, string[]? excludedPathPatterns = null)
     {
         var url = NormalizedUrl.Create(baseUrl);
         NormalizedUrl[] seeds = seedUrls is null ? [url] : [.. seedUrls.Select(NormalizedUrl.Create)];
-        return new SiteConfig(id, name, url, seeds, allowedPathPrefixes, fetchMode, new RateLimit(requestsPerSecond), maxDepth, maxPages);
+        return new SiteConfig(
+            id, name, url, seeds, allowedPathPrefixes, fetchMode, new RateLimit(requestsPerSecond), maxDepth, maxPages, excludedPathPatterns);
     }
 }

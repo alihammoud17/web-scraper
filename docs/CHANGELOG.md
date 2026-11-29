@@ -15,6 +15,20 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - P8 plan `docs/plans/2026-11-29-p8-theme-switch.md` (theme switch to Jenkins & CI/CD automation).
 - robots.txt fixtures `jenkins-community.txt` (community.jenkins.io) and `artifacthub-html.txt` (artifacthub.io answers
   `/robots.txt` with its HTML index page), captured 2026-11-29.
+- Jenkins theme types: `JenkinsDocFields` (section, page kind, plugins, blog authors), `ForumTopicFields` (category,
+  tags, author handle, created date, accepted answer post), `ArtifactHubPackageFields` (kind, repository, version,
+  publisher, licence), and `DocumentKind` values `Documentation`, `BlogPost`, `ForumTopic`, `Package`.
+- **Concepts** for Phase 2's cross-site links: `ConceptTagger` (rule-based: a fixed CI/CD tool dictionary matched as whole
+  words, plus `plugin:<id>` from plugins.jenkins.io links), stored in `document_versions.concepts` (GIN index) and **not
+  hashed**, so extending the dictionary creates no fake versions.
+- `SiteConfig.ExcludedPathPatterns` (robots syntax, checked in `IsInScope` before any request), e.g. the forum's `/u/`
+  user pages and per-topic `.md`/`.rss` alternates.
+- `MetricsSnapshot.Replies` (forum) and `.Stars` (Artifact Hub); `ContentMetrics` carries them.
+- `DocumentValidator` rules: jenkins.io blog posts need a publish date; forum topics need category, author handle,
+  creation date and post blocks; Artifact Hub packages need kind, repository and version.
+- Tests: `ConceptTaggerTests`, excluded-path scope tests, validator tests for the three new sites, robots tests for the
+  forum fixture, Artifact Hub's HTML response (no rules) and a 404 (allow all), and a store test for concepts and the new
+  counters.
 
 ### Changed
 - `docs/compliance/sites.md` rewritten for the **Jenkins & CI/CD automation** theme: jenkins.io (no robots.txt, content
@@ -29,6 +43,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - ADR 0001: Node.js (TypeScript), the instructor's suggestion, is now the main rejected alternative, with the reasons for
   .NET (familiarity for an individual project, one platform for workers, auth, OpenAPI and migrations; speed isn't a
   factor because the rate limit sets the pace). The Python + Scrapy note is shortened.
+
+### Database
+- Migration `AddThemeNeutralColumns`: `document_versions.concepts text[]` (GIN index), `metrics_snapshots.replies` and
+  `.stars`, `sites.excluded_path_patterns text[]`.
 
 ## [P7 · M3] Processing, extraction, validation and versioning: 2026-11-29 (PR #5)
 

@@ -121,6 +121,9 @@ public sealed class ModelTests : IDisposable
         new NewswireFields("GTA Online", ["Bonuses", "Podium"]),
         new Gta5ModsFields("someauthor", "1.2", ["Car", "Add-On"], DateTimeOffset.UnixEpoch, null),
         new TestSiteFields(),
+        new JenkinsDocFields("book", JenkinsPageKind.BlogPost, ["workflow-aggregator"], ["A. Author"]),
+        new ForumTopicFields("Using Jenkins", ["question"], "doer.map8h", DateTimeOffset.UnixEpoch, 3),
+        new ArtifactHubPackageFields("tekton-task", "tekton-catalog-tasks", "0.4", "Tekton", "Apache-2.0"),
     ];
 
     public void Dispose() => _context.Dispose();

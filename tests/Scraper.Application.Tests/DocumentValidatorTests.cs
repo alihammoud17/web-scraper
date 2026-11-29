@@ -92,6 +92,50 @@ public class DocumentValidatorTests
         Assert.Equal(["site fields are for 'testsite', not 'gtaboom'"], Reasons(Page("gtaboom")));
     }
 
+    [Fact]
+    public void A_jenkins_blog_post_needs_a_publish_date_and_a_doc_page_does_not()
+    {
+        static DocumentCandidate Page(JenkinsPageKind kind) => new(
+            "jenkins-io", NormalizedUrl.Create("https://www.jenkins.io/doc/book/pipeline/jenkinsfile/"), DocumentKind.Documentation,
+            "Using a Jenkinsfile", null, null, new JenkinsDocFields("book", kind, [], []), [ContentBlock.Paragraph("Text.")], CapturedAt: Now);
+
+        Assert.IsType<ValidationResult.Valid>(_validator.Validate(Page(JenkinsPageKind.Documentation)));
+        Assert.Equal(["missing publish date (blog post)"], Reasons(Page(JenkinsPageKind.BlogPost)));
+    }
+
+    [Fact]
+    public void A_forum_topic_needs_category_author_creation_date_and_post_blocks()
+    {
+        var topic = new DocumentCandidate(
+            "jenkins-community", NormalizedUrl.Create("https://community.jenkins.io/t/x/1"), DocumentKind.ForumTopic, "A question", null, null,
+            new ForumTopicFields(null, [], " ", null, null), [ContentBlock.Paragraph("Body without a post heading.")], CapturedAt: Now);
+
+        Assert.Equal(["missing category", "missing author handle", "missing creation date", "no post blocks"], Reasons(topic));
+    }
+
+    [Fact]
+    public void An_artifact_hub_package_needs_kind_repository_and_version()
+    {
+        var package = new DocumentCandidate(
+            "artifacthub", NormalizedUrl.Create("https://artifacthub.io/packages/tekton-task/repo/maven"), DocumentKind.Package, "maven", null, null,
+            new ArtifactHubPackageFields(null, null, null, "publisher", "Apache-2.0"), [ContentBlock.Paragraph("README.")], CapturedAt: Now);
+
+        Assert.Equal(["missing package kind", "missing repository", "missing version"], Reasons(package));
+    }
+
+    [Fact]
+    public void A_valid_document_gets_concepts_from_its_text_and_plugin_ids()
+    {
+        var page = new DocumentCandidate(
+            "jenkins-io", NormalizedUrl.Create("https://www.jenkins.io/doc/book/pipeline/jenkinsfile/"), DocumentKind.Documentation,
+            "Using a Jenkinsfile", null, null, new JenkinsDocFields("book", JenkinsPageKind.Documentation, ["workflow-aggregator"], []),
+            [ContentBlock.Paragraph("Build with Maven inside a Docker agent.")], CapturedAt: Now, PluginIds: ["workflow-aggregator"]);
+
+        var valid = Assert.IsType<ValidationResult.Valid>(_validator.Validate(page)).Document;
+
+        Assert.Equal(["agent", "docker", "jenkinsfile", "maven", "plugin:workflow-aggregator"], valid.Concepts);
+    }
+
     private IReadOnlyList<string> Reasons(DocumentCandidate candidate) =>
         Assert.IsType<ValidationResult.Invalid>(_validator.Validate(candidate)).Reasons;
 

@@ -26,6 +26,9 @@ internal sealed class DocumentVersionConfiguration : IEntityTypeConfiguration<Do
         builder.HasIndex(v => new { v.DocumentId, v.VersionNumber }).IsUnique();
         // Phase 2 joins the three sites on the vehicle name.
         builder.HasIndex(v => v.VehicleName);
+        // Phase 2 links documents across sites by shared concepts (plugins, tools): "which documents mention maven?".
+        builder.Property(v => v.Concepts).IsTextArray();
+        builder.HasIndex(v => v.Concepts).HasMethod("gin");
 
         builder.HasOne<Document>().WithMany().HasForeignKey(v => v.DocumentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(v => v.Blocks).WithOne().HasForeignKey(BlockConfiguration.VersionForeignKey).OnDelete(DeleteBehavior.Restrict);

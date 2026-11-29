@@ -22,6 +22,7 @@ public abstract record ExtractionResult
 /// <summary>
 /// An extracted, not yet validated document. Fields may be missing; <see cref="IDocumentValidator"/> decides whether it
 /// becomes a stored version or a rejection. <see cref="CapturedAt"/> is set by the pipeline (the fetch time).
+/// <see cref="PluginIds"/> are plugin ids the extractor found (links to plugins.jenkins.io); they seed the concepts.
 /// </summary>
 public sealed record DocumentCandidate(
     string SiteId,
@@ -33,7 +34,8 @@ public sealed record DocumentCandidate(
     SiteFields? SiteFields,
     IReadOnlyList<Block> Blocks,
     ContentMetrics? Metrics = null,
-    DateTimeOffset? CapturedAt = null);
+    DateTimeOffset? CapturedAt = null,
+    IReadOnlyList<string>? PluginIds = null);
 
 /// <summary>Volatile counters seen on the page. Stored as a metrics snapshot, never hashed (ADR 0009).</summary>
-public sealed record ContentMetrics(long? Downloads, long? Likes, long? Views);
+public sealed record ContentMetrics(long? Downloads, long? Likes, long? Views, long? Replies = null, long? Stars = null);

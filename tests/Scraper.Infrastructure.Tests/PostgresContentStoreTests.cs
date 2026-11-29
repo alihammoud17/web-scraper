@@ -150,6 +150,22 @@ public sealed class PostgresContentStoreTests(PostgresDatabase database) : IClas
     }
 
     [PostgresFact]
+    public async Task Concepts_and_reply_and_star_counters_are_stored()
+    {
+        var url = NewUrl();
+        var (job, task) = await NewTaskAsync(url);
+        var valid = Valid(url, "Build with Maven in Docker.", T0, new ContentMetrics(null, 4, null, Replies: 3, Stars: 12));
+
+        await Store().CompleteTaskAsync(Completion(job, task, T0, new TaskContent.Document(valid)), CancellationToken.None);
+
+        var (document, versions) = await LoadAsync(url);
+        Assert.Equal(["docker", "maven"], Assert.Single(versions).Concepts);
+        await using var db = database.CreateContext();
+        var snapshot = await db.MetricsSnapshots.SingleAsync(m => m.DocumentId == document.Id);
+        Assert.Equal((4L, 3L, 12L), (snapshot.Likes!.Value, snapshot.Replies!.Value, snapshot.Stars!.Value));
+    }
+
+    [PostgresFact]
     public async Task Known_page_urls_include_removed_pages_only_for_that_site_and_honour_the_limit()
     {
         var live = NewUrl();
