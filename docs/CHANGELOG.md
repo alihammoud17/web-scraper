@@ -11,7 +11,15 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Added
+- P9 plan (`docs/plans/2026-11-29-p9-js-rendering-pagination.md`): Playwright fetcher for Artifact Hub, its extractor,
+  and pagination-aware depth for the forum's 500+ pages.
+
 ### Changed
+- `docs/compliance/sites.md`, Artifact Hub: the **LF Terms of Use apply** (the footer states "© The Linux Foundation";
+  the terms cover the LF's websites), so the `TODO: verify` is resolved; measured requests per navigation (13–14 search,
+  22–33 package); P9's narrower prefixes and explicit search-page seeds (search pagination is buttons, not links); no
+  challenge on any page type; a rule to never crawl during an announced maintenance window.
 - P8 closed out: its items moved from `Unreleased` into `[P8 · M3] … (PR #6)` below; CLAUDE.md ticks P8 and the plan
   index marks it done.
 
