@@ -1,0 +1,51 @@
+# Captured 2026-11-29 from https://artifacthub.io/robots.txt: HTTP 200 text/html, the SPA's index page instead of a robots file (test fixture, unmodified below)
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <link rel="shortcut icon" type="image/png" href="/static/media/logo_v2.png" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#417598" />
+        <link rel="apple-touch-icon" href="/static/media/logo192_v2.png" />
+        <link rel="apple-touch-icon"
+              sizes="512x512"
+              href="/static/media/logo512_v2.png" />
+        <link rel="manifest" href="/manifest.json" />
+        <title>Artifact Hub</title>
+        <meta name="description" content="Find, install and publish Cloud Native packages" />
+        <meta name="keywords"
+              content="Artifact Hub, Cloud Native, Kubernetes, packages" />
+        <meta name="artifacthub:siteName" content="Artifact Hub" />
+        <meta name="artifacthub:websiteLogo" content="/static/media/logo/artifacthub-brand-white.svg" />
+        <meta name="artifacthub:primaryColor" content="#417598" />
+        <meta name="artifacthub:secondaryColor" content="#2D4857" />
+        <meta name="artifacthub:githubAuth" content="true" />
+        <meta name="artifacthub:googleAuth" content="true" />
+        <meta name="artifacthub:oidcAuth" content="false" />
+        <meta name="artifacthub:sampleQueries" content="[{&#34;name&#34;:&#34;OLM operators for databases&#34;,&#34;querystring&#34;:&#34;kind=3\u0026category=2&#34;},{&#34;name&#34;:&#34;Packages of any kind related to etcd&#34;,&#34;querystring&#34;:&#34;ts_query_web=etcd&#34;},{&#34;name&#34;:&#34;Falco rules for CVE&#34;,&#34;querystring&#34;:&#34;kind=1\u0026ts_query_web=cve&#34;},{&#34;name&#34;:&#34;OLM operators in the monitoring category&#34;,&#34;querystring&#34;:&#34;kind=3\u0026category=4&#34;},{&#34;name&#34;:&#34;Packages from verified publishers&#34;,&#34;querystring&#34;:&#34;verified_publisher=true&#34;},{&#34;name&#34;:&#34;Official Prometheus packages&#34;,&#34;querystring&#34;:&#34;ts_query_web=prometheus\u0026official=true&#34;},{&#34;name&#34;:&#34;Operators with auto pilot capabilities&#34;,&#34;querystring&#34;:&#34;capabilities=auto&#43;pilot&#34;},{&#34;name&#34;:&#34;Helm Charts in the storage category&#34;,&#34;querystring&#34;:&#34;kind=0\u0026category=7&#34;},{&#34;name&#34;:&#34;Packages with Apache-2.0 license&#34;,&#34;querystring&#34;:&#34;license=Apache-2.0&#34;},{&#34;name&#34;:&#34;OPA policies with MIT license&#34;,&#34;querystring&#34;:&#34;kind=2\u0026license=MIT&#34;},{&#34;name&#34;:&#34;Helm plugins&#34;,&#34;querystring&#34;:&#34;kind=6&#34;},{&#34;name&#34;:&#34;Kubectl plugins&#34;,&#34;querystring&#34;:&#34;kind=5&#34;},{&#34;name&#34;:&#34;Tekton tasks and pipelines&#34;,&#34;querystring&#34;:&#34;kind=7\u0026kind=11&#34;},{&#34;name&#34;:&#34;Gatekeeper policies&#34;,&#34;querystring&#34;:&#34;kind=14&#34;},{&#34;name&#34;:&#34;Kubewarden policies&#34;,&#34;querystring&#34;:&#34;kind=13&#34;},{&#34;name&#34;:&#34;KEDA scalers&#34;,&#34;querystring&#34;:&#34;kind=8&#34;},{&#34;name&#34;:&#34;Keptn integrations&#34;,&#34;querystring&#34;:&#34;kind=10&#34;},{&#34;name&#34;:&#34;Tinkerbell actions&#34;,&#34;querystring&#34;:&#34;kind=4&#34;},{&#34;name&#34;:&#34;CoreDNS plugins&#34;,&#34;querystring&#34;:&#34;kind=9&#34;},{&#34;name&#34;:&#34;Backstage plugins&#34;,&#34;querystring&#34;:&#34;kind=17&#34;},{&#34;name&#34;:&#34;Container images&#34;,&#34;querystring&#34;:&#34;kind=12&#34;},{&#34;name&#34;:&#34;Kyverno policies&#34;,&#34;querystring&#34;:&#34;kind=15&#34;},{&#34;name&#34;:&#34;Knative clients&#34;,&#34;querystring&#34;:&#34;kind=16&#34;},{&#34;name&#34;:&#34;Argo templates&#34;,&#34;querystring&#34;:&#34;kind=18&#34;},{&#34;name&#34;:&#34;KubeArmor policies&#34;,&#34;querystring&#34;:&#34;kind=19&#34;},{&#34;name&#34;:&#34;KCL modules&#34;,&#34;querystring&#34;:&#34;kind=20&#34;},{&#34;name&#34;:&#34;Headlamp plugins&#34;,&#34;querystring&#34;:&#34;kind=21&#34;},{&#34;name&#34;:&#34;Inspektor gadgets&#34;,&#34;querystring&#34;:&#34;kind=22&#34;},{&#34;name&#34;:&#34;Tekton step actions&#34;,&#34;querystring&#34;:&#34;kind=23&#34;},{&#34;name&#34;:&#34;Meshery designs&#34;,&#34;querystring&#34;:&#34;kind=24&#34;},{&#34;name&#34;:&#34;OpenCost plugins&#34;,&#34;querystring&#34;:&#34;kind=25&#34;},{&#34;name&#34;:&#34;Radius recipes&#34;,&#34;querystring&#34;:&#34;kind=26&#34;},{&#34;name&#34;:&#34;Bootable containers&#34;,&#34;querystring&#34;:&#34;kind=27&#34;},{&#34;name&#34;:&#34;Kagent agents&#34;,&#34;querystring&#34;:&#34;kind=28&#34;}]" />
+        <meta name="artifacthub:allowPrivateRepositories"
+              content="false" />
+        <meta name="artifacthub:allowUserSignUp" content="true" />
+        <meta name="artifacthub:gaTrackingID" content="" />
+        <meta name="artifacthub:motd" content="**Scheduled maintenance:** Artifact Hub will be unavailable on **Monday, November 30, 2026, from 07:00 to 11:00 UTC**." />
+        <meta name="artifacthub:motdSeverity" content="warning" />
+        <meta name="artifacthub:reportURL" content="https://github.com/artifacthub/hub/issues/new?assignees=&amp;labels=abuse&#43;report&amp;template=report-abuse.md&amp;title=%5BABUSE-REPORT%5D&#43;Repository&#43;or&#43;package&#43;name" />
+        <meta name="artifacthub:bannersURL" content="https://cncf.github.io/banners/banners.yml" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="Artifact Hub" />
+        <meta property="og:description" content="Find, install and publish Cloud Native packages" />
+        <meta property="og:image" content="https://artifacthub.io/static/media/artifactHub_v2.png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Artifact Hub" />
+        <meta name="twitter:description" content="Find, install and publish Cloud Native packages" />
+        <meta name="twitter:image" content="https://artifacthub.io/static/media/artifactHub_v2.png" />
+        <script type="text/javascript" src="/static/js/fixFirefoxNightMode.js" async></script>
+      <script type="module" crossorigin src="/static/js/main.BPEFOm-9.js"></script>
+      <link rel="modulepreload" crossorigin href="/static/js/rolldown-runtime.C0FnF6B9.js">
+      <link rel="stylesheet" crossorigin href="/static/css/main.BVngmnIh.css">
+    </head>
+    <body>
+        <noscript>You need to enable JavaScript to run this app.</noscript>
+        <div id="root"></div>
+    </body>
+</html>
