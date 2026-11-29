@@ -49,8 +49,8 @@ public class AngleSharpLinkExtractorTests
     [Fact]
     public void Off_site_links_are_returned_for_the_scope_check_to_decide()
     {
-        var links = _extractor.Extract("""<a href="https://gtacars.net/gta5/adder">Adder</a>""", Page);
+        var links = _extractor.Extract("""<a href="https://plugins.jenkins.io/git/">Git plugin</a>""", Page);
 
-        Assert.Equal("https://gtacars.net/gta5/adder", Assert.Single(links).Url.Value);
+        Assert.Equal("https://plugins.jenkins.io/git", Assert.Single(links).Url.Value);
     }
 }

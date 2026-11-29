@@ -4,9 +4,10 @@ namespace Scraper.Application.Content;
 
 /// <summary>
 /// The required fields of a document, as rules. Every document needs a site, URL, title (at most 300 characters), at least
-/// one block, a crawl time and site fields for its own site; each site adds its own required fields (GTA BOOM: vehicle name,
-/// class and a spec table; the manufacturer is optional, since most aircraft show "-"). A rejected candidate lists every
-/// problem, so a broken selector is easy to spot in the rejection reasons.
+/// one block, a crawl time and site fields for its own site; each site adds its own required fields (a jenkins.io blog post
+/// needs its date; a forum topic its category, author handle, creation date and post blocks; an Artifact Hub package its
+/// kind, repository and version). A rejected candidate lists every problem, so a broken selector is easy to spot in the
+/// rejection reasons.
 /// </summary>
 public sealed class DocumentValidator : IDocumentValidator
 {
@@ -60,7 +61,7 @@ public sealed class DocumentValidator : IDocumentValidator
             return new ValidationResult.Invalid(reasons);
         }
 
-        var content = new DocumentContent(candidate.Title!, candidate.VehicleName, candidate.PublishedAt, candidate.SiteFields!, candidate.Blocks);
+        var content = new DocumentContent(candidate.Title!, candidate.PublishedAt, candidate.SiteFields!, candidate.Blocks);
         return new ValidationResult.Valid(new ValidDocument(
             candidate.SiteId, candidate.Url!, candidate.Kind, content, content.ComputeHash(), candidate.CapturedAt!.Value, candidate.Metrics,
             ConceptTagger.Tag(candidate.Title, candidate.Blocks, candidate.PluginIds)));
@@ -70,30 +71,6 @@ public sealed class DocumentValidator : IDocumentValidator
     {
         switch (fields)
         {
-            case GtaBoomFields boom:
-                if (string.IsNullOrWhiteSpace(candidate.VehicleName))
-                {
-                    yield return "missing vehicle name";
-                }
-                if (string.IsNullOrWhiteSpace(boom.VehicleClass))
-                {
-                    yield return "missing vehicle class";
-                }
-                if (candidate.Blocks is { } blocks && !blocks.OfType<TableBlock>().Any())
-                {
-                    yield return "no table block (spec lists)";
-                }
-                break;
-            case Gta5ModsFields mods:
-                if (string.IsNullOrWhiteSpace(mods.Author))
-                {
-                    yield return "missing author";
-                }
-                if (candidate.PublishedAt is null)
-                {
-                    yield return "missing publish date";
-                }
-                break;
             case JenkinsDocFields doc:
                 if (doc.PageKind == JenkinsPageKind.BlogPost && candidate.PublishedAt is null)
                 {
@@ -133,7 +110,7 @@ public sealed class DocumentValidator : IDocumentValidator
                 }
                 break;
             default:
-                break; // TestSite (and Newswire until it's replaced) have no extra required fields
+                break; // TestSite pages have no extra required fields
         }
     }
 }

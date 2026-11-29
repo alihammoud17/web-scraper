@@ -42,15 +42,15 @@ public class StartCrawlTests
     [Fact]
     public async Task Browser_sites_are_not_supported_yet()
     {
-        Assert.IsType<StartCrawlResult.Unsupported>(await UseCase.ExecuteAsync(new StartCrawlCommand("newswire"), CancellationToken.None));
+        Assert.IsType<StartCrawlResult.Unsupported>(await UseCase.ExecuteAsync(new StartCrawlCommand("artifacthub"), CancellationToken.None));
     }
 
     [Fact]
     public async Task Seeds_outside_the_site_are_rejected()
     {
-        var result = await UseCase.ExecuteAsync(new StartCrawlCommand("testsite", Seeds: ["https://gtacars.net/", "not a url"]), CancellationToken.None);
+        var result = await UseCase.ExecuteAsync(new StartCrawlCommand("testsite", Seeds: ["https://www.jenkins.io/", "not a url"]), CancellationToken.None);
 
-        Assert.Equal(["https://gtacars.net/", "not a url"], Assert.IsType<StartCrawlResult.InvalidSeeds>(result).Seeds);
+        Assert.Equal(["https://www.jenkins.io/", "not a url"], Assert.IsType<StartCrawlResult.InvalidSeeds>(result).Seeds);
         Assert.Null(_fakes.Store.Created);
     }
 

@@ -62,7 +62,20 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   .NET (familiarity for an individual project, one platform for workers, auth, OpenAPI and migrations; speed isn't a
   factor because the rate limit sets the pace). The Python + Scrapy note is shortened.
 
+### Removed
+- **The GTA theme from the code:** `GtaBoomFields`, `Gta5ModsFields`, `NewswireFields`, `GtaBoomExtractor`,
+  `Gta5ModsExtractor`, their tests and fixtures (`gtaboom/*`, `gta5mods/*`), the robots fixtures `gtaboom.txt`,
+  `gta5mods.txt` and `rockstar.txt` (their RFC cases are now inline robots strings), `DocumentKind.Vehicle`/`NewsArticle`/
+  `Mod`, the `VehicleName` join key (replaced by concepts) and `MetricsSnapshot.Downloads`. A case-insensitive grep for
+  the old theme names finds nothing in `src/` (migrations excepted) or `tests/`.
+
 ### Database
+- Migration `SwitchThemeToJenkins`: **purges the old sites' rows** (gtaboom, gta5mods, newswire) children first, because
+  every foreign key is RESTRICT; seeds `jenkins-io` (1 req/s, `/doc`, `/blog`, depth 2, 150 pages), `jenkins-community`
+  (0.5 req/s, `/t`, `/latest`, `/c`, excluded `/u/` and `.md`/`.rss`/print alternates, depth 1, 500 pages) and
+  `artifacthub` (Browser, 0.2 req/s, `/packages`; crawled in P9); drops `document_versions.vehicle_name` and
+  `metrics_snapshots.downloads`. An existing dev database migrates by itself (verified: 271 GTA pages and 230 documents
+  purged, TestSite rows kept); a fresh database migrates from scratch.
 - Migration `AddThemeNeutralColumns`: `document_versions.concepts text[]` (GIN index), `metrics_snapshots.replies` and
   `.stars`, `sites.excluded_path_patterns text[]`.
 

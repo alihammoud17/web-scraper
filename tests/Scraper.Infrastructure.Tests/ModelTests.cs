@@ -64,28 +64,29 @@ public sealed class ModelTests : IDisposable
     // The typo guard for real sites: RateLimit's ceiling (200 req/s) exists for the local benchmark site, so the
     // politeness of the three public sites is checked here, on the migration's seed data.
     [Theory]
-    [InlineData("gtaboom")]
-    [InlineData("newswire")]
-    [InlineData("gta5mods")]
+    [InlineData("jenkins-io")]
+    [InlineData("jenkins-community")]
+    [InlineData("artifacthub")]
     public void Real_sites_stay_polite(string siteId)
     {
         Assert.InRange(SeededRate(siteId), 0.01m, 1m);
     }
 
     [Fact]
-    public void Gtaboom_replaces_gtacars_and_is_seeded_from_the_vehicles_database()
+    public void The_jenkins_sites_replace_the_old_theme_with_their_scopes_and_exclusions()
     {
-        var gtaboom = SeededSite("gtaboom");
-        var seeds = (IReadOnlyList<NormalizedUrl>)gtaboom[nameof(SiteConfig.SeedUrls)]!;
+        var docs = SeededSite("jenkins-io");
+        var forum = SeededSite("jenkins-community");
+        var hub = SeededSite("artifacthub");
 
-        Assert.Equal("https://www.gtaboom.com/gta-v-vehicles-database-1fbe", Assert.Single(seeds).Value);
-        Assert.Equal(["/vehicles", "/gta-v-vehicles-database-1fbe"], (IReadOnlyList<string>)gtaboom[nameof(SiteConfig.AllowedPathPrefixes)]!);
-        Assert.Equal(3, gtaboom[nameof(SiteConfig.MaxDepth)]);
-        Assert.Equal(200, gtaboom[nameof(SiteConfig.MaxPages)]);
-        Assert.Equal(1, SeededSite("gta5mods")[nameof(SiteConfig.MaxDepth)]); // until P8's pagination-aware depth
-        Assert.DoesNotContain(
-            _context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(SiteConfig))!.GetSeedData(),
-            row => (string)row[nameof(SiteConfig.Id)]! == "gtacars");
+        Assert.Equal(["/doc", "/blog"], (IReadOnlyList<string>)docs[nameof(SiteConfig.AllowedPathPrefixes)]!);
+        Assert.Equal(["/t", "/latest", "/c"], (IReadOnlyList<string>)forum[nameof(SiteConfig.AllowedPathPrefixes)]!);
+        Assert.Equal(["/u/", "/t/*.md$", "/t/*.rss$", "/t/*/print"], (IReadOnlyList<string>)forum[nameof(SiteConfig.ExcludedPathPatterns)]!);
+        Assert.Equal(FetchMode.Browser, hub[nameof(SiteConfig.FetchMode)]);
+        Assert.Equal((1m, 0.5m, 0.2m), (SeededRate("jenkins-io"), SeededRate("jenkins-community"), SeededRate("artifacthub")));
+        string[] seeded = [.. _context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(SiteConfig))!.GetSeedData()
+            .Select(row => (string)row[nameof(SiteConfig.Id)]!).Order()];
+        Assert.Equal(["artifacthub", "jenkins-community", "jenkins-io", "testsite", "testsite-bench", "testsite-versions"], seeded);
     }
 
     [Fact]
@@ -117,9 +118,6 @@ public sealed class ModelTests : IDisposable
 
     public static TheoryData<SiteFields> SiteFieldsSamples() =>
     [
-        new GtaBoomFields("Truffade", "Super", "Car", 1_000_000, 203.2m, new TimeSpan(0, 0, 1, 4, 365), 2, "AWD", "BASE GAME"),
-        new NewswireFields("GTA Online", ["Bonuses", "Podium"]),
-        new Gta5ModsFields("someauthor", "1.2", ["Car", "Add-On"], DateTimeOffset.UnixEpoch, null),
         new TestSiteFields(),
         new JenkinsDocFields("book", JenkinsPageKind.BlogPost, ["workflow-aggregator"], ["A. Author"]),
         new ForumTopicFields("Using Jenkins", ["question"], "doer.map8h", DateTimeOffset.UnixEpoch, 3),

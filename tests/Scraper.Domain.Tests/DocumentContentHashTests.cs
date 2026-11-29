@@ -4,20 +4,19 @@ namespace Scraper.Domain.Tests;
 
 public class DocumentContentHashTests
 {
-    private static readonly GtaBoomFields AdderFields =
-        new("Truffade", "Super", "Car", 1_000_000, 203.2m, new TimeSpan(0, 0, 1, 4, 365), 2, "AWD", "BASE GAME");
+    private static readonly JenkinsDocFields SyntaxFields = new("book", JenkinsPageKind.Documentation, ["pipeline-model-definition"], []);
 
     [Fact]
     public void Same_content_gives_the_same_hash()
     {
-        Assert.Equal(Adder().ComputeHash(), Adder().ComputeHash());
+        Assert.Equal(Syntax().ComputeHash(), Syntax().ComputeHash());
     }
 
     [Fact]
     public void Whitespace_only_differences_give_the_same_hash()
     {
-        var tidy = Adder(title: "Truffade Adder", paragraph: "The fastest car in the game.");
-        var messy = Adder(title: "  Truffade \n Adder ", paragraph: "The   fastest\tcar in\r\nthe game.  ");
+        var tidy = Syntax(title: "Pipeline Syntax", paragraph: "Declarative Pipeline presents a simplified syntax.");
+        var messy = Syntax(title: "  Pipeline \n Syntax ", paragraph: "Declarative   Pipeline\tpresents a\r\nsimplified syntax.  ");
 
         Assert.Equal(tidy.ComputeHash(), messy.ComputeHash());
     }
@@ -25,8 +24,8 @@ public class DocumentContentHashTests
     [Fact]
     public void Unicode_composition_differences_give_the_same_hash()
     {
-        var composed = Adder(paragraph: "Café");
-        var decomposed = Adder(paragraph: "Café");
+        var composed = Syntax(paragraph: "Café");
+        var decomposed = Syntax(paragraph: "Café");
 
         Assert.Equal(composed.ComputeHash(), decomposed.ComputeHash());
     }
@@ -37,8 +36,8 @@ public class DocumentContentHashTests
         var heading = ContentBlock.Heading("Overview", 2);
         var paragraph = ContentBlock.Paragraph("Text");
 
-        var a = new DocumentContent("Adder", "Adder", null, AdderFields, [heading, paragraph]);
-        var b = new DocumentContent("Adder", "Adder", null, AdderFields, [paragraph, heading]);
+        var a = new DocumentContent("Pipeline Syntax", null, SyntaxFields, [heading, paragraph]);
+        var b = new DocumentContent("Pipeline Syntax", null, SyntaxFields, [paragraph, heading]);
 
         Assert.NotEqual(a.ComputeHash(), b.ComputeHash());
     }
@@ -46,8 +45,8 @@ public class DocumentContentHashTests
     [Fact]
     public void Changing_a_table_cell_changes_the_hash()
     {
-        var a = Adder(table: Stats("250.5"));
-        var b = Adder(table: Stats("251.0"));
+        var a = Syntax(table: Directive("Yes"));
+        var b = Syntax(table: Directive("No"));
 
         Assert.NotEqual(a.ComputeHash(), b.ComputeHash());
     }
@@ -55,16 +54,16 @@ public class DocumentContentHashTests
     [Fact]
     public void Changing_a_site_field_changes_the_hash()
     {
-        var cheaper = AdderFields with { PriceGtaDollars = 900_000 };
+        var moved = SyntaxFields with { Section = "pipeline" };
 
-        Assert.NotEqual(Adder().ComputeHash(), Adder(fields: cheaper).ComputeHash());
+        Assert.NotEqual(Syntax().ComputeHash(), Syntax(fields: moved).ComputeHash());
     }
 
     [Fact]
     public void Site_field_key_order_does_not_matter()
     {
-        var forward = new DocumentContent("T", null, null, new OrderedFields(reverse: false), []);
-        var reversed = new DocumentContent("T", null, null, new OrderedFields(reverse: true), []);
+        var forward = new DocumentContent("T", null, new OrderedFields(reverse: false), []);
+        var reversed = new DocumentContent("T", null, new OrderedFields(reverse: true), []);
 
         Assert.Equal(forward.ComputeHash(), reversed.ComputeHash());
     }
@@ -72,8 +71,8 @@ public class DocumentContentHashTests
     [Fact]
     public void List_item_order_matters()
     {
-        var a = new DocumentContent("T", null, null, new NewswireFields(null, ["GTA Online", "Bonuses"]), []);
-        var b = new DocumentContent("T", null, null, new NewswireFields(null, ["Bonuses", "GTA Online"]), []);
+        var a = new DocumentContent("T", null, Topic(tags: ["pipeline", "question"]), []);
+        var b = new DocumentContent("T", null, Topic(tags: ["question", "pipeline"]), []);
 
         Assert.NotEqual(a.ComputeHash(), b.ComputeHash());
     }
@@ -81,8 +80,8 @@ public class DocumentContentHashTests
     [Fact]
     public void Null_and_empty_give_different_hashes()
     {
-        var nullCategory = new DocumentContent("T", null, null, new NewswireFields(null, []), []);
-        var emptyCategory = new DocumentContent("T", null, null, new NewswireFields("", []), []);
+        var nullCategory = new DocumentContent("T", null, Topic(category: null), []);
+        var emptyCategory = new DocumentContent("T", null, Topic(category: ""), []);
 
         Assert.NotEqual(nullCategory.ComputeHash(), emptyCategory.ComputeHash());
     }
@@ -90,8 +89,8 @@ public class DocumentContentHashTests
     [Fact]
     public void Part_boundaries_cannot_be_confused()
     {
-        var a = new DocumentContent("T", null, null, new NewswireFields(null, []), [List("ab", "c")]);
-        var b = new DocumentContent("T", null, null, new NewswireFields(null, []), [List("a", "bc")]);
+        var a = new DocumentContent("T", null, Topic(), [List("ab", "c")]);
+        var b = new DocumentContent("T", null, Topic(), [List("a", "bc")]);
 
         Assert.NotEqual(a.ComputeHash(), b.ComputeHash());
     }
@@ -99,28 +98,30 @@ public class DocumentContentHashTests
     [Fact]
     public void Metrics_do_not_affect_the_hash()
     {
-        // Two crawls of the same mod: the content is identical, only the counters moved (ADR 0009).
+        // Two crawls of the same forum topic: the content is identical, only the counters moved (ADR 0009).
         var documentId = Guid.CreateVersion7();
-        var fields = new Gta5ModsFields("someauthor", "1.2", ["Car", "Add-On"], null, null);
-        var firstCrawl = new DocumentContent("Adder Mod", "Adder", null, fields, [ContentBlock.Paragraph("Description")]);
-        var secondCrawl = new DocumentContent("Adder Mod", "Adder", null, fields, [ContentBlock.Paragraph("Description")]);
-        var firstMetrics = MetricsSnapshot.Capture(documentId, Guid.CreateVersion7(), DateTimeOffset.UnixEpoch, 1_000, 50, 9_000);
-        var secondMetrics = MetricsSnapshot.Capture(documentId, Guid.CreateVersion7(), DateTimeOffset.UnixEpoch.AddDays(1), 1_250, 61, 11_400);
+        var firstCrawl = new DocumentContent("A question", null, Topic(), [ContentBlock.Paragraph("Body")]);
+        var secondCrawl = new DocumentContent("A question", null, Topic(), [ContentBlock.Paragraph("Body")]);
+        var firstMetrics = MetricsSnapshot.Capture(documentId, Guid.CreateVersion7(), DateTimeOffset.UnixEpoch, 1, 120, 3, null);
+        var secondMetrics = MetricsSnapshot.Capture(documentId, Guid.CreateVersion7(), DateTimeOffset.UnixEpoch.AddDays(1), 5, 410, 3, null);
 
-        Assert.NotEqual(firstMetrics.Downloads, secondMetrics.Downloads);
+        Assert.NotEqual(firstMetrics.Likes, secondMetrics.Likes);
         Assert.Equal(firstCrawl.ComputeHash(), secondCrawl.ComputeHash());
     }
 
-    private static DocumentContent Adder(
-        string title = "Truffade Adder",
-        string paragraph = "The fastest car in the game.",
+    private static DocumentContent Syntax(
+        string title = "Pipeline Syntax",
+        string paragraph = "Declarative Pipeline presents a simplified syntax.",
         TableBlock? table = null,
-        GtaBoomFields? fields = null) =>
-        new(title, "Adder", null, fields ?? AdderFields,
-            [ContentBlock.Heading("Overview", 2), ContentBlock.Paragraph(paragraph), table ?? Stats("250.5")]);
+        JenkinsDocFields? fields = null) =>
+        new(title, null, fields ?? SyntaxFields,
+            [ContentBlock.Heading("Overview", 2), ContentBlock.Paragraph(paragraph), table ?? Directive("Yes")]);
 
-    private static TableBlock Stats(string topSpeed) =>
-        new("Stats", ["Stat", "Value"], [["Top speed", topSpeed], ["Seats", "2"]]);
+    private static TableBlock Directive(string required) =>
+        new("agent", [], [["Required", required], ["Parameters", "Described below"]]);
+
+    private static ForumTopicFields Topic(string? category = "Using Jenkins", IReadOnlyList<string>? tags = null) =>
+        new(category, tags ?? [], "someone", DateTimeOffset.UnixEpoch, null);
 
     private static ContentBlock List(params string[] items) => ContentBlock.List(items, ordered: false);
 

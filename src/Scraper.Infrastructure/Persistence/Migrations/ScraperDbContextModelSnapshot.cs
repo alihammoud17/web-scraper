@@ -193,11 +193,6 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("title");
 
-                    b.Property<string>("VehicleName")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("vehicle_name");
-
                     b.Property<int>("VersionNumber")
                         .HasColumnType("integer")
                         .HasColumnName("version_number");
@@ -209,9 +204,6 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_document_versions_concepts");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Concepts"), "gin");
-
-                    b.HasIndex("VehicleName")
-                        .HasDatabaseName("ix_document_versions_vehicle_name");
 
                     b.HasIndex("DocumentId", "ContentHash")
                         .IsUnique()
@@ -241,10 +233,6 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("DocumentId")
                         .HasColumnType("uuid")
                         .HasColumnName("document_id");
-
-                    b.Property<long?>("Downloads")
-                        .HasColumnType("bigint")
-                        .HasColumnName("downloads");
 
                     b.Property<long?>("Likes")
                         .HasColumnType("bigint")
@@ -652,42 +640,42 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Id = "gtaboom",
-                            AllowedPathPrefixes = new[] { "/vehicles", "/gta-v-vehicles-database-1fbe" },
-                            BaseUrl = "https://www.gtaboom.com/",
+                            Id = "jenkins-io",
+                            AllowedPathPrefixes = new[] { "/doc", "/blog" },
+                            BaseUrl = "https://www.jenkins.io/",
                             ExcludedPathPatterns = new string[0],
                             FetchMode = "Http",
-                            MaxDepth = 3,
-                            MaxPages = 200,
-                            Name = "GTA BOOM",
-                            RateLimit = 0.5m,
-                            SeedUrls = new[] { "https://www.gtaboom.com/gta-v-vehicles-database-1fbe" }
+                            MaxDepth = 2,
+                            MaxPages = 150,
+                            Name = "jenkins.io",
+                            RateLimit = 1m,
+                            SeedUrls = new[] { "https://www.jenkins.io/doc", "https://www.jenkins.io/blog" }
                         },
                         new
                         {
-                            Id = "newswire",
-                            AllowedPathPrefixes = new[] { "/newswire" },
-                            BaseUrl = "https://www.rockstargames.com/newswire",
+                            Id = "artifacthub",
+                            AllowedPathPrefixes = new[] { "/packages" },
+                            BaseUrl = "https://artifacthub.io/",
                             ExcludedPathPatterns = new string[0],
                             FetchMode = "Browser",
-                            MaxDepth = 2,
+                            MaxDepth = 1,
                             MaxPages = 200,
-                            Name = "Rockstar Newswire",
+                            Name = "Artifact Hub",
                             RateLimit = 0.2m,
-                            SeedUrls = new[] { "https://www.rockstargames.com/newswire" }
+                            SeedUrls = new[] { "https://artifacthub.io/packages/search?kind=11&kind=18&kind=7&page=1&sort=relevance" }
                         },
                         new
                         {
-                            Id = "gta5mods",
-                            AllowedPathPrefixes = new[] { "/vehicles" },
-                            BaseUrl = "https://www.gta5-mods.com/vehicles",
-                            ExcludedPathPatterns = new string[0],
+                            Id = "jenkins-community",
+                            AllowedPathPrefixes = new[] { "/t", "/latest", "/c" },
+                            BaseUrl = "https://community.jenkins.io/",
+                            ExcludedPathPatterns = new[] { "/u/", "/t/*.md$", "/t/*.rss$", "/t/*/print" },
                             FetchMode = "Http",
                             MaxDepth = 1,
-                            MaxPages = 1000,
-                            Name = "GTA5-Mods.com",
+                            MaxPages = 500,
+                            Name = "Jenkins community forum",
                             RateLimit = 0.5m,
-                            SeedUrls = new[] { "https://www.gta5-mods.com/vehicles" }
+                            SeedUrls = new[] { "https://community.jenkins.io/latest" }
                         },
                         new
                         {

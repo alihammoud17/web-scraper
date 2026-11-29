@@ -83,11 +83,11 @@ public class DocumentVersioningTests
     public void A_rejection_keeps_its_reasons()
     {
         var rejection = DocumentRejection.Record(
-            Guid.CreateVersion7(), Guid.CreateVersion7(), "gtaboom", NormalizedUrl.Create("https://www.gtaboom.com/vehicles/adder-80bd"),
-            ["missing manufacturer", "no table block"], "Truffade Adder", T0);
+            Guid.CreateVersion7(), Guid.CreateVersion7(), "jenkins-community", NormalizedUrl.Create("https://community.jenkins.io/t/a-question/1"),
+            ["missing category", "no post blocks"], "A question", T0);
 
-        Assert.Equal(["missing manufacturer", "no table block"], rejection.Reasons);
-        Assert.Equal("Truffade Adder", rejection.Title);
+        Assert.Equal(["missing category", "no post blocks"], rejection.Reasons);
+        Assert.Equal("A question", rejection.Title);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class DocumentVersioningTests
     }
 
     private static DocumentRejection Reject(string[] reasons) =>
-        DocumentRejection.Record(Guid.CreateVersion7(), Guid.CreateVersion7(), "gtaboom", NormalizedUrl.Create("https://www.gtaboom.com/"), reasons, null, T0);
+        DocumentRejection.Record(Guid.CreateVersion7(), Guid.CreateVersion7(), "jenkins-community", NormalizedUrl.Create("https://community.jenkins.io/"), reasons, null, T0);
 
     [Fact]
     public void Test_site_documents_hash_on_title_and_blocks_only()
@@ -114,5 +114,5 @@ public class DocumentVersioningTests
     }
 
     private static DocumentContent Content(string text) =>
-        new("Editable demo", null, null, new TestSiteFields(), [ContentBlock.Heading("Editable demo", 1), ContentBlock.Paragraph(text)]);
+        new("Editable demo", null, new TestSiteFields(), [ContentBlock.Heading("Editable demo", 1), ContentBlock.Paragraph(text)]);
 }

@@ -4,23 +4,30 @@ using Scraper.Domain.Urls;
 namespace Scraper.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// The three target sites, seeded by migration. Rates are deliberately conservative (see
-/// docs/compliance/sites.md); seed URLs and limits may be tuned in a later migration once the
-/// crawler and parsers exist.
+/// The three target sites (Jenkins &amp; CI/CD automation theme, ADR 0014) and the local test sites, seeded by migration.
+/// Rates are deliberately conservative and explained in docs/compliance/sites.md; a model test keeps every real site at
+/// 1 req/s or less.
 /// </summary>
 internal static class SiteSeed
 {
     public static readonly SiteConfig[] All =
     [
-        // Vehicle pages link to no other vehicles, so they're reached through the database pages: page N is at depth N - 1
-        // and its 48 vehicles one level deeper. Depth 3 = database pages 1-4 and the 144 vehicles of pages 1-3
-        // (about 155 requests, 5-6 min at 0.5 req/s); 200 pages leaves headroom. See docs/compliance/sites.md.
-        Site("gtaboom", "GTA BOOM", "https://www.gtaboom.com/", ["/vehicles", "/gta-v-vehicles-database-1fbe"], FetchMode.Http, 0.5m,
-            maxDepth: 3, maxPages: 200, seedUrls: ["https://www.gtaboom.com/gta-v-vehicles-database-1fbe"]),
-        Site("newswire", "Rockstar Newswire", "https://www.rockstargames.com/newswire", ["/newswire"], FetchMode.Browser, 0.2m, maxDepth: 2, maxPages: 200),
-        // Depth 1 until P8: listing seeds -> mod pages. At depth 2 the tag and sort links of every listing page would use up
-        // the whole budget; P8 replaces this with pagination-aware depth.
-        Site("gta5mods", "GTA5-Mods.com", "https://www.gta5-mods.com/vehicles", ["/vehicles"], FetchMode.Http, 0.5m, maxDepth: 1, maxPages: 1000),
+        // Site A, static: documentation and blog posts. 1 req/s (a CDN-served project site); depth 2 and 150 pages from the
+        // docs and blog indexes take about 2.5 minutes. No robots.txt exists (404 = allow all); scope is our prefixes.
+        Site("jenkins-io", "jenkins.io", "https://www.jenkins.io/", ["/doc", "/blog"], FetchMode.Http, 1m, maxDepth: 2, maxPages: 150,
+            seedUrls: ["https://www.jenkins.io/doc/", "https://www.jenkins.io/blog/"]),
+
+        // Site B, JS-rendered: Tekton tasks and pipelines, Argo templates. One navigation costs the site 14-32 requests, so
+        // 0.2 req/s. Seeded here; P9 crawls it with Playwright.
+        Site("artifacthub", "Artifact Hub", "https://artifacthub.io/", ["/packages"], FetchMode.Browser, 0.2m, maxDepth: 1, maxPages: 200,
+            seedUrls: ["https://artifacthub.io/packages/search?kind=7&kind=11&kind=18&sort=relevance&page=1"]),
+
+        // Site C, paginated forum (Discourse, crawler HTML). 0.5 req/s (community-run). Depth 1 until P9's pagination-aware
+        // depth: listing seeds -> topics. User pages (/u/, personal data) and per-topic .md/.rss alternates are excluded even
+        // where robots.txt allows them.
+        Site("jenkins-community", "Jenkins community forum", "https://community.jenkins.io/", ["/t", "/latest", "/c"], FetchMode.Http, 0.5m,
+            maxDepth: 1, maxPages: 500, seedUrls: ["https://community.jenkins.io/latest"],
+            excludedPathPatterns: ["/u/", "/t/*.md$", "/t/*.rss$", "/t/*/print"]),
 
         // Local test site (tools/Scraper.TestSite, the "testsite" compose service): rate-limit proof, failure demos
         // and the 585-page benchmark tree. Only reachable inside the compose network.

@@ -120,7 +120,7 @@ public class ProcessCrawlTaskContentTests
         _fakes.Processor().HandleAsync(CrawlFakes.Message("http://testsite:8080/editable/a"), CancellationToken.None);
 
     private static DocumentCandidate Candidate(NormalizedUrl url) => new(
-        "testsite", url, DocumentKind.Page, "Editable a", null, null, new TestSiteFields(), [ContentBlock.Paragraph("Original content.")]);
+        "testsite", url, DocumentKind.Page, "Editable a", null, new TestSiteFields(), [ContentBlock.Paragraph("Original content.")]);
 
     private sealed class FakeContentExtractor : IContentExtractor
     {

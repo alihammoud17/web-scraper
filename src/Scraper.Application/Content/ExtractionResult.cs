@@ -29,7 +29,6 @@ public sealed record DocumentCandidate(
     NormalizedUrl Url,
     DocumentKind Kind,
     string? Title,
-    string? VehicleName,
     DateTimeOffset? PublishedAt,
     SiteFields? SiteFields,
     IReadOnlyList<Block> Blocks,
@@ -38,4 +37,4 @@ public sealed record DocumentCandidate(
     IReadOnlyList<string>? PluginIds = null);
 
 /// <summary>Volatile counters seen on the page. Stored as a metrics snapshot, never hashed (ADR 0009).</summary>
-public sealed record ContentMetrics(long? Downloads, long? Likes, long? Views, long? Replies = null, long? Stars = null);
+public sealed record ContentMetrics(long? Likes = null, long? Views = null, long? Replies = null, long? Stars = null);

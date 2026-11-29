@@ -58,7 +58,7 @@ public sealed partial class JenkinsIoExtractor(AngleSharpHtmlCleaner cleaner) : 
 
         var fields = new JenkinsDocFields(Section(url), kind, plugins, authors);
         return new ExtractionResult.Extracted(new DocumentCandidate(
-            SiteId, url, isBlogPost ? DocumentKind.BlogPost : DocumentKind.Documentation, title, VehicleName: null, publishedAt, fields,
+            SiteId, url, isBlogPost ? DocumentKind.BlogPost : DocumentKind.Documentation, title, publishedAt, fields,
             cleaner.ToBlocks(content), PluginIds: plugins));
     }
 

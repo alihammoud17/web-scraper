@@ -6,7 +6,7 @@ namespace Scraper.Infrastructure.Tests;
 
 public sealed class RedisSeenUrlStoreTests : IDisposable
 {
-    private static readonly NormalizedUrl Adder = NormalizedUrl.Create("https://gtacars.net/gta5/adder");
+    private static readonly NormalizedUrl Page = NormalizedUrl.Create("https://www.jenkins.io/doc/book/pipeline/jenkinsfile/");
 
     private readonly ConnectionMultiplexer? _redis = string.IsNullOrWhiteSpace(TestRedis.ConnectionString) ? null : TestRedis.Connect();
     private readonly Guid _job = Guid.CreateVersion7();
@@ -16,8 +16,8 @@ public sealed class RedisSeenUrlStoreTests : IDisposable
     {
         var store = new RedisSeenUrlStore(_redis!);
 
-        Assert.True(await store.TryMarkSeenAsync(_job, Adder, CancellationToken.None));
-        Assert.False(await store.TryMarkSeenAsync(_job, Adder, CancellationToken.None));
+        Assert.True(await store.TryMarkSeenAsync(_job, Page, CancellationToken.None));
+        Assert.False(await store.TryMarkSeenAsync(_job, Page, CancellationToken.None));
     }
 
     [RedisFact]
@@ -28,7 +28,7 @@ public sealed class RedisSeenUrlStoreTests : IDisposable
         try
         {
             var results = await Task.WhenAll(Enumerable.Range(0, 100).Select(i =>
-                new RedisSeenUrlStore(connections[i % connections.Count]).TryMarkSeenAsync(_job, Adder, CancellationToken.None)));
+                new RedisSeenUrlStore(connections[i % connections.Count]).TryMarkSeenAsync(_job, Page, CancellationToken.None)));
 
             Assert.Equal(1, results.Count(added => added));
         }
@@ -44,8 +44,8 @@ public sealed class RedisSeenUrlStoreTests : IDisposable
         var store = new RedisSeenUrlStore(_redis!);
         var otherJob = Guid.CreateVersion7();
 
-        Assert.True(await store.TryMarkSeenAsync(_job, Adder, CancellationToken.None));
-        Assert.True(await store.TryMarkSeenAsync(otherJob, Adder, CancellationToken.None));
+        Assert.True(await store.TryMarkSeenAsync(_job, Page, CancellationToken.None));
+        Assert.True(await store.TryMarkSeenAsync(otherJob, Page, CancellationToken.None));
 
         await _redis!.GetDatabase().KeyDeleteAsync(RedisSeenUrlStore.Key(otherJob));
     }
@@ -53,7 +53,7 @@ public sealed class RedisSeenUrlStoreTests : IDisposable
     [RedisFact]
     public async Task The_set_expires_after_a_week()
     {
-        await new RedisSeenUrlStore(_redis!).TryMarkSeenAsync(_job, Adder, CancellationToken.None);
+        await new RedisSeenUrlStore(_redis!).TryMarkSeenAsync(_job, Page, CancellationToken.None);
 
         var ttl = await _redis!.GetDatabase().KeyTimeToLiveAsync(RedisSeenUrlStore.Key(_job));
 

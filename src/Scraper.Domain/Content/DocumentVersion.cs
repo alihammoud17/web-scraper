@@ -25,9 +25,6 @@ public sealed class DocumentVersion
 
     public string Title { get; private set; } = null!;
 
-    /// <summary>The cross-site join key for Phase 2; indexed.</summary>
-    public string? VehicleName { get; private set; }
-
     public DateTimeOffset? PublishedAt { get; private set; }
 
     public SiteFields SiteFields { get; private set; } = null!;
@@ -55,7 +52,6 @@ public sealed class DocumentVersion
             ContentHash = content.ComputeHash(),
             CapturedAt = capturedAt,
             Title = content.Title,
-            VehicleName = content.VehicleName,
             PublishedAt = content.PublishedAt,
             SiteFields = content.SiteFields,
             Concepts = concepts ?? [],

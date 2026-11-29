@@ -67,7 +67,7 @@ public sealed class JenkinsCommunityExtractorTests
     [Fact]
     public void Likes_and_replies_are_metrics_and_views_stay_empty()
     {
-        Assert.Equal(new ContentMetrics(null, Likes: 1, Views: null, Replies: 3), Extract("topic-accepted.html", Accepted).Metrics);
+        Assert.Equal(new ContentMetrics(Likes: 1, Views: null, Replies: 3), Extract("topic-accepted.html", Accepted).Metrics);
     }
 
     [Fact]
@@ -128,5 +128,5 @@ public sealed class JenkinsCommunityExtractorTests
     private DocumentCandidate Extract(string file, string url) =>
         Assert.IsType<ExtractionResult.Extracted>(_extractor.Extract(FixtureFiles.Read("jenkins-community", file), NormalizedUrl.Create(url))).Candidate;
 
-    private static ContentHash Hash(DocumentCandidate c) => new DocumentContent(c.Title!, null, c.PublishedAt, c.SiteFields!, c.Blocks).ComputeHash();
+    private static ContentHash Hash(DocumentCandidate c) => new DocumentContent(c.Title!, c.PublishedAt, c.SiteFields!, c.Blocks).ComputeHash();
 }

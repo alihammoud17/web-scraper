@@ -78,8 +78,8 @@ public sealed partial class JenkinsCommunityExtractor(AngleSharpHtmlCleaner clea
 
         var fields = new ForumTopicFields(category, tags, Handle(first), Date(first), acceptedPost);
         return new ExtractionResult.Extracted(new DocumentCandidate(
-            SiteId, url, DocumentKind.ForumTopic, title, VehicleName: null, Date(first), fields, blocks,
-            new ContentMetrics(Downloads: null, Likes: likes, Views: null, Replies: replies), PluginIds: plugins));
+            SiteId, url, DocumentKind.ForumTopic, title, Date(first), fields, blocks,
+            new ContentMetrics(Likes: likes, Views: null, Replies: replies), PluginIds: plugins));
     }
 
     /// <summary>

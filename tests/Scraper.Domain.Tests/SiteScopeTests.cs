@@ -5,34 +5,34 @@ namespace Scraper.Domain.Tests;
 
 public class SiteScopeTests
 {
-    private static readonly SiteConfig Newswire = Site("https://www.rockstargames.com/newswire", "/newswire");
-    private static readonly SiteConfig WholeSite = Site("https://gtacars.net/");
+    private static readonly SiteConfig Docs = Site("https://www.jenkins.io/doc", "/doc");
+    private static readonly SiteConfig WholeSite = Site("https://www.jenkins.io/");
     private static readonly SiteConfig TestSite = Site("http://testsite:8080/");
 
     [Theory]
-    [InlineData("https://www.rockstargames.com/newswire")]
-    [InlineData("https://www.rockstargames.com/newswire/article/39akk424a9oo53/gta-vi")]
-    [InlineData("https://www.rockstargames.com/newswire?page=2")]
+    [InlineData("https://www.jenkins.io/doc")]
+    [InlineData("https://www.jenkins.io/doc/book/pipeline/jenkinsfile")]
+    [InlineData("https://www.jenkins.io/doc?page=2")]
     public void Urls_under_an_allowed_prefix_are_in_scope(string url)
     {
-        Assert.True(Newswire.IsInScope(NormalizedUrl.Create(url)));
+        Assert.True(Docs.IsInScope(NormalizedUrl.Create(url)));
     }
 
     [Theory]
-    [InlineData("https://www.rockstargames.com/")]                 // outside the prefix
-    [InlineData("https://www.rockstargames.com/newswirefoo")]      // prefix must match whole segments
-    [InlineData("https://www.rockstargames.com/gta-v")]
-    [InlineData("https://socialclub.rockstargames.com/newswire")]  // other host
-    [InlineData("http://www.rockstargames.com/newswire")]          // other scheme
+    [InlineData("https://www.jenkins.io/")]                         // outside the prefix
+    [InlineData("https://www.jenkins.io/docfoo")]                   // prefix must match whole segments
+    [InlineData("https://www.jenkins.io/download")]
+    [InlineData("https://plugins.jenkins.io/doc")]                  // other host
+    [InlineData("http://www.jenkins.io/doc")]                       // other scheme
     public void Other_hosts_schemes_and_paths_are_out_of_scope(string url)
     {
-        Assert.False(Newswire.IsInScope(NormalizedUrl.Create(url)));
+        Assert.False(Docs.IsInScope(NormalizedUrl.Create(url)));
     }
 
     [Theory]
-    [InlineData("https://gtacars.net/", true)]
-    [InlineData("https://gtacars.net/gta5/adder", true)]
-    [InlineData("https://www.gtacars.net/gta5/adder", false)]
+    [InlineData("https://www.jenkins.io/", true)]
+    [InlineData("https://www.jenkins.io/blog/2026/11/27/plugin_month_november", true)]
+    [InlineData("https://jenkins.io/blog/2026/11/27/plugin_month_november", false)]
     public void Empty_prefixes_mean_the_whole_site(string url, bool inScope)
     {
         Assert.Equal(inScope, WholeSite.IsInScope(NormalizedUrl.Create(url)));

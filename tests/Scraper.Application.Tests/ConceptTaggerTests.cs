@@ -42,7 +42,7 @@ public class ConceptTaggerTests
     [Fact]
     public void Concepts_do_not_change_the_content_hash()
     {
-        var content = new DocumentContent("Using a Jenkinsfile", null, null, new TestSiteFields(), [ContentBlock.Paragraph("Build with Maven.")]);
+        var content = new DocumentContent("Using a Jenkinsfile", null, new TestSiteFields(), [ContentBlock.Paragraph("Build with Maven.")]);
         var withConcepts = DocumentVersion.Create(Guid.CreateVersion7(), 1, content, DateTimeOffset.UnixEpoch, ["maven"]);
         var withMoreConcepts = DocumentVersion.Create(Guid.CreateVersion7(), 1, content, DateTimeOffset.UnixEpoch, ["maven", "plugin:x"]);
 
