@@ -11,6 +11,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Changed
+- P7 closed out: its items moved from `Unreleased` into `[P7 · M3] … (PR #5)` below; CLAUDE.md ticks P7 and the plan
+  index marks it done.
+
+## [P7 · M3] Processing, extraction, validation and versioning: 2026-11-29 (PR #5)
+
 ### Added
 - ADR 0013 "Content processing pipeline": processing inside the completion transaction, the cleaner's rules, per-site
   extractors, validation and rejections, versioning (numbers, newest fetch wins, reverts), full vs incremental crawls,

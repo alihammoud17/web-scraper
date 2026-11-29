@@ -120,7 +120,7 @@ snapshots** and keep them **out of the content hash**, so re-crawls don't create
   - [x] P5: Queue, workers & fault tolerance: RabbitMQ topology (quorum + delay tiers + DLQ), ack-after-commit consumer, idempotent stores, minimal frontier, POST /crawls, demo scripts
   - [x] P6: Alignment: P/M numbering, P5 close-out, `testsite-bench` benchmark site, compliance values
 - **M3 Content pipeline**
-  - [ ] P7: Processing: cleaning, site extractors (content blocks), validation, change detection, versioning, removed pages
+  - [x] P7: Processing: cleaning, site extractors (content blocks), validation, change detection, versioning, removed pages
   - [ ] P8: JS rendering (choose a replacement Site B and check its robots.txt/terms/headless load, Playwright fetcher, browser sites in `POST /crawls`) and pagination-aware depth for GTA5-Mods (500+ pages)
 - **M4 Serving**
   - [ ] P9: API: JWT roles, the brief's endpoints with their exact paths, full-text search

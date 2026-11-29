@@ -5,7 +5,7 @@
 - **Branch:** `p7-processing` (from `main` at `43cd35b`)
 - **Goal:** Turn every successful fetch into a validated, structured, versioned document, using only selectors,
   parsers and rules (no LLM or AI extraction). Replace Site A (GTACars.net → GTA BOOM) first.
-- **Status:** done (pending PR)
+- **Status:** done (PR #5)
 - **Approval:** approved in plan mode (2026-11-29)
 
 ## Context
@@ -543,3 +543,6 @@ select downloads, likes, captured_at from metrics_snapshots order by captured_at
     Plebmasters Forge as P8's Site B candidate, pending its compliance check.
   - The CHANGELOG's P6 close-out line sat under a second "Changed" heading in `Unreleased`; it's merged into the first.
   - Verified: old-label grep from P6 still empty; Release build 0 warnings, format clean; full suite 397 passed, 0 skipped.
+- **2026-11-29: closed out.** PR #5 was merged by rebase on 2026-11-29 (`0e93788`; same tree as the branch). The
+  CHANGELOG's `Unreleased` items moved to `[P7 · M3] Processing, extraction, validation and versioning: 2026-11-29 (PR #5)`;
+  CLAUDE.md ticks P7 and the plan index marks it done.
