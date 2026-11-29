@@ -9,6 +9,11 @@ Files marked *synthetic* are copies of a capture with one deliberate edit, for c
 
 | File | Source URL | Captured |
 |---|---|---|
+| `jenkins-io/book-jenkinsfile.html` | https://www.jenkins.io/doc/book/pipeline/jenkinsfile/ (code blocks, admonitions, code callouts) | 2026-11-29 |
+| `jenkins-io/book-syntax.html` | https://www.jenkins.io/doc/book/pipeline/syntax/ (data tables and option lists) | 2026-11-29 |
+| `jenkins-io/steps-workflow-basic-steps.html` | https://www.jenkins.io/doc/pipeline/steps/workflow-basic-steps/ (steps reference: no `h1`) | 2026-11-29 |
+| `jenkins-io/blog-post.html` | https://www.jenkins.io/blog/2026/11/27/plugin_month_november/ | 2026-11-29 |
+| `jenkins-io/blog-index.html` | https://www.jenkins.io/blog/ (a listing: no document) | 2026-11-29 |
 | `gtaboom/vehicle-adder.html` | https://www.gtaboom.com/vehicles/adder-80bd | 2026-11-29 |
 | `gtaboom/vehicle-akula.html` | https://www.gtaboom.com/vehicles/akula-6fa1 (a helicopter: manufacturer "-", other spec rows) | 2026-11-29 |
 | `gtaboom/database-page-1.html` | https://www.gtaboom.com/gta-v-vehicles-database-1fbe | 2026-11-29 |
