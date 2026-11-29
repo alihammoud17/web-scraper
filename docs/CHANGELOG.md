@@ -14,6 +14,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ### Changed
 - P7 closed out: its items moved from `Unreleased` into `[P7 · M3] … (PR #5)` below; CLAUDE.md ticks P7 and the plan
   index marks it done.
+- ADR 0001: Node.js (TypeScript), the instructor's suggestion, is now the main rejected alternative, with the reasons for
+  .NET (familiarity for an individual project, one platform for workers, auth, OpenAPI and migrations; speed isn't a
+  factor because the rate limit sets the pace). The Python + Scrapy note is shortened.
 
 ## [P7 · M3] Processing, extraction, validation and versioning: 2026-11-29 (PR #5)
 

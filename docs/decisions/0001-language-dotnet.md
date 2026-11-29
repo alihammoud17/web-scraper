@@ -10,10 +10,14 @@ mechanics themselves: politeness and rate limiting, deduplication, retries and d
 Use C# 14 on .NET 10 (the current LTS) for every component: an ASP.NET Core minimal API, a Worker
 Service and a Blazor dashboard.
 
-## Rejected alternative
-**Python + Scrapy.** Scrapy is mature, but its built-in AutoThrottle, duplicate filter and retry
-middleware would hide exactly the parts that are graded. Python would also mean a second language
-next to a C# UI.
+## Rejected alternatives
+**Node.js (TypeScript).** The instructor suggested Node.js but allowed other languages. I chose .NET for two reasons:
+- **I know it well.** This is an individual project that I must fully understand and defend; a less familiar stack adds risk.
+- **It fits the design.** One platform covers hosted workers with graceful shutdown, JWT auth, OpenAPI, configuration and EF Core migrations. Node would need several separate libraries for these.
+
+Node's strengths (native Playwright, a larger scraping ecosystem) are real but not decisive here. Speed wasn't a factor either, because the per-site rate limit sets the crawl pace, not the runtime.
+
+**Python + Scrapy.** Its built-in throttling, deduplication and retries would hide exactly the parts that are graded.
 
 ## Consequences
 - One typed language and one toolchain across API, worker and UI. DTOs are shared through `Scraper.Contracts`.
