@@ -10,7 +10,7 @@ public class NormalizedUrlTests
     [InlineData("http://example.com:80/a", "http://example.com/a")]
     [InlineData("https://example.com:8080/a", "https://example.com:8080/a")]
     [InlineData("https://example.com/a#comments", "https://example.com/a")]
-    [InlineData("https://example.com/a/", "https://example.com/a")]
+    [InlineData("https://example.com/a/", "https://example.com/a/")] // the trailing slash is kept (P8)
     [InlineData("https://example.com", "https://example.com/")]
     [InlineData("https://example.com/", "https://example.com/")]
     [InlineData("https://example.com/a/../b/./c", "https://example.com/b/c")]
@@ -35,6 +35,15 @@ public class NormalizedUrlTests
         var twice = NormalizedUrl.Create(once.Value);
 
         Assert.Equal(once, twice);
+    }
+
+    [Fact]
+    public void A_trailing_slash_makes_a_different_url_and_changes_how_relative_links_resolve()
+    {
+        Assert.NotEqual(NormalizedUrl.Create("https://www.jenkins.io/doc/book/pipeline"), NormalizedUrl.Create("https://www.jenkins.io/doc/book/pipeline/"));
+
+        Assert.True(NormalizedUrl.TryCreate("../getting-started", new Uri(NormalizedUrl.Create("https://www.jenkins.io/doc/book/pipeline/jenkinsfile/").Value), out var url));
+        Assert.Equal("https://www.jenkins.io/doc/book/pipeline/getting-started", url.Value);
     }
 
     [Fact]
@@ -89,7 +98,7 @@ public class NormalizedUrlTests
     public void Equal_urls_are_equal_values()
     {
         var a = NormalizedUrl.Create("https://Example.com/a?b=1&a=2");
-        var b = NormalizedUrl.Create("https://example.com/a/?a=2&b=1#x");
+        var b = NormalizedUrl.Create("https://example.com/a?a=2&b=1#x"); // host case, query order, fragment
 
         Assert.Equal(a, b);
         Assert.Equal(a.GetHashCode(), b.GetHashCode());

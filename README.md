@@ -225,15 +225,16 @@ docker compose up -d --scale worker=2 worker                            # withou
 ```
 
 ### 10. Content: documents, versions and rejections
-Every successful HTML fetch of a site with an extractor (GTA BOOM, GTA5-Mods, TestSite's editable pages) is cleaned,
-extracted with CSS selectors, validated and hashed in the same transaction as the fetch (ADR 0013). A new content hash
-adds a version; unchanged content adds nothing; download and like counts go to `metrics_snapshots` and never change the
-hash. A candidate that fails validation is stored in `document_rejections` with its reasons.
+Every successful HTML fetch of a site with an extractor (jenkins.io, the Jenkins community forum, TestSite's editable
+pages) is cleaned, extracted with CSS selectors, validated and hashed in the same transaction as the fetch (ADR 0013).
+A new content hash adds a version; unchanged content adds nothing; forum likes, views and replies go to
+`metrics_snapshots` and never change the hash. Shared **concepts** (plugins, tools) are stored per version for Phase 2,
+also outside the hash. A candidate that fails validation is stored in `document_rejections` with its reasons.
 
 | Script | Scenario | Expected (RESULT: PASS) |
 |---|---|---|
 | `scripts/demo-versioning.sh` | TestSite's `/editable/<key>` on the `testsite-versions` alias: full crawl, edit, incremental crawls, delete, restore | Version 1 → edit → version 2 (version 1 kept) → no change → 304, still 2 versions → DELETE → 410, page marked removed (document kept) → POST → removed mark cleared, version 3. About 10 s |
-| `scripts/demo-content.sh` | **Live sites** (not in CI): GTA BOOM from the vehicles database, and GTA5-Mods listing pages 1–2, at 0.5 req/s each | GTA BOOM ≥ 100 vehicle documents (190 on 2026-11-29: 200 pages, the budget), GTA5-Mods 40 mod documents with 40 metrics snapshots, 0 blocks with image URLs or download links, 0 rejections. About 9 minutes |
+| `scripts/demo-content.sh` | **Live sites** (not in CI): jenkins.io from the Pipeline book (1 req/s, budget 150 pages) and the forum's first two `/latest` pages (0.5 req/s, depth 1) | jenkins.io ≥ 20 documents with table and code blocks (57 on 2026-11-29; 92 of the 150 requests were 301s to the trailing-slash form of a link), forum ≥ 40 topics with likes/replies snapshots (60), no `/u/` pages, no image URLs, rejections printed with their reasons (1: `/doc/developer/` has another layout). About 5 minutes |
 
 Look at the results:
 ```sql
@@ -242,10 +243,13 @@ from documents d join pages p on p.id = d.page_id join document_versions v on v.
 
 select b.ordinal, b.block_type, b.kind, coalesce(b.text, b.caption) as text_or_caption
 from document_versions v join content_blocks b on b.document_version_id = v.id
-where v.vehicle_name = 'Truffade Adder' order by b.ordinal;                 -- headings, paragraphs and Spec/Value tables
+where v.title = 'Pipeline Syntax' order by b.ordinal;                       -- headings, paragraphs, code, data tables
 
-select v.title, v.site_fields from document_versions v where v.site_fields->>'site' = 'gta5mods' limit 3;   -- author, version, tags, dates
-select downloads, likes, captured_at from metrics_snapshots order by captured_at desc limit 5;              -- counters, outside the hash
+select v.title, v.site_fields from document_versions v where v.site_fields->>'site' = 'jenkins-community' limit 3;   -- category, tags, author, accepted answer
+select likes, views, replies, captured_at from metrics_snapshots order by captured_at desc limit 5;                 -- counters, outside the hash
+
+-- Concepts link documents across sites (Phase 2): which documents mention kubernetes or the git plugin?
+select v.title, v.concepts from document_versions v where v.concepts && array['kubernetes', 'plugin:git'] limit 5;
 
 -- Rejection reasons: a broken selector after a site redesign shows up here as a jump
 select r.reason, count(*) from document_rejections, unnest(reasons) r(reason) group by 1 order by 2 desc;
@@ -258,7 +262,7 @@ select r.reason, count(*) from document_rejections, unnest(reasons) r(reason) gr
   content; a page that disappeared answers 404/410 and gets `pages.removed_at`; a later 200 clears it. Only an
   incremental crawl notices that a page disappeared.
 ```bash
-curl -X POST localhost:8080/crawls -H 'content-type: application/json' -d '{"siteId":"gtaboom","mode":"Incremental"}'
+curl -X POST localhost:8080/crawls -H 'content-type: application/json' -d '{"siteId":"jenkins-io","mode":"Incremental"}'
 ```
 
 When you're done, clean up with `docker compose down -v`.

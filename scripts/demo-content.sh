@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Live demo (not run in CI): crawl GTA BOOM (database pages 1-4 → 144 vehicle pages) and GTA5-Mods listing pages 1-2
-# (→ about 40 mod pages) politely, at 0.5 req/s each, in parallel (each site has its own rate limit): about 6 minutes.
-# Expected: at least 100 valid GTA BOOM vehicle documents, GTA5-Mods mod documents with metrics snapshots, no image
-# URLs or download links in any block, and few or no rejections (their reasons are printed).
+# Live demo (not run in CI): crawl jenkins.io from the Pipeline book (1 req/s, the site's budget of 150 pages) and the
+# Jenkins community forum's first two listing pages (0.5 req/s, depth 1: the topics they list), in parallel (each site
+# has its own rate limit): about 4-5 minutes.
+# Expected: at least 20 valid jenkins.io documents with table and code blocks, at least 40 forum topics with likes/replies
+# snapshots, no user pages (/u/) crawled, no image URLs in any block, and few or no rejections (their reasons are printed).
 source "$(dirname "$0")/lib.sh"
 trap 'restore_workers 2' EXIT
 
@@ -14,35 +15,37 @@ start() {
   curl -sf -X POST localhost:8080/crawls -H 'content-type: application/json' -d "$1" \
     | python3 -c 'import sys,json; print(json.load(sys.stdin)["jobId"])'
 }
-say "Start both crawls (live sites, 0.5 req/s each)"
-boom=$(start '{"siteId":"gtaboom"}')
-mods=$(start '{"siteId":"gta5mods","seeds":["https://www.gta5-mods.com/vehicles","https://www.gta5-mods.com/vehicles/2"]}')
-info "gtaboom job $boom, gta5mods job $mods"
-wait_for_job "$boom" 1500
-wait_for_job "$mods" 1500
+say "Start both crawls (live sites)"
+docs=$(start '{"siteId":"jenkins-io","seeds":["https://www.jenkins.io/doc/book/pipeline/"]}')
+forum=$(start '{"siteId":"jenkins-community","seeds":["https://community.jenkins.io/latest","https://community.jenkins.io/latest?no_definitions=true&page=2"]}')
+info "jenkins-io job $docs, jenkins-community job $forum"
+wait_for_job "$docs" 900
+wait_for_job "$forum" 900
 
-docs() { sql "select count(distinct d.id) from crawl_tasks t join documents d on d.page_id = t.page_id where t.crawl_job_id = '$1'"; }
+count_docs() { sql "select count(distinct d.id) from crawl_tasks t join documents d on d.page_id = t.page_id where t.crawl_job_id = '$1'"; }
 rejections() { sql "select count(*) from document_rejections r join crawl_tasks t on t.id = r.crawl_task_id where t.crawl_job_id = '$1'"; }
-blocks_matching() {
+blocks_of() {   # blocks_of <job> <extra where clause>
   sql "select count(*) from crawl_tasks t join documents d on d.page_id = t.page_id join content_blocks b on b.document_version_id = d.current_version_id
-       where t.crawl_job_id in ('$boom', '$mods') and (b.text ilike '$1' or b.rows::text ilike '$1')"
+       where t.crawl_job_id = '$1' and $2"
 }
 
 say "Results"
-n_boom=$(docs "$boom"); n_mods=$(docs "$mods")
-info "gtaboom: $(sql "select count(*) from crawl_tasks where crawl_job_id = '$boom'") pages crawled, $n_boom documents, $(rejections "$boom") rejections"
-info "gta5mods: $(sql "select count(*) from crawl_tasks where crawl_job_id = '$mods'") pages crawled, $n_mods documents, $(rejections "$mods") rejections"
-check "gtaboom vehicle documents ≥ 100" "$([ "$n_boom" -ge 100 ] && echo yes || echo "no ($n_boom)")" "yes"
-check "gta5mods mod documents ≥ 20" "$([ "$n_mods" -ge 20 ] && echo yes || echo "no ($n_mods)")" "yes"
-check "gta5mods metrics snapshots (one per mod document)" \
-  "$(sql "select count(*) from metrics_snapshots m join crawl_tasks t on t.id = m.crawl_task_id where t.crawl_job_id = '$mods'")" "$n_mods"
-check "blocks with an image URL" "$(blocks_matching '%.jpg%')" "0"
-check "blocks with a download link" "$(blocks_matching '%/download/%')" "0"
+n_docs=$(count_docs "$docs"); n_forum=$(count_docs "$forum")
+info "jenkins-io: $(sql "select count(*) from crawl_tasks where crawl_job_id = '$docs'") pages crawled, $n_docs documents, $(rejections "$docs") rejections"
+info "jenkins-community: $(sql "select count(*) from crawl_tasks where crawl_job_id = '$forum'") pages crawled, $n_forum documents, $(rejections "$forum") rejections"
+check "jenkins.io documents ≥ 20" "$([ "$n_docs" -ge 20 ] && echo yes || echo "no ($n_docs)")" "yes"
+check "jenkins.io table blocks > 0" "$([ "$(blocks_of "$docs" "b.block_type = 'table'")" -gt 0 ] && echo yes || echo no)" "yes"
+check "jenkins.io code blocks > 0" "$([ "$(blocks_of "$docs" "b.kind = 'Code'")" -gt 0 ] && echo yes || echo no)" "yes"
+check "forum topics ≥ 40" "$([ "$n_forum" -ge 40 ] && echo yes || echo "no ($n_forum)")" "yes"
+check "forum metrics snapshots with replies (one per topic)" \
+  "$(sql "select count(*) from metrics_snapshots m join crawl_tasks t on t.id = m.crawl_task_id where t.crawl_job_id = '$forum' and m.replies is not null")" "$n_forum"
+check "user pages (/u/) crawled" "$(sql "select count(*) from crawl_tasks where crawl_job_id = '$forum' and url like '%/u/%'")" "0"
+check "blocks with an image URL" "$(blocks_of "$docs" "(b.text ~* '\\.(png|jpe?g|gif|svg)' or b.rows::text ~* '\\.(png|jpe?g|gif|svg)')") / $(blocks_of "$forum" "(b.text ~* '\\.(png|jpe?g|gif|svg)')")" "0 / 0"
 info "rejection reasons (selector breakage shows up here):"
 sql "select '     ' || r.reason || ': ' || count(*) from document_rejections, unnest(reasons) r(reason)
-     where crawl_task_id in (select id from crawl_tasks where crawl_job_id in ('$boom', '$mods')) group by r.reason order by count(*) desc"
-info "the Adder:"
-sql "select '     ' || v.title || ' | ' || (v.site_fields->>'vehicleClass') || ' | $' || (v.site_fields->>'priceGtaDollars') || ' | ' ||
-            (select count(*) from content_blocks b where b.document_version_id = v.id) || ' blocks'
-     from document_versions v where v.vehicle_name = 'Truffade Adder'"
+     where crawl_task_id in (select id from crawl_tasks where crawl_job_id in ('$docs', '$forum')) group by r.reason order by count(*) desc"
+info "top concepts (Phase 2 join keys):"
+sql "select '     ' || c || ': ' || count(*) from crawl_tasks t join documents d on d.page_id = t.page_id
+       join document_versions v on v.id = d.current_version_id, unnest(v.concepts) c
+     where t.crawl_job_id in ('$docs', '$forum') group by c order by count(*) desc limit 10"
 finish

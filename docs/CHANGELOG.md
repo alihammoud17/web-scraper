@@ -62,6 +62,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   .NET (familiarity for an individual project, one platform for workers, auth, OpenAPI and migrations; speed isn't a
   factor because the rate limit sets the pace). The Python + Scrapy note is shortened.
 
+### Fixed
+- **`NormalizedUrl` keeps the trailing slash.** Stripping it (since P3) merged distinct URLs: jenkins.io serves
+  `/doc/book/pipeline/` and redirects the slash-less form to it, so the redirect target normalized back to the URL just
+  fetched and the crawl stopped after one page; relative links also resolved one level too high. `/a` and `/a/` are now
+  different URLs (tests updated, one added). The jenkins.io blog-post pattern accepts the trailing slash.
+
 ### Removed
 - **The GTA theme from the code:** `GtaBoomFields`, `Gta5ModsFields`, `NewswireFields`, `GtaBoomExtractor`,
   `Gta5ModsExtractor`, their tests and fixtures (`gtaboom/*`, `gta5mods/*`), the robots fixtures `gtaboom.txt`,
@@ -70,6 +76,7 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   the old theme names finds nothing in `src/` (migrations excepted) or `tests/`.
 
 ### Database
+- Migration `KeepTrailingSlashInSeeds`: the jenkins.io seed URLs keep their trailing slash (`/doc/`, `/blog/`).
 - Migration `SwitchThemeToJenkins`: **purges the old sites' rows** (gtaboom, gta5mods, newswire) children first, because
   every foreign key is RESTRICT; seeds `jenkins-io` (1 req/s, `/doc`, `/blog`, depth 2, 150 pages), `jenkins-community`
   (0.5 req/s, `/t`, `/latest`, `/c`, excluded `/u/` and `.md`/`.rss`/print alternates, depth 1, 500 pages) and

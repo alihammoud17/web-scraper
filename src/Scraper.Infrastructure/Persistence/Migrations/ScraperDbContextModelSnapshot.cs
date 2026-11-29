@@ -649,7 +649,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             MaxPages = 150,
                             Name = "jenkins.io",
                             RateLimit = 1m,
-                            SeedUrls = new[] { "https://www.jenkins.io/doc", "https://www.jenkins.io/blog" }
+                            SeedUrls = new[] { "https://www.jenkins.io/doc/", "https://www.jenkins.io/blog/" }
                         },
                         new
                         {

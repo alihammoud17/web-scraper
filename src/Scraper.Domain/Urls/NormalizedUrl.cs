@@ -6,8 +6,10 @@ namespace Scraper.Domain.Urls;
 
 /// <summary>
 /// An absolute http(s) URL in one canonical form, so that equivalent spellings of the same page
-/// (host case, default port, fragment, trailing slash, tracking parameters, query order) compare
-/// equal. It is the identity of a page per site and the key of the seen set.
+/// (host case, default port, fragment, tracking parameters, query order) compare equal. It is the
+/// identity of a page per site and the key of the seen set. A trailing slash is <b>kept</b>: <c>/a</c>
+/// and <c>/a/</c> are different URLs, servers treat them differently (jenkins.io redirects one to the
+/// other), and relative links resolve against the directory only when the slash is there.
 /// </summary>
 public sealed partial record NormalizedUrl
 {
@@ -80,10 +82,6 @@ public sealed partial record NormalizedUrl
 
         // Uri has already removed dot segments. The fragment is dropped by not copying it.
         var path = UppercaseEscapes(uri.AbsolutePath);
-        if (path.Length > 1)
-        {
-            path = path.TrimEnd('/');
-        }
         if (path.Length == 0)
         {
             path = "/";

@@ -65,7 +65,7 @@ seeds and fixtures. P8 replaces the GTA-specific parts; the generic ones stay.
 - [x] 3. `feat(infrastructure): add jenkins.io extractor with raw-response fixtures`
 - [x] 4. `feat(infrastructure): add Jenkins community extractor with raw-response fixtures`
 - [x] 5. `refactor: remove the GTA sites, types, extractors and fixtures`
-- [ ] 6. `feat(scripts): rewrite the content demo for the Jenkins sites`
+- [x] 6. `feat(scripts): rewrite the content demo for the Jenkins sites`
 - [ ] 7. `docs: add ADR 0014 and renumber plans P8–P14`
 
 The plan file is committed with step 1.
@@ -373,3 +373,22 @@ scripts/demo-versioning.sh    # TestSite: version 1 → edit → version 2 → 3
   - The migrator logs one `libgssapi_krb5.so.2` line: Npgsql probing for optional Kerberos support. The connection and
     migration proceed normally.
   - Verified: full suite 426 passed, 0 skipped (fewer than step 4: the GTA extractor tests are gone); format and Release build clean.
+- **2026-11-29: step 6, the live demo found a URL-normalization bug.**
+  - **First run: jenkins.io crawled 1 page and stored 0 documents** (the forum part passed). `NormalizedUrl` stripped
+    trailing slashes since P3; jenkins.io answers `/doc/book/pipeline` with a 301 to `/doc/book/pipeline/`, which
+    normalized back to the URL just fetched, so the redirect target was a duplicate and the crawl ended. Relative links
+    were also resolved against the slash-less URL, one directory too high. This is the risk the P3 plan listed ("URL
+    normalization can merge distinct URLs (trailing slash)").
+  - **Fix:** the trailing slash is kept (`/a` ≠ `/a/`), with a test for distinctness and for relative-link resolution;
+    two older tests that encoded the stripping were updated; the jenkins.io blog-post pattern accepts the slash; migration
+    `KeepTrailingSlashInSeeds` stores the jenkins.io seeds as `/doc/` and `/blog/`. Not in the plan.
+  - **Second run, PASS in 300 s (live, 2026-11-29):** jenkins.io 150 requests → **57 documents** (tables and code blocks
+    present), 1 rejection; the forum 76 pages → **60 topics**, 60 metrics snapshots with replies, 0 rejections; 0 `/u/`
+    pages; 0 image URLs in blocks. Top concepts: agent 53, github 43, docker 35, git 28, credentials 26, maven 22,
+    jenkinsfile 20, kubernetes 20.
+  - **Why 150 requests gave 57 documents:** 92 were 301s, because jenkins.io's own relative links usually omit the trailing
+    slash (`../getting-started`) and each costs a redirect before the real page. Of the 58 real (200) pages, 57 became
+    documents; `/doc/developer/` uses another layout (no `div.col-lg-9`) and was rejected with a clear reason, the alarm
+    working as designed. Not changed in P8 (the budget did its job); P12's crawl can raise it.
+  - `demo-versioning.sh` still PASSes after the hash format change (19 checks).
+  - Verified: full suite 427 passed, 0 skipped; format and Release build clean.
