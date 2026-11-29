@@ -11,7 +11,19 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Added
+- P8 plan `docs/plans/2026-11-29-p8-theme-switch.md` (theme switch to Jenkins & CI/CD automation).
+- robots.txt fixtures `jenkins-community.txt` (community.jenkins.io) and `artifacthub-html.txt` (artifacthub.io answers
+  `/robots.txt` with its HTML index page), captured 2026-11-29.
+
 ### Changed
+- `docs/compliance/sites.md` rewritten for the **Jenkins & CI/CD automation** theme: jenkins.io (no robots.txt, content
+  CC BY-SA 4.0 per its source repository, LF Terms of Use, 1 req/s), Artifact Hub (HTML instead of robots.txt, LF terms,
+  publishers own package READMEs, 14–32 browser requests per page so 0.2 req/s; crawled in P9) and community.jenkins.io
+  (Discourse robots.txt, posts CC BY 3.0 under the LF terms, 0.5 req/s, `/u/` and `.md`/`.rss` alternates excluded,
+  crawler HTML only, never the JSON API). New sections: the **Phase 2 compliance gate** (crawl allowed, no AI clause,
+  cite source and licence, no training, minimal personal data, non-commercial) and the **Theme history** (every GTA site
+  checked and why it was ruled out, replaced or dropped).
 - P7 closed out: its items moved from `Unreleased` into `[P7 · M3] … (PR #5)` below; CLAUDE.md ticks P7 and the plan
   index marks it done.
 - ADR 0001: Node.js (TypeScript), the instructor's suggestion, is now the main rejected alternative, with the reasons for
