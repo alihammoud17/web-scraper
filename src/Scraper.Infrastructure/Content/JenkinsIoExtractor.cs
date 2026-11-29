@@ -130,7 +130,7 @@ public sealed partial class JenkinsIoExtractor(AngleSharpHtmlCleaner cleaner) : 
 
     private static string? NonEmpty(string text) => text.Length == 0 ? null : text;
 
-    [GeneratedRegex(@"^/blog/\d{4}/\d{2}/\d{2}/[^/]+$")]
+    [GeneratedRegex(@"^/blog/\d{4}/\d{2}/\d{2}/[^/]+/?$")]
     private static partial Regex BlogPost();
 
     [GeneratedRegex(@"^https?://plugins\.jenkins\.io/([A-Za-z0-9._-]+)/?$")]

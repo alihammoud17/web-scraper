@@ -51,6 +51,6 @@ public class AngleSharpLinkExtractorTests
     {
         var links = _extractor.Extract("""<a href="https://plugins.jenkins.io/git/">Git plugin</a>""", Page);
 
-        Assert.Equal("https://plugins.jenkins.io/git", Assert.Single(links).Url.Value);
+        Assert.Equal("https://plugins.jenkins.io/git/", Assert.Single(links).Url.Value);
     }
 }
