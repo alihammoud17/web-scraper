@@ -75,7 +75,7 @@ public sealed partial class AngleSharpHtmlCleaner : IHtmlCleaner
 
     /// <summary>
     /// An element's text with a space wherever a block element or line break separates words (<c>TextContent</c> would
-    /// glue "Step 1" and "Buy Adder" into "Step 1Buy Adder"), whitespace-collapsed.
+    /// glue "Step 1" and "Install the plugin" into "Step 1Install the plugin"), whitespace-collapsed.
     /// </summary>
     public static string TextOf(INode node)
     {

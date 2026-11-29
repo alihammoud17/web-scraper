@@ -1,6 +1,6 @@
 namespace Scraper.Domain.Content;
 
-/// <summary>A table kept as rows and columns (e.g. GTA BOOM spec lists), never flattened to text.</summary>
+/// <summary>A table kept as rows and columns (e.g. the Pipeline syntax tables on jenkins.io), never flattened to text.</summary>
 public sealed class TableBlock : Block
 {
     private TableBlock()

@@ -1,8 +1,8 @@
 namespace Scraper.Domain.Content;
 
 /// <summary>
-/// The extracted content of one page (1:1 with a content page). Listing pages, such as GTA5-Mods
-/// <c>/vehicles/N</c>, have no document. The content itself lives in immutable versions.
+/// The extracted content of one page (1:1 with a content page). Listing pages, such as the forum's
+/// <c>/latest?page=N</c>, have no document. The content itself lives in immutable versions.
 /// </summary>
 public sealed class Document
 {

@@ -13,7 +13,7 @@ namespace Scraper.Domain.Content;
 internal sealed class CanonicalWriter
 {
     /// <summary>Bump this when the rules change; every page then gets exactly one new version.</summary>
-    private const string FormatVersion = "v1";
+    private const string FormatVersion = "v2"; // v2 (P8): the old theme's join-key part was removed (ADR 0014)
 
     private readonly StringBuilder _builder = new(FormatVersion + "\n");
 

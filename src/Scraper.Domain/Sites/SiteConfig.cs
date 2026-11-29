@@ -27,7 +27,7 @@ public sealed partial class SiteConfig
     {
         if (!SiteKey().IsMatch(id ?? string.Empty))
         {
-            throw new ArgumentException("A site id is a short lowercase key such as 'gtaboom'.", nameof(id));
+            throw new ArgumentException("A site id is a short lowercase key such as 'jenkins-io'.", nameof(id));
         }
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(baseUrl);
@@ -60,7 +60,7 @@ public sealed partial class SiteConfig
         ExcludedPathPatterns = excludedPathPatterns ?? [];
     }
 
-    /// <summary>Readable natural key, e.g. <c>gtaboom</c>, <c>newswire</c>, <c>gta5mods</c>.</summary>
+    /// <summary>Readable natural key, e.g. <c>jenkins-io</c>, <c>jenkins-community</c>, <c>artifacthub</c>.</summary>
     public string Id { get; private set; } = null!;
 
     public string Name { get; private set; } = null!;
@@ -69,7 +69,7 @@ public sealed partial class SiteConfig
 
     public IReadOnlyList<NormalizedUrl> SeedUrls { get; private set; } = [];
 
-    /// <summary>Only URLs under these paths are crawled (e.g. Newswire stays on <c>/newswire</c>). Empty means the whole site.</summary>
+    /// <summary>Only URLs under these paths are crawled (e.g. the forum stays on <c>/t</c>, <c>/latest</c> and <c>/c</c>). Empty means the whole site.</summary>
     public IReadOnlyList<string> AllowedPathPrefixes { get; private set; } = [];
 
     public FetchMode FetchMode { get; private set; }
@@ -90,8 +90,8 @@ public sealed partial class SiteConfig
     /// <summary>
     /// Whether a URL belongs to this site's crawl: same scheme and authority (host and port) as
     /// <see cref="BaseUrl"/>, and a path under one of <see cref="AllowedPathPrefixes"/> (all paths when
-    /// the list is empty), and not matching any of <see cref="ExcludedPathPatterns"/>. A prefix matches whole segments: <c>/newswire</c> covers <c>/newswire/…</c>
-    /// but not <c>/newswirefoo</c>.
+    /// the list is empty), and not matching any of <see cref="ExcludedPathPatterns"/>. A prefix matches whole segments: <c>/doc</c> covers <c>/doc/…</c>
+    /// but not <c>/docfoo</c>.
     /// </summary>
     public bool IsInScope(NormalizedUrl url)
     {

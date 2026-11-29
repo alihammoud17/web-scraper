@@ -21,7 +21,7 @@ public sealed class PostgresContentStoreTests(PostgresDatabase database) : IClas
     public async Task Completing_the_same_task_twice_stores_one_document_version_and_metrics_row()
     {
         var url = NewUrl();
-        var completion = await CompletionAsync(url, "Original content.", T0, new ContentMetrics(964, 22, null));
+        var completion = await CompletionAsync(url, "Original content.", T0, new ContentMetrics(Likes: 964, Views: 22));
 
         await Store().CompleteTaskAsync(completion, CancellationToken.None);
         await Store().CompleteTaskAsync(completion, CancellationToken.None); // redelivered
@@ -51,7 +51,7 @@ public sealed class PostgresContentStoreTests(PostgresDatabase database) : IClas
         var table = Assert.IsType<TableBlock>(blocks[2]);
         Assert.Equal("Specs", table.Caption);
         Assert.Equal(["Spec", "Value"], table.Header);
-        Assert.Equal(["Seats", "2"], Assert.Single(table.Rows));
+        Assert.Equal(["Retries", "2"], Assert.Single(table.Rows));
         Assert.Equal(["first", "second"], Assert.IsType<ContentBlock>(blocks[3]).ListItems);
     }
 
@@ -73,14 +73,14 @@ public sealed class PostgresContentStoreTests(PostgresDatabase database) : IClas
     public async Task A_changed_download_count_adds_a_metrics_snapshot_but_no_version()
     {
         var url = NewUrl();
-        await Store().CompleteTaskAsync(await CompletionAsync(url, "Same content.", T0, new ContentMetrics(964, 22, null)), CancellationToken.None);
-        await Store().CompleteTaskAsync(await CompletionAsync(url, "Same content.", T0.AddHours(1), new ContentMetrics(1250, 30, null)), CancellationToken.None);
+        await Store().CompleteTaskAsync(await CompletionAsync(url, "Same content.", T0, new ContentMetrics(Likes: 964, Views: 22)), CancellationToken.None);
+        await Store().CompleteTaskAsync(await CompletionAsync(url, "Same content.", T0.AddHours(1), new ContentMetrics(Likes: 1250, Views: 30)), CancellationToken.None);
 
         var (document, versions) = await LoadAsync(url);
 
         Assert.Single(versions);
         await using var db = database.CreateContext();
-        Assert.Equal([964L, 1250L], await db.MetricsSnapshots.Where(m => m.DocumentId == document.Id).OrderBy(m => m.CapturedAt).Select(m => m.Downloads!.Value).ToListAsync());
+        Assert.Equal([964L, 1250L], await db.MetricsSnapshots.Where(m => m.DocumentId == document.Id).OrderBy(m => m.CapturedAt).Select(m => m.Likes!.Value).ToListAsync());
     }
 
     [PostgresFact]
@@ -119,18 +119,18 @@ public sealed class PostgresContentStoreTests(PostgresDatabase database) : IClas
     {
         var url = NewUrl();
         var (job, task) = await NewTaskAsync(url);
-        var completion = Completion(job, task, T0, new TaskContent.Rejected(["missing vehicle class", "no table block (spec lists)"], new string('t', 400)));
+        var completion = Completion(job, task, T0, new TaskContent.Rejected(["missing category", "no post blocks"], new string('t', 400)));
 
         await Store().CompleteTaskAsync(completion, CancellationToken.None);
         await Store().CompleteTaskAsync(completion, CancellationToken.None); // redelivered
 
         await using var db = database.CreateContext();
         var rejection = await db.DocumentRejections.SingleAsync(r => r.CrawlTaskId == task.Id);
-        Assert.Equal(["missing vehicle class", "no table block (spec lists)"], rejection.Reasons);
+        Assert.Equal(["missing category", "no post blocks"], rejection.Reasons);
         Assert.Equal(300, rejection.Title!.Length); // trimmed to the column size
         var counts = await db.Database.SqlQuery<int>($"""
             SELECT count(*)::int AS "Value" FROM document_rejections, unnest(reasons) r(reason)
-            WHERE crawl_task_id = {task.Id} AND r.reason = 'missing vehicle class'
+            WHERE crawl_task_id = {task.Id} AND r.reason = 'missing category'
             """).ToListAsync();
         Assert.Equal(1, Assert.Single(counts));
         Assert.False(await db.Documents.AnyAsync(d => d.PageId == rejection.PageId)); // a rejected page has no document
@@ -154,7 +154,7 @@ public sealed class PostgresContentStoreTests(PostgresDatabase database) : IClas
     {
         var url = NewUrl();
         var (job, task) = await NewTaskAsync(url);
-        var valid = Valid(url, "Build with Maven in Docker.", T0, new ContentMetrics(null, 4, null, Replies: 3, Stars: 12));
+        var valid = Valid(url, "Build with Maven in Docker.", T0, new ContentMetrics(Likes: 4, Replies: 3, Stars: 12));
 
         await Store().CompleteTaskAsync(Completion(job, task, T0, new TaskContent.Document(valid)), CancellationToken.None);
 
@@ -178,7 +178,7 @@ public sealed class PostgresContentStoreTests(PostgresDatabase database) : IClas
 
         Assert.Contains(NormalizedUrl.Create(live), known);
         Assert.Contains(NormalizedUrl.Create(gone), known); // removed pages are re-checked, so they can come back
-        Assert.Empty(await Store().GetKnownPageUrlsAsync("gtaboom", 10, CancellationToken.None));
+        Assert.Empty(await Store().GetKnownPageUrlsAsync("jenkins-io", 10, CancellationToken.None));
         Assert.Single(await Store().GetKnownPageUrlsAsync("testsite", 1, CancellationToken.None));
     }
 
@@ -213,11 +213,11 @@ public sealed class PostgresContentStoreTests(PostgresDatabase database) : IClas
     private static ValidDocument Valid(string url, string text, DateTimeOffset at, ContentMetrics? metrics = null)
     {
         var candidate = new DocumentCandidate(
-            "testsite", NormalizedUrl.Create(url), DocumentKind.Page, "Editable page", null, null, new TestSiteFields(),
+            "testsite", NormalizedUrl.Create(url), DocumentKind.Page, "Editable page", null, new TestSiteFields(),
             [
                 ContentBlock.Heading("Editable page", 1),
                 ContentBlock.Paragraph(text),
-                new TableBlock("Specs", ["Spec", "Value"], [["Seats", "2"]]),
+                new TableBlock("Specs", ["Spec", "Value"], [["Retries", "2"]]),
                 ContentBlock.List(["first", "second"], ordered: false),
             ],
             metrics, at);

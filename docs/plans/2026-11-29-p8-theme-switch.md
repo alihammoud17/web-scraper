@@ -64,7 +64,7 @@ seeds and fixtures. P8 replaces the GTA-specific parts; the generic ones stay.
 - [x] 2. `feat(domain): add Jenkins site types, concepts and excluded paths`
 - [x] 3. `feat(infrastructure): add jenkins.io extractor with raw-response fixtures`
 - [x] 4. `feat(infrastructure): add Jenkins community extractor with raw-response fixtures`
-- [ ] 5. `refactor: remove the GTA sites, types, extractors and fixtures`
+- [x] 5. `refactor: remove the GTA sites, types, extractors and fixtures`
 - [ ] 6. `feat(scripts): rewrite the content demo for the Jenkins sites`
 - [ ] 7. `docs: add ADR 0014 and renumber plans P8–P14`
 
@@ -352,3 +352,24 @@ scripts/demo-versioning.sh    # TestSite: version 1 → edit → version 2 → 3
   - Synthetic fixtures: likes changed (post #3: 1 → 7, microdata and JSON-LD) and a fifth post inserted before the
     related-topics list (the extractor reads every `div.crawler-post`, wherever it is).
   - Verified: 13 extractor tests; full suite 464 passed, 0 skipped; format and Release build clean.
+- **2026-11-29: step 5, removing GTA.**
+  - **Purge migration verified twice:** `ThemeSwitchMigrationTests` migrates a throw-away database to
+    `AddThemeNeutralColumns`, inserts a gtaboom crawl with rows in every dependent table (job, tasks with lineage, page,
+    fetch, link, document with current version, block, metrics, rejection, dead letter) plus a testsite page, then
+    migrates to the latest: no RESTRICT error, no old-site rows, the testsite page kept. Live, the migrator ran it on the
+    dev database: 271 GTA pages and 230 documents purged, 3,599 TestSite pages kept. The purge uses temporary tables
+    inside the migration's transaction.
+  - The test seeds its SQL through plain Npgsql: EF's `ExecuteSqlRawAsync` reads `{…}` in JSON literals as format
+    placeholders.
+  - **Robots tests:** the cases that used the deleted Rockstar/GTA fixtures (no `*` group, a trailing space after an agent
+    name, wildcard download patterns, a longer Allow beating a Disallow) are now inline robots strings; the forum and
+    Artifact Hub fixtures stay.
+  - **The grep needs word boundaries:** a plain substring search also hits `UseAntiforgery` ("forge"), `buildingTag`
+    ("gta") and "do not forget" in jenkins.io's own HTML. With `\bgta|vehicle|\bmods?\b|newswire|\bforge\b|\bboom\b|
+    rockstar|\badder\b|truffade|plebmasters` it returns nothing in `src/` (migrations excepted) or `tests/`, fixtures
+    included.
+  - README's SQL examples (manual testing steps 1–5) inserted GTA rows that the foreign keys would now reject; they use the
+    Jenkins sites in this commit (the README rule). The rest of the README rewrite is step 7.
+  - The migrator logs one `libgssapi_krb5.so.2` line: Npgsql probing for optional Kerberos support. The connection and
+    migration proceed normally.
+  - Verified: full suite 426 passed, 0 skipped (fewer than step 4: the GTA extractor tests are gone); format and Release build clean.

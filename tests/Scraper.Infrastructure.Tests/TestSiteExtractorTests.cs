@@ -46,6 +46,6 @@ public sealed class TestSiteExtractorTests
     [Fact]
     public void Only_local_test_sites_can_use_it()
     {
-        Assert.Throws<ArgumentException>(() => new TestSiteExtractor(new AngleSharpHtmlCleaner(), "gtaboom"));
+        Assert.Throws<ArgumentException>(() => new TestSiteExtractor(new AngleSharpHtmlCleaner(), "jenkins-io"));
     }
 }

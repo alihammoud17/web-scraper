@@ -31,7 +31,7 @@ public sealed partial class TestSiteExtractor(AngleSharpHtmlCleaner cleaner, str
         using var document = Parser.ParseDocument(html);
         var title = document.QuerySelector("h1") is { } heading ? AngleSharpHtmlCleaner.TextOf(heading) : null;
         return new ExtractionResult.Extracted(new DocumentCandidate(
-            SiteId, url, DocumentKind.Page, title, VehicleName: null, PublishedAt: null, new TestSiteFields(),
+            SiteId, url, DocumentKind.Page, title, PublishedAt: null, new TestSiteFields(),
             document.Body is { } body ? cleaner.ToBlocks(body) : []));
     }
 

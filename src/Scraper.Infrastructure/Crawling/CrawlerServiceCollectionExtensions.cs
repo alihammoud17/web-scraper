@@ -59,8 +59,6 @@ public static class CrawlerServiceCollectionExtensions
         services.AddSingleton<AngleSharpHtmlCleaner>();
         services.AddSingleton<IHtmlCleaner>(provider => provider.GetRequiredService<AngleSharpHtmlCleaner>());
         services.AddSingleton<IDocumentValidator, DocumentValidator>();
-        services.AddSingleton<IContentExtractor, GtaBoomExtractor>();
-        services.AddSingleton<IContentExtractor, Gta5ModsExtractor>();
         services.AddSingleton<IContentExtractor, JenkinsIoExtractor>();
         services.AddSingleton<IContentExtractor, JenkinsCommunityExtractor>();
         // The local test sites' editable pages, for the versioning demo.

@@ -6,12 +6,12 @@ namespace Scraper.Application.Tests;
 
 public class PoliteFetcherTests
 {
-    private static readonly SiteConfig Newswire = new(
-        "newswire", "Rockstar Newswire", NormalizedUrl.Create("https://www.rockstargames.com/newswire"),
-        [NormalizedUrl.Create("https://www.rockstargames.com/newswire")], ["/newswire"],
-        FetchMode.Browser, new RateLimit(0.2m), 2, 200);
+    private static readonly SiteConfig Docs = new(
+        "jenkins-io", "jenkins.io", NormalizedUrl.Create("https://www.jenkins.io/doc"),
+        [NormalizedUrl.Create("https://www.jenkins.io/doc")], ["/doc"],
+        FetchMode.Http, new RateLimit(1m), 2, 150);
 
-    private readonly FakeSites _sites = new(Newswire);
+    private readonly FakeSites _sites = new(Docs);
     private readonly FakeRobots _robots = new();
     private readonly FakeFetcher _fetcher = new();
 
@@ -28,7 +28,7 @@ public class PoliteFetcherTests
     [Fact]
     public async Task Out_of_scope_url_is_blocked_without_a_request()
     {
-        var outcome = await Fetch("https://www.rockstargames.com/gta-v");
+        var outcome = await Fetch("https://www.jenkins.io/download");
 
         Assert.Equal(BlockReason.OutOfScope, outcome.BlockReason);
         Assert.Empty(_fetcher.Requests);
@@ -40,7 +40,7 @@ public class PoliteFetcherTests
     {
         _robots.Allowed = false;
 
-        var outcome = await Fetch("https://www.rockstargames.com/newswire/article/1");
+        var outcome = await Fetch("https://www.jenkins.io/doc/book/1");
 
         Assert.Equal(BlockReason.RobotsDisallowed, outcome.BlockReason);
         Assert.Single(_robots.Checked);
@@ -51,7 +51,7 @@ public class PoliteFetcherTests
     public async Task Allowed_url_is_fetched_with_its_validators()
     {
         var lastModified = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
-        var request = new FetchRequest(NormalizedUrl.Create("https://www.rockstargames.com/newswire"), "\"v1\"", lastModified);
+        var request = new FetchRequest(NormalizedUrl.Create("https://www.jenkins.io/doc"), "\"v1\"", lastModified);
 
         var outcome = await new PoliteFetcher(_sites, _robots, _fetcher).FetchAsync(request, CancellationToken.None);
 
@@ -66,18 +66,18 @@ public class PoliteFetcherTests
     {
         _fetcher.Next = Result(304);
 
-        Assert.Equal(PoliteFetchKind.NotModified, (await Fetch("https://www.rockstargames.com/newswire")).Kind);
+        Assert.Equal(PoliteFetchKind.NotModified, (await Fetch("https://www.jenkins.io/doc")).Kind);
     }
 
     [Fact]
     public async Task Redirect_is_reported_with_a_normalized_target_but_not_followed()
     {
-        _fetcher.Next = Result(301, location: "/newswire/article/2?utm_source=x");
+        _fetcher.Next = Result(301, location: "/doc/book/2?utm_source=x");
 
-        var outcome = await Fetch("https://www.rockstargames.com/newswire/article/1");
+        var outcome = await Fetch("https://www.jenkins.io/doc/book/1");
 
         Assert.Equal(PoliteFetchKind.Redirected, outcome.Kind);
-        Assert.Equal("https://www.rockstargames.com/newswire/article/2", outcome.RedirectTarget?.Value);
+        Assert.Equal("https://www.jenkins.io/doc/book/2", outcome.RedirectTarget?.Value);
         Assert.Single(_fetcher.Requests);
     }
 
@@ -89,7 +89,7 @@ public class PoliteFetcherTests
     {
         _fetcher.Next = Result(status);
 
-        var outcome = await Fetch("https://www.rockstargames.com/newswire");
+        var outcome = await Fetch("https://www.jenkins.io/doc");
 
         Assert.Equal(PoliteFetchKind.Failed, outcome.Kind);
         Assert.Equal(status, outcome.Result?.StatusCode);

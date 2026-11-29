@@ -39,7 +39,7 @@ public sealed class StartCrawl(ICrawlStore store, ISiteCatalog sites, ITaskQueue
         }
         if (site.FetchMode == FetchMode.Browser)
         {
-            return new StartCrawlResult.Unsupported("Browser (JS-rendered) sites need the Playwright fetcher, which arrives in P8.");
+            return new StartCrawlResult.Unsupported("Browser (JS-rendered) sites need the Playwright fetcher, which arrives in P9.");
         }
 
         var requested = command.Seeds is { Count: > 0 } given ? given : [.. site.SeedUrls.Select(u => u.Value)];

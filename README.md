@@ -124,15 +124,15 @@ print each check and a final `RESULT: PASS` or `FAIL`.
 
 ### 1. Migrations applied
 ```bash
-docker compose logs migrator   # "Applying migration ..." up to AddContentProcessing, then "Migrations applied; exiting"
+docker compose logs migrator   # "Applying migration ..." up to SwitchThemeToJenkins, then "Migrations applied; exiting"
 ```
 
 ### 2. Inspect the database
 ```sql
 \dt                                   -- 12 tables + __EFMigrationsHistory
 \d pages                              -- unique (site_id, url), FK ... ON DELETE RESTRICT
-\d document_versions                  -- unique (document_id, content_hash), index on vehicle_name
-select id, fetch_mode, requests_per_second, max_depth, max_pages from sites;   -- 6 rows: gtaboom, newswire, gta5mods, testsite (5 req/s), testsite-bench (200 req/s), testsite-versions (depth 0)
+\d document_versions                  -- unique (document_id, content_hash), GIN index on concepts
+select id, fetch_mode, requests_per_second, max_depth, max_pages from sites;   -- 6 rows: jenkins-io (1 req/s), jenkins-community (0.5), artifacthub (0.2, Browser), testsite (5), testsite-bench (200), testsite-versions (depth 0)
 ```
 Crawls (step 7) fill `crawl_jobs`, `crawl_tasks`, `pages`, `page_fetches` and `links`; content pages also fill `documents`,
 `document_versions`, `content_blocks`, `metrics_snapshots` or `document_rejections` (step 10).
@@ -140,7 +140,7 @@ Crawls (step 7) fill `crawl_jobs`, `crawl_tasks`, `pages`, `page_fetches` and `l
 ### 3. Idempotency: the same write twice adds one row
 ```sql
 insert into pages (id, site_id, url, first_seen_at)
-values (gen_random_uuid(), 'gtaboom', 'https://www.gtaboom.com/vehicles/adder-80bd', now())
+values (gen_random_uuid(), 'jenkins-io', 'https://www.jenkins.io/doc/book/pipeline/jenkinsfile', now())
 on conflict (site_id, url) do nothing;
 -- run it again: INSERT 0 0
 select count(*) from pages;           -- 1
@@ -149,10 +149,11 @@ select count(*) from pages;           -- 1
 ### 4. Unchanged content creates no new version
 ```sql
 insert into documents (id, page_id, kind, first_seen_at)
-select gen_random_uuid(), id, 'Vehicle', now() from pages limit 1;
+select gen_random_uuid(), id, 'Documentation', now() from pages limit 1;
 
 insert into document_versions (id, document_id, version_number, content_hash, captured_at, title, site_fields)
-select gen_random_uuid(), id, 1, repeat('a', 64), now(), 'Adder', '{"site":"gtaboom"}' from documents
+select gen_random_uuid(), id, 1, repeat('a', 64), now(), 'Using a Jenkinsfile',
+       '{"site":"jenkins-io","pageKind":"Documentation","plugins":[],"authors":[]}' from documents
 on conflict (document_id, content_hash) do nothing;
 -- run it again: INSERT 0 0
 ```
@@ -160,7 +161,7 @@ on conflict (document_id, content_hash) do nothing;
 ### 5. Pages are marked removed, never deleted
 ```sql
 update pages set removed_at = now();                 -- how "removed" is recorded
-delete from sites where id = 'gtaboom';              -- ERROR: still referenced (RESTRICT)
+delete from sites where id = 'jenkins-io';           -- ERROR: still referenced (RESTRICT)
 delete from pages;                                   -- ERROR: referenced by documents
 ```
 

@@ -1,7 +1,7 @@
 namespace Scraper.Domain.Content;
 
 /// <summary>
-/// Volatile counters (GTA5-Mods downloads, likes, views) captured at one point in time. Kept as a
+/// Volatile counters (forum likes, views and replies; Artifact Hub stars) captured at one point in time. Kept as a
 /// separate time series and never part of the content hash, so they can't create fake versions (ADR 0009).
 /// One snapshot per crawl task, so a redelivered message doesn't add a second one.
 /// </summary>
@@ -19,7 +19,6 @@ public sealed class MetricsSnapshot
 
     public DateTimeOffset CapturedAt { get; private set; }
 
-    public long? Downloads { get; private set; }
 
     public long? Likes { get; private set; }
 
@@ -32,10 +31,8 @@ public sealed class MetricsSnapshot
     public long? Stars { get; private set; }
 
     public static MetricsSnapshot Capture(
-        Guid documentId, Guid crawlTaskId, DateTimeOffset capturedAt, long? downloads, long? likes, long? views,
-        long? replies = null, long? stars = null)
+        Guid documentId, Guid crawlTaskId, DateTimeOffset capturedAt, long? likes, long? views, long? replies, long? stars)
     {
-        ThrowIfNegative(downloads, nameof(downloads));
         ThrowIfNegative(likes, nameof(likes));
         ThrowIfNegative(views, nameof(views));
         ThrowIfNegative(replies, nameof(replies));
@@ -46,7 +43,6 @@ public sealed class MetricsSnapshot
             DocumentId = documentId,
             CrawlTaskId = crawlTaskId,
             CapturedAt = capturedAt,
-            Downloads = downloads,
             Likes = likes,
             Views = views,
             Replies = replies,

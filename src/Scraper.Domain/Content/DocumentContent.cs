@@ -11,7 +11,6 @@ public sealed class DocumentContent
 {
     public DocumentContent(
         string title,
-        string? vehicleName,
         DateTimeOffset? publishedAt,
         SiteFields siteFields,
         IReadOnlyList<Block> blocks)
@@ -20,16 +19,12 @@ public sealed class DocumentContent
         ArgumentNullException.ThrowIfNull(siteFields);
         ArgumentNullException.ThrowIfNull(blocks);
         Title = title;
-        VehicleName = vehicleName;
         PublishedAt = publishedAt;
         SiteFields = siteFields;
         Blocks = blocks;
     }
 
     public string Title { get; }
-
-    /// <summary>The cross-site join key for Phase 2; null when the page isn't about one vehicle.</summary>
-    public string? VehicleName { get; }
 
     public DateTimeOffset? PublishedAt { get; }
 
@@ -41,7 +36,6 @@ public sealed class DocumentContent
     {
         var writer = new CanonicalWriter();
         writer.Add("title", Title);
-        writer.Add("vehicle", VehicleName);
         writer.Add("published", PublishedAt?.UtcDateTime.ToString("O", CultureInfo.InvariantCulture));
         writer.Add("site", SiteFields.Site);
 

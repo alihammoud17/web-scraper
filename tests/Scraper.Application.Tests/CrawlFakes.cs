@@ -14,8 +14,8 @@ internal sealed class CrawlFakes
         [], FetchMode.Http, new RateLimit(5m), maxDepth: 2, maxPages: 100);
 
     public static readonly SiteConfig BrowserSite = new(
-        "newswire", "Newswire", NormalizedUrl.Create("https://www.rockstargames.com/newswire"), [NormalizedUrl.Create("https://www.rockstargames.com/newswire")],
-        ["/newswire"], FetchMode.Browser, new RateLimit(0.2m), 2, 200);
+        "artifacthub", "Artifact Hub", NormalizedUrl.Create("https://artifacthub.io/"), [NormalizedUrl.Create("https://artifacthub.io/packages/search")],
+        ["/packages"], FetchMode.Browser, new RateLimit(0.2m), 1, 200);
 
     public List<string> Events { get; } = [];
 

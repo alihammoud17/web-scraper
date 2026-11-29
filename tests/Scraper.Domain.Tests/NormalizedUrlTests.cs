@@ -5,7 +5,7 @@ namespace Scraper.Domain.Tests;
 public class NormalizedUrlTests
 {
     [Theory]
-    [InlineData("HTTP://GTACars.NET/Vehicle/Adder", "http://gtacars.net/Vehicle/Adder")]
+    [InlineData("HTTP://WWW.Jenkins.IO/Doc/Book", "http://www.jenkins.io/Doc/Book")]
     [InlineData("https://example.com:443/a", "https://example.com/a")]
     [InlineData("http://example.com:80/a", "http://example.com/a")]
     [InlineData("https://example.com:8080/a", "https://example.com:8080/a")]
@@ -27,7 +27,7 @@ public class NormalizedUrlTests
 
     [Theory]
     [InlineData("HTTPS://Example.com:443/Path/?utm_campaign=1&z=1&a=2#top")]
-    [InlineData("https://www.gta5-mods.com/vehicles/2")]
+    [InlineData("https://community.jenkins.io/c/using-jenkins/7")]
     [InlineData("https://example.com/a%2fb?q=%c3%a9")]
     public void Normalizing_twice_gives_the_same_value(string input)
     {
@@ -40,17 +40,17 @@ public class NormalizedUrlTests
     [Fact]
     public void Path_case_is_kept()
     {
-        Assert.Equal("https://gtacars.net/gta5/Adder", NormalizedUrl.Create("https://gtacars.net/gta5/Adder").Value);
+        Assert.Equal("https://www.jenkins.io/doc/Book/Pipeline", NormalizedUrl.Create("https://www.jenkins.io/doc/Book/Pipeline").Value);
     }
 
     [Theory]
-    [InlineData("/vehicles/3", "https://www.gta5-mods.com/vehicles/3")]
-    [InlineData("3", "https://www.gta5-mods.com/vehicles/3")]
-    [InlineData("../tools", "https://www.gta5-mods.com/tools")]
+    [InlineData("/c/using-jenkins/8", "https://community.jenkins.io/c/using-jenkins/8")]
+    [InlineData("8", "https://community.jenkins.io/c/using-jenkins/8")]
+    [InlineData("../latest", "https://community.jenkins.io/c/latest")]
     [InlineData("https://other.example/x", "https://other.example/x")]
     public void Relative_href_resolves_against_the_base(string href, string expected)
     {
-        var baseUri = new Uri("https://www.gta5-mods.com/vehicles/2");
+        var baseUri = new Uri("https://community.jenkins.io/c/using-jenkins/7");
 
         Assert.True(NormalizedUrl.TryCreate(href, baseUri, out var url));
         Assert.Equal(expected, url.Value);
@@ -59,8 +59,8 @@ public class NormalizedUrlTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    [InlineData("/vehicles/3")]
-    [InlineData("vehicles/3")]
+    [InlineData("/c/using-jenkins/8")]
+    [InlineData("c/using-jenkins/8")]
     [InlineData("ftp://example.com/file")]
     [InlineData("mailto:someone@example.com")]
     [InlineData("javascript:alert(1)")]
@@ -97,7 +97,7 @@ public class NormalizedUrlTests
     }
 
     [Theory]
-    [InlineData("https://www.gta5-mods.com/vehicles/2?b=1&a=2", "https", "www.gta5-mods.com", "www.gta5-mods.com", "/vehicles/2", "/vehicles/2?a=2&b=1")]
+    [InlineData("https://community.jenkins.io/latest?page=2&no_definitions=true", "https", "community.jenkins.io", "community.jenkins.io", "/latest", "/latest?no_definitions=true&page=2")]
     [InlineData("http://testsite:8080/pages/1", "http", "testsite", "testsite:8080", "/pages/1", "/pages/1")]
     [InlineData("https://Example.com:443", "https", "example.com", "example.com", "/", "/")]
     public void Exposes_its_parts(string input, string scheme, string host, string authority, string path, string pathAndQuery)

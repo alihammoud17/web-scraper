@@ -7,15 +7,19 @@ public class RobotsTxtTests
 {
     private const string Us = "DistributedScraperBot";
 
-    // ---- Captured fixtures (tests/Scraper.Domain.Tests/Fixtures/robots, captured 2026-11-27, gtaboom 2026-11-29) ----
+    // ---- Captured fixtures (tests/Scraper.Domain.Tests/Fixtures/robots, captured 2026-11-29) are below the RFC cases ----
+
+    // ---- Real-world shapes, inline ----
+
+    private const string NamedBotsOnly = "User-agent: ClaudeBot\nDisallow: /\n\nUser-agent: CCBot\nDisallow: /\n\n"
+        + "User-agent: GPTBot\nDisallow: /\n\nUser-agent: Applebot-Extended \nDisallow: /\n";
 
     [Theory]
     [InlineData("/")]
-    [InlineData("/newswire")]
-    [InlineData("/newswire/article/39akk424a9oo53/grand-theft-auto-vi-now-available")]
-    public void Rockstar_allows_us_everywhere_because_it_has_no_star_group(string path)
+    [InlineData("/doc/book/pipeline/jenkinsfile/")]
+    public void A_file_with_only_named_bot_groups_allows_us_everywhere(string path)
     {
-        Assert.True(Fixture("rockstar").IsAllowed(Us, path));
+        Assert.True(RobotsTxt.Parse(NamedBotsOnly).IsAllowed(Us, path)); // no group for us and no * group: allow all
     }
 
     [Theory]
@@ -23,38 +27,32 @@ public class RobotsTxtTests
     [InlineData("CCBot")]
     [InlineData("gptbot")]
     [InlineData("Applebot-Extended")] // the file has a trailing space after this name
-    public void Rockstar_blocks_the_named_ai_bots(string bot)
+    public void Named_bots_are_blocked_case_insensitively_and_despite_trailing_spaces(string bot)
     {
-        Assert.False(Fixture("rockstar").IsAllowed(bot, "/newswire"));
+        Assert.False(RobotsTxt.Parse(NamedBotsOnly).IsAllowed(bot, "/doc/"));
     }
 
     [Theory]
-    [InlineData("/", true)]
-    [InlineData("/vehicles/adder-80bd", true)]
-    [InlineData("/gta-v-vehicles-database-1fbe/page/2", true)]
-    [InlineData("/account", false)]
-    [InlineData("/account-deletion", false)]
-    [InlineData("/newsletter/weekly", false)]
-    [InlineData("/api", false)]
-    [InlineData("/api/vehicles", false)]
-    [InlineData("/api/cheats/gta5", true)] // the longer Allow wins over Disallow: /api
-    public void Gtaboom_allows_the_vehicle_pages_and_disallows_accounts_and_the_api(string path, bool allowed)
-    {
-        Assert.Equal(allowed, Fixture("gtaboom").IsAllowed(Us, path));
-    }
-
-    [Theory]
-    [InlineData("/vehicles/adder/download/123", false)]
-    [InlineData("/tools/some-tool/download/9", false)]
-    [InlineData("/search/adder", false)]
+    [InlineData("/plugins/git/download/123", false)]
+    [InlineData("/search/maven", false)]
     [InlineData("/search/", false)]
-    [InlineData("/vehicles/adder", true)]
-    [InlineData("/vehicles/2", true)]
+    [InlineData("/plugins/git", true)]
     [InlineData("/search", true)]
-    [InlineData("/vehicles/download", true)] // the pattern needs /vehicles/<something>/download/
-    public void Gta5mods_blocks_download_and_search_patterns(string path, bool allowed)
+    [InlineData("/plugins/download", true)] // the pattern needs /<segment>/<something>/download/
+    public void Wildcard_patterns_match_only_their_shape(string path, bool allowed)
     {
-        Assert.Equal(allowed, Fixture("gta5mods").IsAllowed(Us, path));
+        var robots = RobotsTxt.Parse("User-agent: *\nDisallow: /*/*/download/*\nDisallow: /search/*\n");
+        Assert.Equal(allowed, robots.IsAllowed(Us, path));
+    }
+
+    [Theory]
+    [InlineData("/api", false)]
+    [InlineData("/api/users", false)]
+    [InlineData("/api/public/status", true)] // the longer Allow wins over Disallow: /api
+    public void A_longer_allow_carves_an_exception_out_of_a_disallow(string path, bool allowed)
+    {
+        var robots = RobotsTxt.Parse("User-agent: *\nAllow: /\nAllow: /api/public/\nDisallow: /api\n");
+        Assert.Equal(allowed, robots.IsAllowed(Us, path));
     }
 
     // ---- RFC 9309 behaviour ----
@@ -142,8 +140,8 @@ public class RobotsTxtTests
     {
         var robots = RobotsTxt.Parse("User-agent: *\nDisallow: /*?sort=");
 
-        Assert.False(robots.IsAllowed(Us, "/vehicles?sort=new"));
-        Assert.True(robots.IsAllowed(Us, "/vehicles"));
+        Assert.False(robots.IsAllowed(Us, "/latest?sort=new"));
+        Assert.True(robots.IsAllowed(Us, "/latest"));
     }
 
     [Fact]

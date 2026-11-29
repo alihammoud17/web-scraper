@@ -26,9 +26,6 @@ internal static class SiteFieldsJsonConverter
                 UnknownDerivedTypeHandling = System.Text.Json.Serialization.JsonUnknownDerivedTypeHandling.FailSerialization,
                 DerivedTypes =
                 {
-                    new JsonDerivedType(typeof(GtaBoomFields), GtaBoomFields.SiteKey),
-                    new JsonDerivedType(typeof(NewswireFields), NewswireFields.SiteKey),
-                    new JsonDerivedType(typeof(Gta5ModsFields), Gta5ModsFields.SiteKey),
                     new JsonDerivedType(typeof(TestSiteFields), TestSiteFields.SiteKey),
                     new JsonDerivedType(typeof(JenkinsDocFields), JenkinsDocFields.SiteKey),
                     new JsonDerivedType(typeof(ForumTopicFields), ForumTopicFields.SiteKey),
