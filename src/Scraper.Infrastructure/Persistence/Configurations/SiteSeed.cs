@@ -62,15 +62,15 @@ internal static class SiteSeed
     ];
 
     /// <summary>
-    /// When an Artifact Hub page has rendered (P9 step 1 and step 5 captures): a package page once its README <b>and</b> its
-    /// star count are there (stars arrive from a later API call), the app's "not found" view, or a search page's package
-    /// cards. Cards exclude related-package links and in-page README anchors (<c>#parameters</c>), which would otherwise
-    /// match on a package page before its star count is rendered.
+    /// When an Artifact Hub page has rendered (P9 captures and live run): a package page once its **star count** shows (it
+    /// comes from the last API call, after the README, and also exists on packages without a README), the app's "not
+    /// found" view, or a search page's package cards. Cards exclude related-package links, links inside the README and
+    /// in-page anchors (<c>#parameters</c>, <c>#views</c>): any of those matched on package pages before the star count did.
     /// </summary>
     private const string ArtifactHubReady =
-        "body:has([data-testid='readme']) div:has(button[aria-label='Star package']) > span.badge, [class*='noDataWrapper'], "
-        + "a[href^='/packages/tekton-']:not([data-testid='relatedPackageLink']):not([href*='#']), "
-        + "a[href^='/packages/argo-']:not([data-testid='relatedPackageLink']):not([href*='#'])";
+        "div:has(button[aria-label='Star package']) > span.badge, [class*='noDataWrapper'], "
+        + "a[href^='/packages/tekton-']:not([data-testid='relatedPackageLink']):not([data-testid='readme'] a):not([href*='#']), "
+        + "a[href^='/packages/argo-']:not([data-testid='relatedPackageLink']):not([data-testid='readme'] a):not([href*='#'])";
 
     private static SiteConfig Site(
         string id, string name, string baseUrl, string[] allowedPathPrefixes, FetchMode fetchMode,

@@ -42,7 +42,7 @@ in `SiteConfig`.
 - [x] 3. `feat(browser): add the Playwright fetcher for browser sites`
 - [x] 4. `feat(api): enable browser sites in POST /crawls`
 - [x] 5. `feat(infrastructure): add Artifact Hub extractor with rendered fixtures`
-- [ ] 6. `feat(scripts): add the browser demo and the live 500+ page crawl`
+- [x] 6. `feat(scripts): add the browser demo and the live 500+ page crawl`
 - [ ] 7. `docs: add ADR 0015 and update docs for P9`
 
 ### 1. Compliance check for Artifact Hub (outside the maintenance window)
@@ -533,3 +533,47 @@ in `SiteConfig`.
   - The store test for `stars` already existed (P8), so no new store test.
   - Verified: full suite 486 passed, 0 skipped (Domain 184, Application 109, Infrastructure 177, Browser 16); format and
     Release build clean.
+- **2026-11-30: step 6, demos, the live run and what it found (17:25–19:10 UTC).**
+  - **`demo-browser.sh` PASS (41 s).** Two checks were the script's own mistakes on its first run, and were fixed:
+    - robots.txt was 0 requests, not 1: it's cached in Redis for 24 h, so the check is "at most 1";
+    - the closest gap between navigations measured at the server was 0.13 s. Tokens are 0.2 s apart, but opening a page
+      takes a varying time after the token, so server-side gaps jitter. The check now uses the busiest 1-second window,
+      like `tools/check-rate.sh` (3 navigations, limit 5).
+    - The plan's "≥ 10 pages" was corrected to exactly 5 in step 4.
+  - **`demo-live-sites.sh`, first run (4 workers, 47.6 min): all done criteria met, one FAIL.**
+    - Artifact Hub: 145 pages, **136 documents**, 2 rejections, 1 dead letter.
+    - Forum: **600 pages** (49 listings at depth 0, 551 topics at depth 1), **551 documents**, 0 rejections.
+    - jenkins.io: 300 pages, **219 documents**, 30 rejections (all `/doc/developer/…`: the developer guide has another
+      layout, as P8 saw for its index. Reported, not stored; left as is).
+    - Artifact Hub table blocks present; 0 challenges; 0 `/u/` pages.
+    - Top concepts across the three sites: github 330, docker 207, credentials 193, agent 191, kubernetes 154, git 150,
+      tekton 122.
+    - Workers: memory median about 280 MiB, max 298–463 MiB; CPU max 54–65 %, median 0 % (they mostly wait for tokens).
+    - Image sizes: worker 5.71 GB on disk (1.5 GB compressed; the Playwright base image ships Chromium, Firefox and
+      WebKit), API 116 MB compressed. No compose memory limit is needed at these numbers.
+    - **FAIL: 3 packages had no stars snapshot.**
+  - **Cause of the FAIL: the ready selector matched too early on some packages.**
+    - Packages with a README: an in-page `#` anchor or a README link to another package matched the "search card" part.
+    - Packages without a README ("This package version does not provide a README file") never match
+      `body:has([data-testid='readme'])`. So 2 were rejected early (via an anchor) and 1 (`collect-keyless-params`) timed
+      out five times and was dead-lettered.
+    - **Fix:** a package page is ready when its star count shows. Stars come from the last API call (README before
+      stars on all 12 captured packages), and they also exist without a README. Card matches exclude README links and
+      `#` anchors (migration `FixArtifactHubReadySelector`).
+    - Rejection reason "no README (the publisher provides none)", fixture `task-no-readme.html`, test.
+    - Verified on exactly the affected packages with the real fetcher before the code change.
+  - **Artifact Hub alone after the fix, two runs (4 workers):**
+    - 136 documents, **every one with a stars snapshot**, 3 "no README" rejections, 0 dead letters, **0 new versions**
+      on re-crawl (star counts don't create versions).
+    - The first run took **27.1 min** because of four pauses (239, 306, 62 and 307 s) in which no worker finished a page,
+      with no errors and no retries. The worker logs were lost when the script recreated the workers.
+    - A **logged** re-run took **12.1 min**, matching the 12.5-minute estimate: 146 navigations, median gap 5.0 s, max
+      8 s, no errors, no retries, 0 new versions. **The pauses weren't reproduced and their cause isn't known**; recorded
+      as a risk, not explained away.
+  - **The estimates were per site, the run was shared.** Artifact Hub took 47.5 min in the three-site run vs 12.1 alone:
+    with one queue and prefetch 1, a worker holding an Artifact Hub task waits up to 5 s for that site's token while
+    forum and jenkins.io tasks queue behind it (head-of-line blocking; ADR 0011 already named the frontier's job to
+    spread work). Not fixed in P9: crawl time isn't a done criterion. It belongs to the benchmark/frontier work (P12, or
+    a plan of its own), and the README says so.
+  - Extra live load from these checks: three Artifact Hub crawls of 146 navigations each (all at 0.2 req/s, outside the
+    maintenance window) and 6 + 6 capture navigations.
