@@ -11,11 +11,12 @@ tools such as maven, docker, kubernetes), stored per version and not hashed (Pha
 | Site | Requirement | Target | Notes |
 |---|---|---|---|
 | A `jenkins-io` | Mostly static HTML | jenkins.io (`/doc/`, `/blog/`) | Asciidoctor HTML: docs, the Pipeline steps reference, blog posts; real data **tables** (extra content type) and Jenkinsfile code. No robots.txt (404). Content CC BY-SA 4.0 |
-| B `artifacthub` | JS-rendered | Artifact Hub (`/packages`) | SPA: Tekton tasks and pipelines, Argo templates. Seeded; crawled with Playwright in P9. Package READMEs belong to their publishers |
-| C `jenkins-community` | Paginated, 500+ pages | community.jenkins.io (Discourse) | `/latest?page=N` and `/c/…` listings plus topics `/t/…`; plain crawler HTML, never the `.json` API. Posts CC BY 3.0 (LF terms); author handles only |
+| B `artifacthub` | JS-rendered | Artifact Hub (`/packages`) | SPA: Tekton tasks and pipelines, Argo templates, rendered with Playwright (one token per navigation, 0.2 req/s; search pages 1–7 seeded). Package READMEs belong to their publishers |
+| C `jenkins-community` | Paginated, 500+ pages | community.jenkins.io (Discourse) | `/latest?page=N` and `/c/…` listings (pagination: they stay at depth 0) plus topics `/t/…` (depth 1), 600 pages; plain crawler HTML, never the `.json` API. Posts CC BY 3.0 (LF terms); author handles only |
 
 Compliance notes per site: `docs/compliance/sites.md` (never crawl the forum's user pages `/u/` or use its JSON API,
-cite source and licence, never bypass a bot challenge), including the **Phase 2 compliance gate**.
+cite source and licence, never bypass a bot challenge, never crawl Artifact Hub during an announced maintenance window),
+including the **Phase 2 compliance gate**.
 
 Stack: .NET 10 / C# 14, ASP.NET Core minimal API, Worker Service, Blazor Web App (Interactive
 Server), RabbitMQ 4 (quorum queues + DLX) via raw `RabbitMQ.Client` 7 (no MassTransit), Redis,
@@ -34,26 +35,29 @@ asserts, **no FluentAssertions**), GitHub Actions. Auth (later): API-issued JWT 
 ```
 src/Scraper.Domain                  entities, value objects (NormalizedUrl, ContentHash, pages, documents, versions), RobotsTxt, document rejections,
                                     site fields (JenkinsDocFields, ForumTopicFields, ArtifactHubPackageFields, TestSiteFields)
-src/Scraper.Application             crawl ports, PoliteFetcher, RetryPolicy, use cases (ProcessCrawlTask, StartCrawl, RetryDeadLetter, RecordDeadLetter)
+src/Scraper.Application             crawl ports (IFetcher, IBrowserFetcher, …), PoliteFetcher (routes on FetchMode), RetryPolicy, crawl exceptions,
+                                    use cases (ProcessCrawlTask, StartCrawl, RetryDeadLetter, RecordDeadLetter)
                                     Content/: IHtmlCleaner, IContentExtractor, IDocumentValidator + DocumentValidator, ConceptTagger (rules)
 src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, migrations, snake_case), Redis, RabbitMQ; AddInfrastructure()
                                     Crawling/: HttpFetcher, Redis rate limiter (token-bucket.lua), seen set, budget, robots cache, link extractor
                                     Messaging/: RabbitMQ topology, consumer, confirmed publisher; Persistence/Stores/: PostgresCrawlStore
-                                    Content/: AngleSharpHtmlCleaner, JenkinsIoExtractor, JenkinsCommunityExtractor, TestSiteExtractor
+                                    Content/: AngleSharpHtmlCleaner, JenkinsIoExtractor, JenkinsCommunityExtractor, ArtifactHubExtractor (rendered DOM), TestSiteExtractor
                                     AddCrawlQueue() (API + worker), AddCrawler() (worker)
-src/Scraper.Infrastructure.Browser  Playwright (empty until P9)
+src/Scraper.Infrastructure.Browser  Playwright: PlaywrightBrowser (one Chromium + context per worker), PlaywrightFetcher, BrowserChallenge; AddBrowserFetching() (worker)
 src/Scraper.Contracts               API DTOs (HealthResponse)
 src/Scraper.Api                     minimal API: /health (+queueLength), POST /crawls, POST /dead-letters/{taskId}/retry, --migrate-only
 src/Scraper.Worker                  CrawlTaskConsumerService, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
 src/Scraper.Web                     Blazor dashboard; calls the API via named HttpClient "Api"
-tools/Scraper.TestSite              local site: robots.txt, /pages, /tree (585 pages), failure endpoints (/delay, /flaky, /hang, /fail), /editable, HIT log (with host)
-                                    three sites in one container: testsite:8080 (5 req/s) and the compose aliases testsite-bench:8080 (200 req/s, benchmark)
-                                    and testsite-versions:8080 (/editable only, versioning demo); /editable supports POST (edit) and DELETE (410)
+tools/Scraper.TestSite              local site: robots.txt, /pages, /tree (585 pages), failure endpoints (/delay, /flaky, /hang, /fail), /editable,
+                                    /js pages (links added by script; JsPages.cs), HIT log (with host). Four sites in one container: testsite:8080
+                                    (5 req/s) and the compose aliases testsite-bench:8080 (200 req/s, benchmark), testsite-versions:8080 (/editable
+                                    only, versioning demo) and testsite-browser:8080 (Browser, /js, browser demo); /editable supports POST and DELETE
 tools/check-rate.sh                 proves the shared rate limit from TestSite's log
-scripts/                            fault-tolerance demos (worker kill, timeout, 429, DLQ), demo-versioning.sh, demo-content.sh (live sites)
+scripts/                            fault-tolerance demos (worker kill, timeout, 429, DLQ), demo-versioning.sh, demo-browser.sh (TestSite),
+                                    demo-content.sh and demo-live-sites.sh (live sites; the latter is P9's 500+ page, 100+ documents run)
                                     + benchmark (benchmark-tree.sh [workers] [testsite|bench]), each prints PASS/FAIL
 tests/*                             xUnit test projects
-docs/decisions                      ADRs 0001–0014
+docs/decisions                      ADRs 0001–0015
 docs/plans                          approved step plans (saved with /save-plan); index + numbering in docs/plans/README.md
 docs/compliance/sites.md            robots.txt / terms / rate limits per site
 docs/CHANGELOG.md                   every notable change, newest first
@@ -94,7 +98,9 @@ changelog lists the *what* across the project.
 - Current settings: `ConnectionStrings__Postgres`, `ConnectionStrings__Redis`, `RabbitMQ__Host`,
   `RabbitMQ__Username`, `RabbitMQ__Password`, `Jwt__SigningKey`, `Seed__AdminPassword`,
   `Seed__ViewerPassword`, `Crawler__UserAgent`, `Crawler__ProbeUrl` (optional, worker), `Api__BaseUrl`,
-  and optional worker tuning `Queue__MaxAttempts`, `Queue__RetryDelays`, `Crawler__AttemptTimeoutSeconds`.
+  and optional worker tuning `Queue__MaxAttempts`, `Queue__RetryDelays`, `Crawler__AttemptTimeoutSeconds` (also the
+  browser's per-navigation deadline). Tests: `SCRAPER_TEST_REDIS`, `SCRAPER_TEST_POSTGRES`, `SCRAPER_TEST_RABBITMQ`,
+  `SCRAPER_TEST_BROWSER=1` (needs Chromium for the pinned Playwright version).
 
 ## Phase 2 requirement (design for it now)
 Phase 2 adds RAG over the crawled content. **Store structured blocks (headings, paragraphs,
