@@ -40,9 +40,13 @@ public class StartCrawlTests
     }
 
     [Fact]
-    public async Task Browser_sites_are_not_supported_yet()
+    public async Task Browser_sites_start_a_job_like_http_sites()
     {
-        Assert.IsType<StartCrawlResult.Unsupported>(await UseCase.ExecuteAsync(new StartCrawlCommand("artifacthub"), CancellationToken.None));
+        // Since P9 the worker renders them with Playwright; the job and its seeds are the same as for an HTTP site.
+        var result = await UseCase.ExecuteAsync(new StartCrawlCommand("artifacthub"), CancellationToken.None);
+
+        Assert.IsType<StartCrawlResult.Started>(result);
+        Assert.Equal("https://artifacthub.io/packages/search", Assert.Single(_fakes.Queue.Published).Url);
     }
 
     [Fact]

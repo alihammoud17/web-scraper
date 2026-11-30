@@ -24,6 +24,9 @@ RUN dotnet publish src/Scraper.Worker/Scraper.Worker.csproj -c Release -o /app -
 FROM mcr.microsoft.com/playwright/dotnet:v1.65.1-noble
 WORKDIR /app
 COPY --from=build /app .
+# Playwright starts its bundled Node.js driver as a child process. Publishing leaves it executable by its owner (root)
+# only, so pwuser got "Permission denied" at the first navigation: make it executable for everyone (files stay root's).
+RUN chmod a+rx /app/.playwright/node/*/node
 # pwuser is the non-root user that the Playwright image provides.
 USER pwuser
 ENTRYPOINT ["dotnet", "Scraper.Worker.dll"]

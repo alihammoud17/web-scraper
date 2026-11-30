@@ -1,5 +1,4 @@
 using Scraper.Domain.Crawling;
-using Scraper.Domain.Sites;
 using Scraper.Domain.Urls;
 
 namespace Scraper.Application.Crawling;
@@ -15,8 +14,6 @@ public abstract record StartCrawlResult
     public sealed record Started(Guid JobId, int SeedCount) : StartCrawlResult;
 
     public sealed record SiteNotFound : StartCrawlResult;
-
-    public sealed record Unsupported(string Reason) : StartCrawlResult;
 
     public sealed record InvalidSeeds(IReadOnlyList<string> Seeds) : StartCrawlResult;
 
@@ -37,11 +34,6 @@ public sealed class StartCrawl(ICrawlStore store, ISiteCatalog sites, ITaskQueue
         {
             return new StartCrawlResult.SiteNotFound();
         }
-        if (site.FetchMode == FetchMode.Browser)
-        {
-            return new StartCrawlResult.Unsupported("Browser (JS-rendered) sites need the Playwright fetcher, which arrives in P9.");
-        }
-
         var requested = command.Seeds is { Count: > 0 } given ? given : [.. site.SeedUrls.Select(u => u.Value)];
         var invalid = requested.Where(s => !NormalizedUrl.TryCreate(s, null, out var url) || !site.IsInScope(url)).ToList();
         if (invalid.Count > 0)

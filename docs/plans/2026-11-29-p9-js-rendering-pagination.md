@@ -40,7 +40,7 @@ in `SiteConfig`.
 - [x] 1. `docs(compliance): record the Artifact Hub rendered check and terms` (with this plan file)
 - [x] 2. `feat(crawl): add pagination-aware depth for listing pages`
 - [x] 3. `feat(browser): add the Playwright fetcher for browser sites`
-- [ ] 4. `feat(api): enable browser sites in POST /crawls`
+- [x] 4. `feat(api): enable browser sites in POST /crawls`
 - [ ] 5. `feat(infrastructure): add Artifact Hub extractor with rendered fixtures`
 - [ ] 6. `feat(scripts): add the browser demo and the live 500+ page crawl`
 - [ ] 7. `docs: add ADR 0015 and update docs for P9`
@@ -478,3 +478,21 @@ in `SiteConfig`.
       `/js/1` with an empty link list.
     - A crawl through the queue in compose needs step 4 (`POST /crawls` still refuses browser sites); `demo-browser.sh`
       (step 6) runs it end to end.
+- **2026-11-30: step 4, browser sites in `POST /crawls`.**
+  - As planned: the `Browser` branch in `StartCrawl`, the `Unsupported` result (nothing else used it) and its 400 mapping
+    in `CrawlEndpoints` are removed. The test "browser sites are not supported yet" became "browser sites start a job
+    like HTTP sites".
+  - **The first compose crawl found a deployment bug the tests couldn't:** `POST /crawls {"siteId":"testsite-browser"}`
+    dead-lettered its seed with `Win32Exception (13): … '/app/.playwright/node/linux-arm64/node' … Permission denied`.
+    Playwright starts a bundled Node.js driver; in the image it was `-rwxr--r-- root`, and the worker runs as `pwuser`.
+    The browser tests run on the host, so they never saw it. **Fix:** the Dockerfile runs
+    `chmod a+rx /app/.playwright/node/*/node` before `USER pwuser`; the files stay owned by root (it belongs to step 3's
+    work, committed here because this step found it).
+    - The failure was dead-lettered at once, not retried: `Win32Exception` is "unknown" to `FailureClassifier`. Kept as
+      is: a broken browser install is a deployment bug that retrying can't fix, and the dead-letter entry shows it.
+  - **Re-run after the fix (compose, 1 worker):** the job completed with 5 pages, all `fetch_mode = Browser`: `/js/1`
+    (depth 0), `/js/2`, `/js/3` (depth 1), `/js/4`, `/js/5` (depth 2). These links exist only after the script runs.
+    TestSite's log shows one request per page, `robots.txt` once (over HTTP) and **0 requests for `/js/pixel.png`**
+    (images blocked). The plan's "≥ 10 pages" for the demo was wrong: depth 2 from `/js/1` reaches exactly 5 pages
+    (1 + 2 + 2, `/js/4` is linked twice), so `demo-browser.sh` expects exactly 5.
+  - Verified: Application tests 109 passed; format and Release build clean.
