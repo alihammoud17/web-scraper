@@ -31,7 +31,6 @@ public static class CrawlEndpoints
         {
             StartCrawlResult.Started started => Results.Accepted(uri: null, new StartCrawlResponse(started.JobId, started.SeedCount)),
             StartCrawlResult.SiteNotFound => Results.Problem($"No site '{request.SiteId}'.", statusCode: StatusCodes.Status404NotFound),
-            StartCrawlResult.Unsupported unsupported => Results.Problem(unsupported.Reason, statusCode: StatusCodes.Status400BadRequest),
             StartCrawlResult.InvalidSeeds invalid => Results.ValidationProblem(new Dictionary<string, string[]>
             {
                 ["seeds"] = [.. invalid.Seeds.Select(s => $"'{s}' is not a URL inside site '{request.SiteId}'.")],

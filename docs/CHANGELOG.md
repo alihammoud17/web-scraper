@@ -53,6 +53,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `Crawler__AttemptTimeoutSeconds`.
 
 ### Changed
+- **`POST /crawls` accepts browser sites** (P9 step 4): the 400 "needs the Playwright fetcher" answer and the
+  `StartCrawlResult.Unsupported` result are gone; `artifacthub` and `testsite-browser` start jobs like HTTP sites.
 - `UnknownSiteException` and `ResponseTooLargeException` moved from Infrastructure to `Scraper.Application.Crawling`
   (with the new `BotChallengeException`), so the browser fetcher can throw them without referencing Infrastructure.
 - CI installs the Chromium build of the pinned Playwright version (`playwright.ps1 install --with-deps chromium`) and sets
@@ -127,6 +129,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   factor because the rate limit sets the pace). The Python + Scrapy note is shortened.
 
 ### Fixed
+- **Worker image: Playwright's Node.js driver wasn't executable for `pwuser`** (`-rwxr--r--`, owned by root), so the
+  first browser navigation in Docker failed with "Permission denied" (found by the first compose crawl of
+  `testsite-browser`; the browser tests run on the host and couldn't see it). The Dockerfile now runs
+  `chmod a+rx /app/.playwright/node/*/node`; the files stay owned by root.
 - **`NormalizedUrl` keeps the trailing slash.** Stripping it (since P3) merged distinct URLs: jenkins.io serves
   `/doc/book/pipeline/` and redirects the slash-less form to it, so the redirect target normalized back to the URL just
   fetched and the crawl stopped after one page; relative links also resolved one level too high. `/a` and `/a/` are now
