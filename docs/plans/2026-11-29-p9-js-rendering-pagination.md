@@ -41,7 +41,7 @@ in `SiteConfig`.
 - [x] 2. `feat(crawl): add pagination-aware depth for listing pages`
 - [x] 3. `feat(browser): add the Playwright fetcher for browser sites`
 - [x] 4. `feat(api): enable browser sites in POST /crawls`
-- [ ] 5. `feat(infrastructure): add Artifact Hub extractor with rendered fixtures`
+- [x] 5. `feat(infrastructure): add Artifact Hub extractor with rendered fixtures`
 - [ ] 6. `feat(scripts): add the browser demo and the live 500+ page crawl`
 - [ ] 7. `docs: add ADR 0015 and update docs for P9`
 
@@ -496,3 +496,40 @@ in `SiteConfig`.
     (images blocked). The plan's "≥ 10 pages" for the demo was wrong: depth 2 from `/js/1` reaches exactly 5 pages
     (1 + 2 + 2, `/js/4` is linked twice), so `demo-browser.sh` expects exactly 5.
   - Verified: Application tests 109 passed; format and Release build clean.
+- **2026-11-30: step 5, the Artifact Hub extractor and discovery (17:15–17:45 UTC, outside the maintenance window).**
+  - **Fixtures captured with the worker's own `PlaywrightFetcher`** (a throwaway console referencing the browser project,
+    our User-Agent, one navigation every 5 s, 18 navigations over three captures), not with the step-1 console. The
+    first capture showed why that matters: the fetcher returns as soon as the ready selector matches, and the pages had
+    **no star count**. Stars come from a later API call; the step-1 pages had them only because that console waited
+    2.5 s more.
+  - **Ready selector, changed twice:**
+    - waiting for README **and** star count: `body:has([data-testid='readme']) div:has(button[aria-label='Star package']) > span.badge`;
+    - the second capture still had no stars, because the search-card part matched the README's in-page anchors
+      (`/packages/tekton-task/…#workspaces`) first. Cards now exclude `[href*='#']`.
+    - The third capture had README, stars and tables on every package page (about 1.3 s per page).
+  - **Fields, one source each:**
+    - name, version, publisher and repository from the page title (`buildah 0.8.0 · red-hat/redhat-tekton-tasks`);
+    - the display name from the header (`.h3` in `mainPackage`);
+    - the kind from the URL;
+    - the licence from the details' "License" entry: only the Argo template has one (`Apache-2.0`), as step 1 saw;
+    - stars from the badge next to "Star package".
+    - Blocks are the description plus the README; nothing else on the page is read.
+  - **The static check found real content loss:** Artifact Hub renders the README's in-page links as `<button>`s
+    ("see **Using basic-auth Credentials** below"), and the cleaner drops buttons as page chrome. So the sentence lost its
+    link text. The extractor now turns README buttons into text before cleaning, and a test pins the sentence.
+  - **The not-found view is a rejection** ("package not found"), not "no document": a package that disappears should
+    show up in `document_rejections`.
+  - **Discovery as planned:**
+    - seeds: search pages 1–7 of `kind=7&kind=11&kind=18&sort=relevance`, written in the normalized (sorted) query form;
+    - prefixes: `/packages/search` plus the three kinds;
+    - depth 1, budget 160 (migration `UpdateArtifactHubDiscovery`).
+    - No exclusion patterns: step 1 found no search links on search pages.
+  - **Extraction on the fixtures:**
+    - `buildah`: 16 blocks with 3 tables (`Param | Type | Default | Description`, 9 rows), 1 star;
+    - `git-clone`: 55 blocks, parameters as a list, 12 stars, concepts git, github, gitlab, kubernetes, tekton, …;
+    - the pipeline: 45 blocks, 4 stars;
+    - the Argo template: 7 blocks, `Apache-2.0`.
+    - All validate.
+  - The store test for `stars` already existed (P8), so no new store test.
+  - Verified: full suite 486 passed, 0 skipped (Domain 184, Application 109, Infrastructure 177, Browser 16); format and
+    Release build clean.

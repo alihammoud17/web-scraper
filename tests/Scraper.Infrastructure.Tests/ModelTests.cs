@@ -88,6 +88,12 @@ public sealed class ModelTests : IDisposable
         Assert.Equal((1, 600), ((int)forum[nameof(SiteConfig.MaxDepth)]!, (int)forum[nameof(SiteConfig.MaxPages)]!));
         Assert.Equal((2, 300), ((int)docs[nameof(SiteConfig.MaxDepth)]!, (int)docs[nameof(SiteConfig.MaxPages)]!));
         Assert.Equal(FetchMode.Browser, hub[nameof(SiteConfig.FetchMode)]);
+        Assert.Equal(["/packages/search", "/packages/tekton-task", "/packages/tekton-pipeline", "/packages/argo-template"],
+            (IReadOnlyList<string>)hub[nameof(SiteConfig.AllowedPathPrefixes)]!);
+        var hubSeeds = (IReadOnlyList<NormalizedUrl>)hub[nameof(SiteConfig.SeedUrls)]!;
+        Assert.Equal(7, hubSeeds.Count); // search pages 1-7: 140 packages for the 100+ documents
+        Assert.Contains("&page=7&", hubSeeds[^1].Value, StringComparison.Ordinal); // the query is normalized (sorted)
+        Assert.Equal((1, 160), ((int)hub[nameof(SiteConfig.MaxDepth)]!, (int)hub[nameof(SiteConfig.MaxPages)]!));
         Assert.Equal((1m, 0.5m, 0.2m), (SeededRate("jenkins-io"), SeededRate("jenkins-community"), SeededRate("artifacthub")));
         string[] seeded = [.. _context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(SiteConfig))!.GetSeedData()
             .Select(row => (string)row[nameof(SiteConfig.Id)]!).Order()];

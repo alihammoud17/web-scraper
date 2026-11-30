@@ -15,6 +15,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - P9 plan (`docs/plans/2026-11-29-p9-js-rendering-pagination.md`): Playwright fetcher for Artifact Hub, its extractor,
   and pagination-aware depth for the forum's 500+ pages.
 
+- **`ArtifactHubExtractor`** (P9 step 5), on the rendered DOM: Tekton tasks, Tekton pipelines and Argo templates.
+  Name, version, publisher and repository from the page title, the kind from the URL, the licence from the details (often
+  absent), blocks from the description and the README only (parameter tables become table blocks), stars as a metric
+  outside the hash. In-page README links that the app renders as buttons keep their words. Search pages give no document;
+  the app's not-found view is a rejection. Rendered fixtures captured with the worker's own fetcher; 17 tests, including
+  the static check against the rendered page and stars-changed / README-changed hashing.
 - **Playwright fetcher for browser sites** (P9 step 3, `Scraper.Infrastructure.Browser`, worker only):
   - `IBrowserFetcher` port; `PoliteFetcher` routes on the site's `FetchMode` (robots.txt stays on plain HTTP).
   - `PlaywrightBrowser`: one headless Chromium and one context per worker, started on the first browser fetch,
@@ -41,6 +47,7 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   cases.
 
 ### Database
+- Migration `UpdateArtifactHubDiscovery`: Artifact Hub's seeds, prefixes, budget and render-ready selector.
 - Migration `AddBrowserFetching`: `sites.render_ready_selector varchar(500) NULL`; Artifact Hub's selector; the
   `testsite-browser` site (Browser, 5 req/s, `/js`, depth 2, 50 pages).
 - Migration `AddPaginationPatterns`: `sites.pagination_path_patterns text[] NOT NULL DEFAULT '{}'`; the forum's patterns
@@ -53,6 +60,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `Crawler__AttemptTimeoutSeconds`.
 
 ### Changed
+- **Artifact Hub discovery** (P9 step 5): seeds are search pages 1–7 of Tekton tasks, Tekton pipelines and Argo
+  templates (140 packages; search pagination is buttons, so pages are seeded), scope narrowed to those three kinds plus
+  `/packages/search`, budget 160 (147 navigations at 0.2 req/s ≈ 12.5 min). Its render-ready selector now waits for a
+  package's README **and star count**, and search cards ignore README anchors.
 - **`POST /crawls` accepts browser sites** (P9 step 4): the 400 "needs the Playwright fetcher" answer and the
   `StartCrawlResult.Unsupported` result are gone; `artifacthub` and `testsite-browser` start jobs like HTTP sites.
 - `UnknownSiteException` and `ResponseTooLargeException` moved from Infrastructure to `Scraper.Application.Crawling`

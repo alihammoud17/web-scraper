@@ -61,6 +61,7 @@ public static class CrawlerServiceCollectionExtensions
         services.AddSingleton<IDocumentValidator, DocumentValidator>();
         services.AddSingleton<IContentExtractor, JenkinsIoExtractor>();
         services.AddSingleton<IContentExtractor, JenkinsCommunityExtractor>();
+        services.AddSingleton<IContentExtractor, ArtifactHubExtractor>(); // works on the rendered DOM (Playwright)
         // The local test sites' editable pages, for the versioning demo.
         services.AddSingleton<IContentExtractor>(provider => new TestSiteExtractor(provider.GetRequiredService<AngleSharpHtmlCleaner>(), "testsite"));
         services.AddSingleton<IContentExtractor>(provider => new TestSiteExtractor(provider.GetRequiredService<AngleSharpHtmlCleaner>(), "testsite-versions"));

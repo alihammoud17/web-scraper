@@ -20,12 +20,14 @@ internal static class SiteSeed
             seedUrls: ["https://www.jenkins.io/doc/", "https://www.jenkins.io/blog/"]),
 
         // Site B, JS-rendered: Tekton tasks and pipelines, Argo templates, fetched with Playwright. One navigation costs the
-        // site 13-33 requests, so 0.2 req/s. Rendered when (P9 step 1 check): a search page shows package cards, a package
-        // page its README, or a missing package the app's "not found" view. README-internal anchors (#parameters) only exist
-        // once the README is there, and related-package links are excluded, so the card selector can't fire early on a
-        // package page.
-        Site("artifacthub", "Artifact Hub", "https://artifacthub.io/", ["/packages"], FetchMode.Browser, 0.2m, maxDepth: 1, maxPages: 200,
-            seedUrls: ["https://artifacthub.io/packages/search?kind=7&kind=11&kind=18&sort=relevance&page=1"],
+        // site 13-33 requests, so 0.2 req/s. Seeds: search pages 1-7 of the three kinds (20 packages each, 140 in all, for
+        // the 100+ documents P9 needs); the search's pagination is buttons, not links, so the pages are seeded. Depth 1:
+        // search pages -> packages. Scope: only the three kinds (package pages also link Helm charts, KCL modules and
+        // Tekton step actions). 147 navigations / 0.2 req/s = about 12.5 minutes; budget 160 leaves room for redirects.
+        Site("artifacthub", "Artifact Hub", "https://artifacthub.io/",
+            ["/packages/search", "/packages/tekton-task", "/packages/tekton-pipeline", "/packages/argo-template"], FetchMode.Browser, 0.2m,
+            maxDepth: 1, maxPages: 160,
+            seedUrls: [.. Enumerable.Range(1, 7).Select(page => $"https://artifacthub.io/packages/search?kind=7&kind=11&kind=18&sort=relevance&page={page}")],
             renderReadySelector: ArtifactHubReady),
 
         // Site C, paginated forum (Discourse, crawler HTML). 0.5 req/s (community-run). Listing pages (/latest?page=N and
@@ -59,9 +61,16 @@ internal static class SiteSeed
             maxDepth: 0, maxPages: 100, seedUrls: ["http://testsite-versions:8080/editable/demo"]),
     ];
 
+    /// <summary>
+    /// When an Artifact Hub page has rendered (P9 step 1 and step 5 captures): a package page once its README <b>and</b> its
+    /// star count are there (stars arrive from a later API call), the app's "not found" view, or a search page's package
+    /// cards. Cards exclude related-package links and in-page README anchors (<c>#parameters</c>), which would otherwise
+    /// match on a package page before its star count is rendered.
+    /// </summary>
     private const string ArtifactHubReady =
-        "[data-testid='readme'], [class*='noDataWrapper'], "
-        + "a[href^='/packages/tekton-']:not([data-testid='relatedPackageLink']), a[href^='/packages/argo-']:not([data-testid='relatedPackageLink'])";
+        "body:has([data-testid='readme']) div:has(button[aria-label='Star package']) > span.badge, [class*='noDataWrapper'], "
+        + "a[href^='/packages/tekton-']:not([data-testid='relatedPackageLink']):not([href*='#']), "
+        + "a[href^='/packages/argo-']:not([data-testid='relatedPackageLink']):not([href*='#'])";
 
     private static SiteConfig Site(
         string id, string name, string baseUrl, string[] allowedPathPrefixes, FetchMode fetchMode,
