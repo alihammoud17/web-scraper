@@ -133,6 +133,15 @@ public sealed class ArtifactHubExtractorTests
     }
 
     [Fact]
+    public void A_package_without_a_readme_is_rejected_with_that_reason()
+    {
+        var failed = Assert.IsType<ExtractionResult.Failed>(
+            _extractor.Extract(FixtureFiles.Read("artifacthub", "task-no-readme.html"), NormalizedUrl.Create("https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/gogit")));
+
+        Assert.Equal("no README (the publisher provides none)", failed.Reason);
+    }
+
+    [Fact]
     public void The_empty_app_shell_without_rendering_fails()
     {
         // What plain HTTP gets: the app shell, no package. Proves the content needs the browser.

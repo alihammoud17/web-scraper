@@ -35,6 +35,7 @@ the browser rendered, and `The_empty_app_shell_without_rendering_fails` that pla
 | `artifacthub/task-git-clone.html` | https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/git-clone (parameters as a list, in-page link buttons) | 2026-11-30 |
 | `artifacthub/pipeline-windows-efi-installer.html` | https://artifacthub.io/packages/tekton-pipeline/redhat-pipelines/windows-efi-installer | 2026-11-30 |
 | `artifacthub/argo-buildkit.html` | https://artifacthub.io/packages/argo-template/sample-templates-catalog/buildkit (has a licence: Apache-2.0) | 2026-11-30 |
+| `artifacthub/task-no-readme.html` | https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/gogit ("does not provide a README file"; captured after the live run, with the fixed ready selector) | 2026-11-30 |
 | `artifacthub/not-found.html` | https://artifacthub.io/packages/tekton-task/no-such-repo/no-such-package-p9 (the app's not-found view) | 2026-11-30 |
 | `artifacthub/task-buildah-stars-changed.html` | *synthetic:* `task-buildah.html` with the star count 1 → 42 | 2026-11-30 |
 | `artifacthub/task-buildah-readme-changed.html` | *synthetic:* `task-buildah.html` with one README sentence reworded | 2026-11-30 |

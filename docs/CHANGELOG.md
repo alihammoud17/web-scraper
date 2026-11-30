@@ -15,6 +15,17 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - P9 plan (`docs/plans/2026-11-29-p9-js-rendering-pagination.md`): Playwright fetcher for Artifact Hub, its extractor,
   and pagination-aware depth for the forum's 500+ pages.
 
+- **`scripts/demo-browser.sh`** (P9 step 6, local, about 40 s): a `testsite-browser` crawl finds exactly the 5 pages that
+  only exist after rendering, all fetched as `Browser`, 0 image requests, at most 1 robots.txt request, at most 5
+  navigations per second; a challenge page is dead-lettered with "Bot challenge" and requested once.
+- **`scripts/demo-live-sites.sh`** (P9 step 6, live, about 50 min): 4 workers crawl the three sites from their seeds and
+  check P9's done criteria: ≥ 100 valid documents per site, ≥ 500 forum pages, browser-only fetches and table blocks
+  for Artifact Hub, a stars snapshot per package, no challenge, no `/u/` pages; prints rejection reasons, top concepts
+  and worker memory/CPU. Run on 2026-11-30: Artifact Hub 136 documents, forum 600 pages / 551 documents (49 listings at
+  depth 0), jenkins.io 219 documents; workers 280 MiB median, 460 MiB max.
+- README Manual testing step 11 (JS rendering and 500+ pages) with a "checking P9 before P10" order, expected output,
+  and the SQL to look at rendered packages, stars, README tables and the forum's crawl shape; troubleshooting rows for
+  missing Chromium, bot challenges and Artifact Hub maintenance.
 - **`ArtifactHubExtractor`** (P9 step 5), on the rendered DOM: Tekton tasks, Tekton pipelines and Argo templates.
   Name, version, publisher and repository from the page title, the kind from the URL, the licence from the details (often
   absent), blocks from the description and the README only (parameter tables become table blocks), stars as a metric
@@ -47,6 +58,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   cases.
 
 ### Database
+- Migration `FixArtifactHubReadySelector`: Artifact Hub's render-ready selector (star count; README links and `#`
+  anchors excluded from the card match).
 - Migration `UpdateArtifactHubDiscovery`: Artifact Hub's seeds, prefixes, budget and render-ready selector.
 - Migration `AddBrowserFetching`: `sites.render_ready_selector varchar(500) NULL`; Artifact Hub's selector; the
   `testsite-browser` site (Browser, 5 req/s, `/js`, depth 2, 50 pages).
@@ -60,6 +73,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `Crawler__AttemptTimeoutSeconds`.
 
 ### Changed
+- **Artifact Hub's render-ready selector** (P9 step 6, found by the live run): a package page is ready when its **star
+  count** shows (the last API call, also present without a README). Search cards ignore links inside the README and
+  in-page `#` anchors, which had matched first on some packages (3 lacked stars, 1 package without a README timed out
+  five times). A package without a README is rejected with "no README (the publisher provides none)"; new fixture
+  `task-no-readme.html`.
 - **Artifact Hub discovery** (P9 step 5): seeds are search pages 1–7 of Tekton tasks, Tekton pipelines and Argo
   templates (140 packages; search pagination is buttons, so pages are seeded), scope narrowed to those three kinds plus
   `/packages/search`, budget 160 (147 navigations at 0.2 req/s ≈ 12.5 min). Its render-ready selector now waits for a

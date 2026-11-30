@@ -53,7 +53,10 @@ public sealed partial class ArtifactHubExtractor(AngleSharpHtmlCleaner cleaner) 
         var readme = document.QuerySelector("[data-testid='readme']");
         if (readme is null)
         {
-            return new ExtractionResult.Failed("no README element");
+            // Some packages have none; the app says "This package version does not provide a README file".
+            return new ExtractionResult.Failed(html.Contains("does not provide a README file", StringComparison.Ordinal)
+                ? "no README (the publisher provides none)"
+                : "no README element");
         }
 
         var displayName = document.QuerySelector("[data-testid='mainPackage'] .h3") is { } heading

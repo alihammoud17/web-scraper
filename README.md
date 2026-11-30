@@ -3,13 +3,13 @@
 A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
 Redis state, results go into PostgreSQL, and a Blazor dashboard shows them.
 
-**Status:** Phase 1, P8 theme switch done (milestone M3, content pipeline): stateless workers consume a RabbitMQ work queue,
-crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers, timeouts, 429s and
-failing URLs. Every fetched jenkins.io page and Jenkins community forum topic is cleaned, extracted with CSS selectors,
-validated and stored as a versioned document with structured blocks and shared concepts (ADR 0013, ADR 0014); counters
-go to metrics snapshots, and incremental crawls mark pages that disappeared as removed. The Playwright fetcher for
-Artifact Hub and 500+ page forum pagination (P9) come next. Plans and milestones:
-[`docs/plans/README.md`](docs/plans/README.md).
+**Status:** Phase 1, P9 JS rendering and pagination (milestone M3, content pipeline): stateless workers consume a
+RabbitMQ work queue, crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers,
+timeouts, 429s and failing URLs. All three sites are crawled: jenkins.io and the Jenkins community forum over plain HTTP,
+Artifact Hub in a headless Chromium (Playwright, worker only). Every page is cleaned, extracted with CSS selectors,
+validated and stored as a versioned document with structured blocks and shared concepts (ADRs 0013–0015); counters go to
+metrics snapshots. The forum's listing pages don't count as depth, so a crawl reaches 500+ pages. The API with auth and
+search (P10) comes next. Plans and milestones: [`docs/plans/README.md`](docs/plans/README.md).
 
 ## Contents
 
@@ -32,8 +32,8 @@ The theme was GTA V until 2026-11-29; why it changed is in [`docs/compliance/sit
 | Site | Kind | How it's fetched |
 |---|---|---|
 | **jenkins.io** (`jenkins-io`) | Mostly static HTML: docs, the Pipeline steps reference, blog posts | Plain HTTP, 1 req/s |
-| **Artifact Hub** (`artifacthub`) | JS-rendered single-page app: Tekton tasks and pipelines, Argo templates | Headless browser (Playwright, P9), 0.2 req/s |
-| **Jenkins community forum** (`jenkins-community`) | Discourse, paginated listings (500+ pages) and topics | Plain HTTP (crawler HTML, never the JSON API), 0.5 req/s |
+| **Artifact Hub** (`artifacthub`) | JS-rendered single-page app: Tekton tasks and pipelines, Argo templates | Headless Chromium (Playwright), 0.2 navigations/s, search pages 1–7 seeded |
+| **Jenkins community forum** (`jenkins-community`) | Discourse, paginated listings (500+ pages) and topics | Plain HTTP (crawler HTML, never the JSON API), 0.5 req/s; listings at depth 0, topics at depth 1, 600 pages |
 
 Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate per site are in
 [`docs/compliance/sites.md`](docs/compliance/sites.md).
@@ -104,7 +104,7 @@ docker compose down -v                     # stop and delete all data (.env stay
 
 ```bash
 dotnet build
-dotnet test                          # unit, model and architecture tests
+dotnet test                          # unit, model and architecture tests (four test projects); integration and browser tests need the variables below
 dotnet format --verify-no-changes    # no output = OK
 ```
 
@@ -122,14 +122,27 @@ CI (GitHub Actions) runs the format check, build and all tests on every push, an
 
 ## Manual testing
 
-Step-by-step checks for what is implemented so far (current: **P8, theme switch to Jenkins & CI/CD automation**).
+Step-by-step checks for what is implemented so far (current: **P9, JS rendering (Artifact Hub) and 500+ pages (forum)**).
 Start with a running stack ([Getting started](#getting-started)) and the [automated tests](#tests)
-passing. Steps 2–5 use the SQL shell from [Everyday commands](#everyday-commands). Steps 7–8 are scripts that
-print each check and a final `RESULT: PASS` or `FAIL`.
+passing. Steps 2–5 use the SQL shell from [Everyday commands](#everyday-commands). The scripts print each check and a
+final `RESULT: PASS` or `FAIL`.
+
+**Checking P9 before P10** (in this order; the first two take seconds to minutes, the last one about 50 minutes):
+
+| # | What | Command | Time |
+|---|---|---|---|
+| a | Images current, migrations applied | `docker compose up --build -d`, then step 1 | 2–5 min |
+| b | Automated tests, including the headless-browser ones | [Tests](#tests) with `SCRAPER_TEST_BROWSER=1` | 1 min |
+| c | Browser fetching on the local test site | step 11.1 and `scripts/demo-browser.sh` (step 11.2) | 1 min |
+| d | Live content demo still passes | `scripts/demo-content.sh` (step 10) | 7 min |
+| e | **The three live sites: 100+ documents each, forum 500+ pages** | `scripts/demo-live-sites.sh` (step 11.3) | about 50 min |
+
+Steps d and e crawl real sites: check Artifact Hub's banner for an announced maintenance window first, and never run
+them during one.
 
 ### 1. Migrations applied
 ```bash
-docker compose logs migrator   # "Applying migration ..." up to SwitchThemeToJenkins, then "Migrations applied; exiting"
+docker compose logs migrator   # "Applying migration ..." up to FixArtifactHubReadySelector, then "Migrations applied; exiting"
 ```
 
 ### 2. Inspect the database
@@ -174,12 +187,6 @@ delete from pages;                                   -- ERROR: referenced by doc
 ```bash
 docker compose up -d migrator
 docker compose logs --tail 5 migrator   # "Migrations applied", no new "Applying migration"
-```
-
-TestSite's `/js` pages need JavaScript: their links are added by a script, so the raw HTML has none (the browser demo
-and tests use them):
-```bash
-curl -s localhost:8090/js/1 | grep -c 'href="/js/'      # 0: the links only exist after the script runs
 ```
 
 ### 7. Crawl through the queue
@@ -276,6 +283,86 @@ select r.reason, count(*) from document_rejections, unnest(reasons) r(reason) gr
 curl -X POST localhost:8080/crawls -H 'content-type: application/json' -d '{"siteId":"jenkins-io","mode":"Incremental"}'
 ```
 
+### 11. JS rendering (Artifact Hub) and 500+ pages (forum)
+Sites with `fetch_mode = 'Browser'` (`artifacthub`, and the local `testsite-browser`) are loaded in a headless Chromium
+inside the worker, one rate-limit token per navigation, and the **rendered** page is processed (ADR 0015). Images, fonts
+and media are blocked; robots.txt is still fetched over plain HTTP; a bot challenge is dead-lettered and never bypassed.
+The forum's listing pages (`/latest?page=N`, `/c/…`) don't count as depth: they stay at depth 0 and the topics they list
+are depth 1.
+
+#### 11.1 By hand: a page whose links only exist after JavaScript runs
+```bash
+curl -s localhost:8090/js/1 | grep -c 'href="/js/'      # 0: TestSite's raw HTML has no links
+curl -X POST localhost:8080/crawls -H 'content-type: application/json' -d '{"siteId":"testsite-browser"}'   # 202 {"jobId":"…","seedCount":1}
+```
+After a few seconds:
+```sql
+select t.depth, t.url, t.status, f.fetch_mode from crawl_tasks t join page_fetches f on f.crawl_task_id = t.id
+where t.crawl_job_id = '<jobId>' order by t.depth, t.url;
+-- 5 rows, all Succeeded and Browser: /js/1 (depth 0), /js/2 and /js/3 (depth 1), /js/4 and /js/5 (depth 2).
+-- Plain HTTP would have stopped at /js/1: these links are added by the page's script.
+```
+```bash
+docker compose logs --no-log-prefix testsite | grep testsite-browser | grep -c pixel.png   # 0: images are blocked
+```
+
+#### 11.2 Browser demo (local, about 40 s)
+| Script | Scenario | Expected (RESULT: PASS) |
+|---|---|---|
+| `scripts/demo-browser.sh` | 2 workers crawl `testsite-browser` from `/js/1` (depth 2), then a page that looks like a Cloudflare challenge | Raw HTML has 0 links; the crawl fetches exactly 5 pages (depths `0:1 1:2 2:2`), all recorded as `Browser`; 0 image requests; at most 1 robots.txt request; at most 5 navigations in any second (the site's 5 req/s); the challenge task is `DeadLettered` with "Bot challenge" in its error and was requested once (no retry) |
+
+#### 11.3 The three live sites (P9's done criteria, about 50 minutes)
+| Script | Scenario | Expected (RESULT: PASS) |
+|---|---|---|
+| `scripts/demo-live-sites.sh` | **Live sites** (not in CI): 4 workers crawl all three sites from their seeded configuration, in parallel | **≥ 100 valid documents per site and ≥ 500 forum pages**; every Artifact Hub fetch rendered in the browser; Artifact Hub table blocks; a stars snapshot for every package; 0 bot challenges; 0 forum `/u/` pages. Prints per-site pages, documents, rejections and minutes, the forum's pages per depth, rejection reasons, the top concepts and worker memory/CPU |
+
+What the run on 2026-11-30 gave (your numbers will differ a little, because the sites change):
+```
+artifacthub          145 pages fetched,  136 documents,   2 rejections, 47.5 min
+jenkins-community    600 pages fetched,  551 documents,   0 rejections, 36.6 min
+jenkins-io           300 pages fetched,  219 documents,  30 rejections, 23.3 min
+forum pages by depth (listing pages stay at depth 0): 0: 49, 1: 551
+rejection reasons:   jenkins-io: no documentation content element: 30     (the /doc/developer/ guide has another layout)
+                     artifacthub: no README …: 2                         (packages whose publisher provides no README; 3 after the fix)
+worker resources:    memory max 300–460 MiB per worker (median about 280), CPU max about 55–65 %, idle most of the time
+```
+- **Why about 50 minutes, not 12.5 / 20 / 5:** each site's rate limit is respected, but the 4 workers share one queue,
+  and a worker holding an Artifact Hub task waits up to 5 s for that site's next token while forum and jenkins.io tasks
+  queue behind it. So the slowest site sets the pace for everyone. **Artifact Hub crawled alone took 12.1 min** (146
+  navigations at exactly 5 s apart, all succeeded first time). This is the queue's head-of-line blocking that ADR 0011
+  already noted; spreading work across sites is future work. (One other Artifact Hub-only run took 27.1 min because of
+  four 1–5 minute pauses in which no worker finished a page, with no errors or retries; a logged re-run didn't show them,
+  so their cause isn't known.)
+- That first run printed **one FAIL**: 3 packages had no stars snapshot, because the page was treated as ready before
+  its star count had rendered. The ready selector was fixed (ADR 0015). The Artifact Hub-only runs afterwards gave 136
+  documents, **every one with a stars snapshot**, 3 "no README (the publisher provides none)" rejections, 0 dead letters,
+  and **0 new versions** on re-crawl (changing star counts don't create versions).
+- If the run prints FAIL, each check line shows what it got. A live site can change; the rejection reasons show where
+  (a jump in one reason means a selector broke).
+
+Look at the results:
+```sql
+-- Pages fetched in the browser vs over HTTP
+select f.fetch_mode, count(*) from page_fetches f group by 1;
+
+-- Artifact Hub packages: fields from the rendered page, stars as a metric (outside the hash)
+select v.title, v.site_fields->>'kind' as kind, v.site_fields->>'version' as version,
+       v.site_fields->>'publisher' || '/' || (v.site_fields->>'repository') as source, v.site_fields->>'license' as license,
+       (select m.stars from metrics_snapshots m where m.document_id = d.id order by m.captured_at desc limit 1) as stars
+from documents d join document_versions v on v.id = d.current_version_id
+where v.site_fields->>'site' = 'artifacthub' order by stars desc nulls last limit 10;
+
+-- A README parameter table, stored as a table block
+select b.caption, b.header, b.rows from content_blocks b join document_versions v on v.id = b.document_version_id
+where v.title = 'buildah' and b.block_type = 'table';
+
+-- The forum crawl's shape: listings at depth 0, topics at depth 1
+select depth, case when url like '%/t/%' then 'topic' else 'listing' end as kind, count(*)
+from crawl_tasks t join crawl_jobs j on j.id = t.crawl_job_id
+where j.site_id = 'jenkins-community' and t.status = 'Succeeded' group by 1, 2 order by 1;
+```
+`POST /crawls` now accepts `{"siteId":"artifacthub"}` (it answered 400 before P9).
+
 When you're done, clean up with `docker compose down -v`.
 
 ## Troubleshooting
@@ -286,13 +373,16 @@ When you're done, clean up with `docker compose down -v`.
 | The migrator logs one `fail:` line about `__EFMigrationsHistory` | Harmless: on an empty database EF looks for its history table before creating it. |
 | Postgres or RabbitMQ rejects the password | Their data volume was created with an older password. Run `docker compose down -v` (deletes the data) and start again. |
 | A demo script prints FAIL | Each check line shows what it got and expected. Make sure the images are current (`docker compose up --build -d`) and look at `docker compose logs worker`. |
+| Browser tests fail with "Executable doesn't exist at …/ms-playwright/…" | Chromium for this Playwright version isn't installed on your machine: run the install command in the [Tests](#tests) table once. The worker image already contains it. |
+| A browser crawl's tasks are dead-lettered with "Bot challenge" | The site answered with a challenge page. That's the intended stop: never bypass it; see `docs/compliance/sites.md` for the fallback rule. Restart the workers (`docker compose up -d --force-recreate worker`) before crawling that host again. |
+| Artifact Hub pages time out or the site shows a banner | Check for an announced maintenance window (`docs/compliance/sites.md`) and crawl outside it. |
 | A port is already in use | Postgres, Redis and RabbitMQ (AMQP) are published on 5434, 6381 and 5673 to avoid local instances on 5432/6379/5672. Change the mapping in `docker-compose.yml` if needed. |
 
 ## Documentation
 
 | Where | What |
 |---|---|
-| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0014) |
+| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0015) |
 | [`docs/plans/`](docs/plans/) | Approved plan for each step, with what changed during implementation; [index and numbering](docs/plans/README.md) |
 | [`docs/compliance/sites.md`](docs/compliance/sites.md) | robots.txt, terms and rate limits per site |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Every notable change, newest first |
