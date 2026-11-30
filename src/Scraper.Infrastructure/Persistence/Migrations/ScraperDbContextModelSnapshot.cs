@@ -665,17 +665,17 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = "artifacthub",
-                            AllowedPathPrefixes = new[] { "/packages" },
+                            AllowedPathPrefixes = new[] { "/packages/search", "/packages/tekton-task", "/packages/tekton-pipeline", "/packages/argo-template" },
                             BaseUrl = "https://artifacthub.io/",
                             ExcludedPathPatterns = new string[0],
                             FetchMode = "Browser",
                             MaxDepth = 1,
-                            MaxPages = 200,
+                            MaxPages = 160,
                             Name = "Artifact Hub",
                             PaginationPathPatterns = new string[0],
                             RateLimit = 0.2m,
-                            RenderReadySelector = "[data-testid='readme'], [class*='noDataWrapper'], a[href^='/packages/tekton-']:not([data-testid='relatedPackageLink']), a[href^='/packages/argo-']:not([data-testid='relatedPackageLink'])",
-                            SeedUrls = new[] { "https://artifacthub.io/packages/search?kind=11&kind=18&kind=7&page=1&sort=relevance" }
+                            RenderReadySelector = "body:has([data-testid='readme']) div:has(button[aria-label='Star package']) > span.badge, [class*='noDataWrapper'], a[href^='/packages/tekton-']:not([data-testid='relatedPackageLink']):not([href*='#']), a[href^='/packages/argo-']:not([data-testid='relatedPackageLink']):not([href*='#'])",
+                            SeedUrls = new[] { "https://artifacthub.io/packages/search?kind=11&kind=18&kind=7&page=1&sort=relevance", "https://artifacthub.io/packages/search?kind=11&kind=18&kind=7&page=2&sort=relevance", "https://artifacthub.io/packages/search?kind=11&kind=18&kind=7&page=3&sort=relevance", "https://artifacthub.io/packages/search?kind=11&kind=18&kind=7&page=4&sort=relevance", "https://artifacthub.io/packages/search?kind=11&kind=18&kind=7&page=5&sort=relevance", "https://artifacthub.io/packages/search?kind=11&kind=18&kind=7&page=6&sort=relevance", "https://artifacthub.io/packages/search?kind=11&kind=18&kind=7&page=7&sort=relevance" }
                         },
                         new
                         {
