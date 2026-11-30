@@ -39,7 +39,7 @@ in `SiteConfig`.
 ## Steps (one commit each; each updates `docs/CHANGELOG.md`)
 - [x] 1. `docs(compliance): record the Artifact Hub rendered check and terms` (with this plan file)
 - [x] 2. `feat(crawl): add pagination-aware depth for listing pages`
-- [ ] 3. `feat(browser): add the Playwright fetcher for browser sites`
+- [x] 3. `feat(browser): add the Playwright fetcher for browser sites`
 - [ ] 4. `feat(api): enable browser sites in POST /crawls`
 - [ ] 5. `feat(infrastructure): add Artifact Hub extractor with rendered fixtures`
 - [ ] 6. `feat(scripts): add the browser demo and the live 500+ page crawl`
@@ -445,3 +445,36 @@ in `SiteConfig`.
   - The forum crawl was cancelled, so 281 of its reserved tasks were skipped without a request.
   - Verified: full suite 446 passed, 0 skipped (183 Domain, 106 Application, 157 Infrastructure); format and Release
     build clean; the migration applied to the dev database (`sites` shows the new patterns and budgets).
+- **2026-11-30: step 3, the Playwright fetcher.**
+  - As planned: the `IBrowserFetcher` port and `PoliteFetcher` routing; `PlaywrightBrowser` (lazy, reused, restarted on
+    disconnect); `PlaywrightFetcher` (one token per navigation, `DOMContentLoaded` + selector in one deadline, challenge
+    and redirect checks, error statuses as statuses); `BrowserChallenge`; `AddBrowserFetching()` in the Worker; the
+    `RenderReadySelector` column and guard; TestSite `/js` pages and the `testsite-browser` alias; CI installs Chromium.
+  - **Differences from the plan:**
+    - **Playwright for .NET reports timeouts as `System.TimeoutException`**, not as a Playwright exception. They're already
+      transient; the fetcher rethrows them with the URL and the deadline. Other `PlaywrightException`s become
+      `HttpRequestException`.
+    - **`UnknownSiteException` and `ResponseTooLargeException` moved to Application** (next to `BotChallengeException`):
+      the browser project references only Application, and it has to throw the same types `FailureClassifier` treats as
+      permanent. The plan only said "the existing refusal".
+    - **Service workers are blocked** in the browser context, so every request passes through the image/font/media route.
+    - **Browser options are their own class** (`BrowserOptions`, read from `Crawler__UserAgent` and
+      `Crawler__AttemptTimeoutSeconds`), because `CrawlerOptions` lives in Infrastructure. Two framework packages were added
+      (DI and configuration abstractions, 10.0.15) for `AddBrowserFetching`.
+    - TestSite gained two more pages than planned: `/js/static` (never renders, for the timeout test) and
+      `/js/client-redirect` (the page replaces its own URL, for the client-side redirect test).
+    - **Artifact Hub's selector:** `[data-testid='readme'], [class*='noDataWrapper']` plus search cards
+      `a[href^='/packages/tekton-']`/`a[href^='/packages/argo-']` **excluding `relatedPackageLink`**. On the step-1 pages
+      the only other package anchors on a package page are README-internal (`#parameters`), which exist only once the
+      README is rendered, so the card selector can't fire before the content. Seeds and scope change in step 5.
+  - **Verified:**
+    - The browser tests pass in a real headless Chromium: 16 (9 browser, 7 detection), four runs in a row, about 18 s per
+      run. Before Chromium 1255 was installed locally, every browser test failed with "Executable doesn't exist", surfaced
+      as a transient `HttpRequestException`: the mapping works for a missing browser too.
+    - Full suite with the integration variables: Domain 184, Application 109, Infrastructure 160, Browser 16; 0 failed.
+      Format and Release build clean.
+    - Stack rebuilt: migration `AddBrowserFetching` applied; the worker starts with the browser fetcher registered;
+      the worker image ships `chromium-1255` (the build Playwright 1.65.1 drives) and runs as `pwuser`; TestSite serves
+      `/js/1` with an empty link list.
+    - A crawl through the queue in compose needs step 4 (`POST /crawls` still refuses browser sites); `demo-browser.sh`
+      (step 6) runs it end to end.

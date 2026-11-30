@@ -67,6 +67,21 @@ public class SiteScopeTests
     }
 
     [Fact]
+    public void A_browser_site_needs_a_render_ready_selector()
+    {
+        var exception = Assert.Throws<ArgumentException>(() => new SiteConfig(
+            "artifacthub", "Artifact Hub", NormalizedUrl.Create("https://artifacthub.io/"), [NormalizedUrl.Create("https://artifacthub.io/packages/search")],
+            ["/packages"], FetchMode.Browser, new RateLimit(0.2m), 1, 160));
+        Assert.Equal("renderReadySelector", exception.ParamName);
+
+        var site = new SiteConfig(
+            "artifacthub", "Artifact Hub", NormalizedUrl.Create("https://artifacthub.io/"), [NormalizedUrl.Create("https://artifacthub.io/packages/search")],
+            ["/packages"], FetchMode.Browser, new RateLimit(0.2m), 1, 160, renderReadySelector: "[data-testid='readme']");
+        Assert.Equal("[data-testid='readme']", site.RenderReadySelector);
+        Assert.Null(Docs.RenderReadySelector); // HTTP sites don't need one
+    }
+
+    [Fact]
     public void Excluded_path_patterns_must_start_with_a_slash()
     {
         var url = NormalizedUrl.Create("https://community.jenkins.io/");

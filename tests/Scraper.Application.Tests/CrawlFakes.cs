@@ -15,7 +15,7 @@ internal sealed class CrawlFakes
 
     public static readonly SiteConfig BrowserSite = new(
         "artifacthub", "Artifact Hub", NormalizedUrl.Create("https://artifacthub.io/"), [NormalizedUrl.Create("https://artifacthub.io/packages/search")],
-        ["/packages"], FetchMode.Browser, new RateLimit(0.2m), 1, 200);
+        ["/packages"], FetchMode.Browser, new RateLimit(0.2m), 1, 200, renderReadySelector: "[data-testid='readme']");
 
     /// <summary>A paginated site: listing pages (<c>/latest</c>, <c>/c/</c>) stay at depth 0, topics are depth 1.</summary>
     public static readonly SiteConfig ForumSite = new(
@@ -53,7 +53,7 @@ internal sealed class CrawlFakes
     }
 
     public ProcessCrawlTask Processor(RetryOptions? options = null) => new(
-        Store, Sites, new PoliteFetcher(Sites, Robots, Fetcher), Extractor, ContentExtractors, new DocumentValidator(), Seen, Budget, Queue,
+        Store, Sites, new PoliteFetcher(Sites, Robots, Fetcher, Fetcher), Extractor, ContentExtractors, new DocumentValidator(), Seen, Budget, Queue,
         new RetryPolicy(options ?? RetryOptions.Default), new FakeClassifier(), TimeProvider.System);
 
     public static CrawlTaskMessage Message(string url = "http://testsite:8080/pages/1", int depth = 0, int attempt = 1, string siteId = "testsite") =>
@@ -213,7 +213,7 @@ internal sealed class CrawlFakes
         public Task<bool> IsAllowedAsync(NormalizedUrl url, CancellationToken cancellationToken) => Task.FromResult(Allowed);
     }
 
-    internal sealed class FakeFetcher(List<string> events) : IFetcher
+    internal sealed class FakeFetcher(List<string> events) : IFetcher, IBrowserFetcher
     {
         public FetchResult Next { get; set; } = Html();
 
