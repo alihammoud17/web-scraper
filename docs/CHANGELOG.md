@@ -14,7 +14,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ### Added
 - P9 plan (`docs/plans/2026-11-29-p9-js-rendering-pagination.md`): Playwright fetcher for Artifact Hub, its extractor,
   and pagination-aware depth for the forum's 500+ pages.
-
+- **ADR 0015 "Browser fetching and pagination-aware depth"** (P9 step 7): routing on `FetchMode`, one Chromium and
+  context per worker, one token per navigation, the render-ready selector, redirects, failure mapping, the bot-challenge
+  rule, `PaginationPathPatterns`/`ChildDepth`, rejected alternatives, and the measured results (including the shared
+  queue's head-of-line blocking). Dated notes in ADR 0005 (implemented, see 0015) and ADR 0011 (one token per navigation).
 - **`scripts/demo-browser.sh`** (P9 step 6, local, about 40 s): a `testsite-browser` crawl finds exactly the 5 pages that
   only exist after rendering, all fetched as `Browser`, 0 image requests, at most 1 robots.txt request, at most 5
   navigations per second; a challenge page is dead-lettered with "Bot challenge" and requested once.
@@ -73,6 +76,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `Crawler__AttemptTimeoutSeconds`.
 
 ### Changed
+- Docs for P9: CLAUDE.md (site table, compliance line, layout with the browser project, TestSite `/js` pages and the
+  `testsite-browser` alias, scripts, test variables, ADRs 0001–0015), `docs/compliance/sites.md` (forum crawl shape and
+  600 pages, jenkins.io budget 300), README (status, target sites, documentation table), plan index (P9 in progress).
 - **Artifact Hub's render-ready selector** (P9 step 6, found by the live run): a package page is ready when its **star
   count** shows (the last API call, also present without a README). Search cards ignore links inside the README and
   in-page `#` anchors, which had matched first on some packages (3 lacked stars, 1 package without a README timed out

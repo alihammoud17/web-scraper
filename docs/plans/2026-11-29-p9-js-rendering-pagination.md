@@ -7,7 +7,7 @@
   - Crawl **Artifact Hub** through a real headless browser. Only sites whose `FetchMode` is `Browser` are rendered.
   - Crawl **500+ pages** of the Jenkins forum, politely, with depth that understands pagination.
   - Reach **100+ valid documents per site**.
-- **Status:** in-progress
+- **Status:** done (pending PR)
 - **Approval:** approved in plan mode (2026-11-29)
 
 ## Context
@@ -43,7 +43,7 @@ in `SiteConfig`.
 - [x] 4. `feat(api): enable browser sites in POST /crawls`
 - [x] 5. `feat(infrastructure): add Artifact Hub extractor with rendered fixtures`
 - [x] 6. `feat(scripts): add the browser demo and the live 500+ page crawl`
-- [ ] 7. `docs: add ADR 0015 and update docs for P9`
+- [x] 7. `docs: add ADR 0015 and update docs for P9`
 
 ### 1. Compliance check for Artifact Hub (outside the maintenance window)
 - **One rendered headless load per page type, with our User-Agent and images, fonts and media blocked.** Run in a
@@ -577,3 +577,35 @@ in `SiteConfig`.
     a plan of its own), and the README says so.
   - Extra live load from these checks: three Artifact Hub crawls of 146 navigations each (all at 0.2 req/s, outside the
     maintenance window) and 6 + 6 capture navigations.
+- **2026-11-30: step 7, docs.**
+  - ADR 0015 written (decisions, rejected alternatives, consequences with the measured numbers and the head-of-line
+    finding); dated notes in ADR 0005 and ADR 0011.
+  - CLAUDE.md:
+    - site table: Artifact Hub rendered, search pages seeded; the forum's listings at depth 0, 600 pages;
+    - compliance line: Artifact Hub maintenance windows;
+    - layout: the browser project, `ArtifactHubExtractor`, TestSite `/js` and `testsite-browser`, the new scripts;
+    - the test variables and ADRs 0001–0015.
+    - P9 stays unticked until the close-out after the merge, as for earlier plans.
+  - `sites.md`: the forum's crawl shape and budget, jenkins.io's budget 300 (Artifact Hub's row was updated in step 1).
+  - README (in step 6's commit, with the scripts it documents):
+    - status and target sites;
+    - a "checking P9 before P10" table at the top of Manual testing;
+    - step 11 (by hand, `demo-browser.sh`, `demo-live-sites.sh` with the measured output, SQL);
+    - troubleshooting rows; ADR range.
+  - Plan index: P9 in progress (pending PR).
+  - **Done criteria, all met:**
+    - `sites.md` has the rendered check, the terms result and the maintenance rule;
+    - browser sites are fetched only through Playwright, and HTTP-only workers never start Chromium (test);
+    - `POST /crawls` accepts `artifacthub`;
+    - live: ≥ 100 valid documents per site (136 / 551 / 219), forum 600 pages, 0 challenges, 0 `/u/` pages, stars
+      snapshots for every package (after the selector fix), README parameter tables as table blocks;
+    - `demo-browser.sh` PASS;
+    - worker memory and CPU measured; image tag = package version (tested);
+    - 487 tests pass (integration and browser variables set), format and Release build clean;
+    - ADR 0015 and the docs updated.
+    - CI with the browser tests runs on the first push of this branch.
+  - **Open points for later plans:**
+    - head-of-line blocking across sites (frontier / P12);
+    - the unexplained pauses in one Artifact Hub-only run;
+    - the jenkins.io developer guide's other layout (30 rejections per 300 pages);
+    - the forum's duplicate listing URL forms (49 listings for 551 topics: the waste is small, so no normalization rule).

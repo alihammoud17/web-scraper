@@ -1,6 +1,6 @@
 # ADR 0011: Politeness pipeline (robots.txt, shared rate limit, resilient fetch)
 
-**Status:** Accepted
+**Status:** Accepted. *Updated 2026-11-30 (P9, ADR 0015): a browser navigation takes **one** token from the same bucket; the page's own sub-requests (13–33 on Artifact Hub) aren't counted, which is why that site's rate is 0.2 req/s. robots.txt is still fetched over plain HTTP, and redirects seen by the browser are reported, never followed.*
 
 ## Context
 Any number of workers (`--scale worker=N`) fetch pages from three small sites. Each site must see at
