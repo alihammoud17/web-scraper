@@ -83,7 +83,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 | PostgreSQL (from the host) | `localhost:5434` (database, user and password from `.env`) |
 | Redis (from the host) | `localhost:6381` |
 | RabbitMQ AMQP (from the host) | `localhost:5673` (credentials from `.env`) |
-| Test site | http://localhost:8090 (inside the compose network also as `testsite-bench:8080`, the benchmark alias; no extra host port) |
+| Test site | http://localhost:8090 (inside the compose network also as `testsite-bench:8080`, `testsite-versions:8080` and `testsite-browser:8080`, aliases with their own site rows; no extra host port) |
 
 Inside the compose network the services keep their default ports (`postgres:5432`, `redis:6379`, `rabbitmq:5672`).
 
@@ -108,14 +108,15 @@ dotnet test                          # unit, model and architecture tests
 dotnet format --verify-no-changes    # no output = OK
 ```
 
-Integration tests against real infrastructure are skipped unless their variable is set; CI sets all three for
-its service containers:
+Integration tests against real infrastructure are skipped unless their variable is set; CI sets all four (with
+service containers, and Chromium installed for the browser tests):
 
 | Variable | Tests | Local value (after `docker compose up -d postgres redis rabbitmq`) |
 |---|---|---|
 | `SCRAPER_TEST_REDIS` | rate limiter, seen set, page budget, robots.txt cache | `localhost:6381` |
 | `SCRAPER_TEST_POSTGRES` | crawl store (idempotent upserts); each test class uses a throw-away database | `Host=localhost;Port=5434;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>;Database=<POSTGRES_DB>` |
 | `SCRAPER_TEST_RABBITMQ` | topology, delay tiers, redelivery, delivery limit, graceful stop | `amqp://<RABBITMQ_USER>:<RABBITMQ_PASSWORD>@localhost:5673/` |
+| `SCRAPER_TEST_BROWSER` | the Playwright fetcher in a real headless Chromium, against TestSite's `/js` pages served in the test process | `1`, after installing the Chromium build of this Playwright version once: `pwsh tests/Scraper.Infrastructure.Browser.Tests/bin/Debug/net10.0/playwright.ps1 install chromium` (without PowerShell: `.playwright/node/<platform>/node .playwright/package/cli.js install chromium` in that folder) |
 
 CI (GitHub Actions) runs the format check, build and all tests on every push, and builds the Docker images.
 
@@ -136,7 +137,7 @@ docker compose logs migrator   # "Applying migration ..." up to SwitchThemeToJen
 \dt                                   -- 12 tables + __EFMigrationsHistory
 \d pages                              -- unique (site_id, url), FK ... ON DELETE RESTRICT
 \d document_versions                  -- unique (document_id, content_hash), GIN index on concepts
-select id, fetch_mode, requests_per_second, max_depth, max_pages, pagination_path_patterns from sites;   -- 6 rows: jenkins-io (1 req/s, 300 pages), jenkins-community (0.5, 600 pages, listings {/latest,/c/}), artifacthub (0.2, Browser), testsite (5), testsite-bench (200), testsite-versions (depth 0)
+select id, fetch_mode, requests_per_second, max_depth, max_pages, pagination_path_patterns, render_ready_selector from sites;   -- 7 rows: jenkins-io (1 req/s, 300 pages), jenkins-community (0.5, 600 pages, listings {/latest,/c/}), artifacthub (0.2, Browser, waits for README/cards/not-found), testsite (5), testsite-bench (200), testsite-browser (5, Browser, waits for '#links a'), testsite-versions (depth 0)
 ```
 Crawls (step 7) fill `crawl_jobs`, `crawl_tasks`, `pages`, `page_fetches` and `links`; content pages also fill `documents`,
 `document_versions`, `content_blocks`, `metrics_snapshots` or `document_rejections` (step 10).
@@ -173,6 +174,12 @@ delete from pages;                                   -- ERROR: referenced by doc
 ```bash
 docker compose up -d migrator
 docker compose logs --tail 5 migrator   # "Migrations applied", no new "Applying migration"
+```
+
+TestSite's `/js` pages need JavaScript: their links are added by a script, so the raw HTML has none (the browser demo
+and tests use them):
+```bash
+curl -s localhost:8090/js/1 | grep -c 'href="/js/'      # 0: the links only exist after the script runs
 ```
 
 ### 7. Crawl through the queue

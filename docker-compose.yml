@@ -130,6 +130,8 @@ services:
           - testsite-bench
           # Third host name: the "testsite-versions" site (only /editable pages) for the versioning demo.
           - testsite-versions
+          # Fourth host name: the "testsite-browser" site (Browser fetch mode, /js pages) for the browser demo.
+          - testsite-browser
 
 volumes:
   pgdata:

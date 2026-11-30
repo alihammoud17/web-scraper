@@ -15,6 +15,24 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - P9 plan (`docs/plans/2026-11-29-p9-js-rendering-pagination.md`): Playwright fetcher for Artifact Hub, its extractor,
   and pagination-aware depth for the forum's 500+ pages.
 
+- **Playwright fetcher for browser sites** (P9 step 3, `Scraper.Infrastructure.Browser`, worker only):
+  - `IBrowserFetcher` port; `PoliteFetcher` routes on the site's `FetchMode` (robots.txt stays on plain HTTP).
+  - `PlaywrightBrowser`: one headless Chromium and one context per worker, started on the first browser fetch,
+    restarted if it disconnects; images, fonts and media aborted; `--disable-dev-shm-usage`; service workers blocked.
+  - `PlaywrightFetcher`: one shared rate-limit token per navigation; `DOMContentLoaded` then the site's
+    `RenderReadySelector`, within one deadline (`Crawler__AttemptTimeoutSeconds`), never network idle; redirects (server
+    or client-side) reported with the final URL and no body; error statuses returned as statuses; timeouts →
+    `TimeoutException`, browser/network errors → `HttpRequestException` (both transient); the 10 MB limit applies to the
+    rendered page; no conditional requests.
+  - **Bot challenges** (title, `cf-mitigated` header, challenge form or captcha frame) throw `BotChallengeException`,
+    classified **permanent**; the worker sends no further navigation to that host. Never bypassed.
+  - `SiteConfig.RenderReadySelector` (required for `Browser` sites). Artifact Hub's: README, search cards (related-package
+    links excluded) or the not-found view, from the step-1 check.
+  - TestSite `/js` pages (links inserted by script, a blocked image, a challenge page, a never-rendering page, server and
+    client-side redirects) and a `testsite-browser` compose alias / site row.
+  - Tests: new `Scraper.Infrastructure.Browser.Tests` (9 headless-browser tests behind `SCRAPER_TEST_BROWSER=1`, 7
+    challenge-detection unit tests), `PoliteFetcher` routing and robots-before-navigation tests, classifier cases, seed
+    checks, a guard that the worker image tag equals the `Microsoft.Playwright` version, the selector guard.
 - **Pagination-aware depth** (P9 step 2): `SiteConfig.PaginationPathPatterns` (robots syntax) names a site's listing
   pages, and `SiteConfig.ChildDepth` decides each link's depth: listing page → listing page keeps the depth, every other
   link is one level deeper (a listing linked from a topic too, so topics can't restart the pagination). `ProcessCrawlTask`
@@ -23,10 +41,22 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   cases.
 
 ### Database
+- Migration `AddBrowserFetching`: `sites.render_ready_selector varchar(500) NULL`; Artifact Hub's selector; the
+  `testsite-browser` site (Browser, 5 req/s, `/js`, depth 2, 50 pages).
 - Migration `AddPaginationPatterns`: `sites.pagination_path_patterns text[] NOT NULL DEFAULT '{}'`; the forum's patterns
   `{/latest,/c/}` and budget 600; jenkins.io's budget 300.
 
+### Configuration
+- Compose: `testsite-browser` network alias for the TestSite container. Packages:
+  `Microsoft.Extensions.DependencyInjection.Abstractions` and `Microsoft.Extensions.Configuration.Abstractions` 10.0.15
+  for the browser project's registration. No new settings: the browser reuses `Crawler__UserAgent` and
+  `Crawler__AttemptTimeoutSeconds`.
+
 ### Changed
+- `UnknownSiteException` and `ResponseTooLargeException` moved from Infrastructure to `Scraper.Application.Crawling`
+  (with the new `BotChallengeException`), so the browser fetcher can throw them without referencing Infrastructure.
+- CI installs the Chromium build of the pinned Playwright version (`playwright.ps1 install --with-deps chromium`) and sets
+  `SCRAPER_TEST_BROWSER=1`.
 - Site budgets for P9's targets: **jenkins-community 500 → 600 pages** (500+ pages with 100 of margin for redirects and
   duplicate listing URLs; 20 min at 0.5 req/s) and **jenkins-io 150 → 300 pages** (100+ documents; 5 min at 1 req/s).
 - `scripts/demo-content.sh`: since a forum crawl now pages on to its budget, the quick demo cancels the forum job once 40

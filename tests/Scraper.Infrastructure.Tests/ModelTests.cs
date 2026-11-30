@@ -91,7 +91,10 @@ public sealed class ModelTests : IDisposable
         Assert.Equal((1m, 0.5m, 0.2m), (SeededRate("jenkins-io"), SeededRate("jenkins-community"), SeededRate("artifacthub")));
         string[] seeded = [.. _context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(SiteConfig))!.GetSeedData()
             .Select(row => (string)row[nameof(SiteConfig.Id)]!).Order()];
-        Assert.Equal(["artifacthub", "jenkins-community", "jenkins-io", "testsite", "testsite-bench", "testsite-versions"], seeded);
+        Assert.Equal(["artifacthub", "jenkins-community", "jenkins-io", "testsite", "testsite-bench", "testsite-browser", "testsite-versions"], seeded);
+        // Browser sites wait for a selector, never for network idle; HTTP sites have none.
+        Assert.Contains("[data-testid='readme']", (string)hub[nameof(SiteConfig.RenderReadySelector)]!, StringComparison.Ordinal);
+        Assert.Null(docs[nameof(SiteConfig.RenderReadySelector)]);
     }
 
     [Fact]
@@ -104,6 +107,10 @@ public sealed class ModelTests : IDisposable
         Assert.Equal("testsite-versions:8080", ((NormalizedUrl)versions[nameof(SiteConfig.BaseUrl)]!).Authority);
         Assert.Equal(["/editable"], (IReadOnlyList<string>)versions[nameof(SiteConfig.AllowedPathPrefixes)]!);
         Assert.Equal(0, versions[nameof(SiteConfig.MaxDepth)]); // editable pages are re-checked, never expanded
+        var browser = SeededSite("testsite-browser");
+        Assert.Equal("testsite-browser:8080", ((NormalizedUrl)browser[nameof(SiteConfig.BaseUrl)]!).Authority);
+        Assert.Equal(FetchMode.Browser, browser[nameof(SiteConfig.FetchMode)]);
+        Assert.Equal("#links a", browser[nameof(SiteConfig.RenderReadySelector)]);
     }
 
     [Theory]

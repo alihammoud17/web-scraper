@@ -24,7 +24,8 @@ public sealed partial class SiteConfig
         int maxDepth,
         int maxPages,
         IReadOnlyList<string>? excludedPathPatterns = null,
-        IReadOnlyList<string>? paginationPathPatterns = null)
+        IReadOnlyList<string>? paginationPathPatterns = null,
+        string? renderReadySelector = null)
     {
         if (!SiteKey().IsMatch(id ?? string.Empty))
         {
@@ -50,6 +51,10 @@ public sealed partial class SiteConfig
         {
             throw new ArgumentException("Pagination path patterns start with '/'.", nameof(paginationPathPatterns));
         }
+        if (fetchMode == FetchMode.Browser && string.IsNullOrWhiteSpace(renderReadySelector))
+        {
+            throw new ArgumentException("A browser site needs a render-ready selector: the browser waits for it, not for network idle.", nameof(renderReadySelector));
+        }
         ArgumentOutOfRangeException.ThrowIfNegative(maxDepth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPages);
 
@@ -64,6 +69,7 @@ public sealed partial class SiteConfig
         MaxPages = maxPages;
         ExcludedPathPatterns = excludedPathPatterns ?? [];
         PaginationPathPatterns = paginationPathPatterns ?? [];
+        RenderReadySelector = string.IsNullOrWhiteSpace(renderReadySelector) ? null : renderReadySelector;
     }
 
     /// <summary>Readable natural key, e.g. <c>jenkins-io</c>, <c>jenkins-community</c>, <c>artifacthub</c>.</summary>
@@ -100,6 +106,13 @@ public sealed partial class SiteConfig
     /// and still take the topics they list at depth 1. Empty: every link is one level deeper.
     /// </summary>
     public IReadOnlyList<string> PaginationPathPatterns { get; private set; } = [];
+
+    /// <summary>
+    /// For <see cref="FetchMode.Browser"/> sites (required there): a CSS selector list that is present once a page has
+    /// rendered, e.g. a search page's package cards, a package page's README, or the app's "not found" view. The browser
+    /// waits for it after <c>DOMContentLoaded</c> instead of waiting for network idle (ADR 0005). Null for HTTP sites.
+    /// </summary>
+    public string? RenderReadySelector { get; private set; }
 
     /// <summary>
     /// Whether a URL belongs to this site's crawl: same scheme and authority (host and port) as

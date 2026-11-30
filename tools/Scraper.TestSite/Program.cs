@@ -2,8 +2,9 @@
 // fault-tolerance demos (scripts/), editable pages for change detection, and a 585-page benchmark tree.
 // Every request is logged as "HIT <UTC time> <host> <path> <user-agent>", so tools/check-rate.sh and the demo scripts
 // can prove from `docker compose logs testsite` what the crawler actually requested and when. The host tells the site
-// profiles apart: testsite:8080 (5 req/s), testsite-bench:8080 (the benchmark alias, 200 req/s) and
-// testsite-versions:8080 (the versioning demo alias: only /editable pages).
+// profiles apart: testsite:8080 (5 req/s), testsite-bench:8080 (the benchmark alias, 200 req/s),
+// testsite-versions:8080 (the versioning demo alias: only /editable pages) and testsite-browser:8080 (the browser demo
+// alias: /js pages whose links only appear after their script runs, see JsPages.cs).
 // All state is in memory and resets when the container restarts.
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -159,6 +160,8 @@ app.MapDelete("/editable/{id}", (string id) =>
         (_, old) => old with { Deleted = true, ModifiedAt = DateTimeOffset.UtcNow });
     return Results.Ok(new { page.Version, page.Deleted });
 });
+
+new JsPages().Map(app);
 
 await app.RunAsync();
 

@@ -632,6 +632,11 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(6,2)")
                         .HasColumnName("requests_per_second");
 
+                    b.Property<string>("RenderReadySelector")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("render_ready_selector");
+
                     b.Property<string[]>("SeedUrls")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -669,6 +674,7 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             Name = "Artifact Hub",
                             PaginationPathPatterns = new string[0],
                             RateLimit = 0.2m,
+                            RenderReadySelector = "[data-testid='readme'], [class*='noDataWrapper'], a[href^='/packages/tekton-']:not([data-testid='relatedPackageLink']), a[href^='/packages/argo-']:not([data-testid='relatedPackageLink'])",
                             SeedUrls = new[] { "https://artifacthub.io/packages/search?kind=11&kind=18&kind=7&page=1&sort=relevance" }
                         },
                         new
@@ -712,6 +718,21 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                             PaginationPathPatterns = new string[0],
                             RateLimit = 200m,
                             SeedUrls = new[] { "http://testsite-bench:8080/" }
+                        },
+                        new
+                        {
+                            Id = "testsite-browser",
+                            AllowedPathPrefixes = new[] { "/js" },
+                            BaseUrl = "http://testsite-browser:8080/",
+                            ExcludedPathPatterns = new string[0],
+                            FetchMode = "Browser",
+                            MaxDepth = 2,
+                            MaxPages = 50,
+                            Name = "Scraper Test Site (browser demo)",
+                            PaginationPathPatterns = new string[0],
+                            RateLimit = 5m,
+                            RenderReadySelector = "#links a",
+                            SeedUrls = new[] { "http://testsite-browser:8080/js/1" }
                         },
                         new
                         {

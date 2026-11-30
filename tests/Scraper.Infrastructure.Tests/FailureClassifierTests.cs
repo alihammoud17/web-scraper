@@ -18,6 +18,8 @@ public class FailureClassifierTests
         { new InvalidOperationException("wrapper", new HttpRequestException("inner")), FailureKind.Transient },
         { new ResponseTooLargeException(new Uri("http://testsite:8080/big"), 10), FailureKind.Permanent },
         { new UnknownSiteException("other.example"), FailureKind.Permanent },
+        { new BotChallengeException(new Uri("https://artifacthub.io/packages/search"), "title \"Just a moment\""), FailureKind.Permanent },
+        { new TimeoutException("rendering took longer than 30 s"), FailureKind.Transient }, // the browser fetcher's timeouts
         { new NotSupportedException("bug"), FailureKind.Unknown },
     };
 

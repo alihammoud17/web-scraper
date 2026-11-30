@@ -19,10 +19,14 @@ internal static class SiteSeed
         Site("jenkins-io", "jenkins.io", "https://www.jenkins.io/", ["/doc", "/blog"], FetchMode.Http, 1m, maxDepth: 2, maxPages: 300,
             seedUrls: ["https://www.jenkins.io/doc/", "https://www.jenkins.io/blog/"]),
 
-        // Site B, JS-rendered: Tekton tasks and pipelines, Argo templates. One navigation costs the site 14-32 requests, so
-        // 0.2 req/s. Seeded here; P9 crawls it with Playwright.
+        // Site B, JS-rendered: Tekton tasks and pipelines, Argo templates, fetched with Playwright. One navigation costs the
+        // site 13-33 requests, so 0.2 req/s. Rendered when (P9 step 1 check): a search page shows package cards, a package
+        // page its README, or a missing package the app's "not found" view. README-internal anchors (#parameters) only exist
+        // once the README is there, and related-package links are excluded, so the card selector can't fire early on a
+        // package page.
         Site("artifacthub", "Artifact Hub", "https://artifacthub.io/", ["/packages"], FetchMode.Browser, 0.2m, maxDepth: 1, maxPages: 200,
-            seedUrls: ["https://artifacthub.io/packages/search?kind=7&kind=11&kind=18&sort=relevance&page=1"]),
+            seedUrls: ["https://artifacthub.io/packages/search?kind=7&kind=11&kind=18&sort=relevance&page=1"],
+            renderReadySelector: ArtifactHubReady),
 
         // Site C, paginated forum (Discourse, crawler HTML). 0.5 req/s (community-run). Listing pages (/latest?page=N and
         // category listings /c/...) are pagination: they stay at depth 0, and the topics they list are depth 1 (maxDepth 1).
@@ -43,6 +47,11 @@ internal static class SiteSeed
         // authority, so it gets its own row, token bucket and robots.txt cache, and testsite stays at 5 req/s.
         Site("testsite-bench", "Scraper Test Site (benchmark profile)", "http://testsite-bench:8080/", [], FetchMode.Http, 200m, maxDepth: 3, maxPages: 1000),
 
+        // A fourth host name for the same container, the browser-fetcher demo: /js pages whose links only exist after their
+        // script has run, so plain HTTP finds none of them. Rendered once the script has filled #links.
+        Site("testsite-browser", "Scraper Test Site (browser demo)", "http://testsite-browser:8080/", ["/js"], FetchMode.Browser, 5m,
+            maxDepth: 2, maxPages: 50, seedUrls: ["http://testsite-browser:8080/js/1"], renderReadySelector: "#links a"),
+
         // A third host name for the same container, for the versioning demo: only /editable pages, never expanded (depth 0).
         // Incremental crawls re-check every known page of a site, and testsite already knows ~1,000 benchmark pages
         // (minutes at 5 req/s); this site only ever knows the demo's editable pages, so its incremental crawls take seconds.
@@ -50,15 +59,19 @@ internal static class SiteSeed
             maxDepth: 0, maxPages: 100, seedUrls: ["http://testsite-versions:8080/editable/demo"]),
     ];
 
+    private const string ArtifactHubReady =
+        "[data-testid='readme'], [class*='noDataWrapper'], "
+        + "a[href^='/packages/tekton-']:not([data-testid='relatedPackageLink']), a[href^='/packages/argo-']:not([data-testid='relatedPackageLink'])";
+
     private static SiteConfig Site(
         string id, string name, string baseUrl, string[] allowedPathPrefixes, FetchMode fetchMode,
         decimal requestsPerSecond, int maxDepth, int maxPages, string[]? seedUrls = null, string[]? excludedPathPatterns = null,
-        string[]? paginationPathPatterns = null)
+        string[]? paginationPathPatterns = null, string? renderReadySelector = null)
     {
         var url = NormalizedUrl.Create(baseUrl);
         NormalizedUrl[] seeds = seedUrls is null ? [url] : [.. seedUrls.Select(NormalizedUrl.Create)];
         return new SiteConfig(
             id, name, url, seeds, allowedPathPrefixes, fetchMode, new RateLimit(requestsPerSecond), maxDepth, maxPages, excludedPathPatterns,
-            paginationPathPatterns);
+            paginationPathPatterns, renderReadySelector);
     }
 }
