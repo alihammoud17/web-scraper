@@ -40,7 +40,7 @@ the read endpoints and search, and moves the retry to the brief's path.
 - [x] 2. `feat(auth): add users, password seeding and POST /auth/token`
 - [x] 3. `feat(api): require roles on every endpoint and move the retry to /dlq/{id}/retry`
 - [x] 4. `feat(crawl): list crawls, show progress and cancel a crawl`
-- [ ] 5. `feat(api): add raw page and DLQ list endpoints`
+- [x] 5. `feat(api): add raw page and DLQ list endpoints`
 - [ ] 6. `feat(api): add document list, detail and version history endpoints`
 - [ ] 7. `feat(search): add a weighted tsvector with a GIN index and GET /search`
 - [ ] 8. `docs: add ADR 0016, the .http walkthrough and update docs for P10`
@@ -526,3 +526,15 @@ without it they are skipped. Only the Api project is new: `dotnet test tests/Scr
       202 `{"status":"Cancelled"}`, again → 409 "already Cancelled". The crawl ended `Cancelled` with 48 succeeded,
       337 skipped and 0 queued; TestSite's HIT count for the tree stayed at 48 afterwards. `GET /crawls?status=bogus` →
       400 listing the valid names.
+- **2026-12-01: step 5, raw page and DLQ list.**
+  - **As planned:** `GET /pages/{id}/raw` (latest fetch by `fetched_at`, then id; 404 for an unknown page and for one
+    never fetched, with different details) and `GET /dlq` (open entries `retried_at IS NULL`, newest first, paged, joined
+    to `crawl_tasks` for the crawl id); `PageRawResponse`, `DeadLetterResponse`; `PageQueries`, `DlqQueries`;
+    `demo-dlq.sh` finds the entry through `GET /dlq` (no SQL) and also checks that the retry takes it off the list.
+  - **Tests:** `PageRawTests` (latest of two fetches, raw HTML including a `<script>` returned verbatim as a JSON string,
+    `application/json` content type, removed page, both 404s), `DlqTests` (newest first, fields, retry → 202 then 409, the
+    entry leaves the list, the published message is attempt 1, the job reopens; unknown entry 404; paging and 400).
+    `TestData` gained `PageAsync` (fetches through real tasks) and `DeadLetterAsync` (through the real store).
+  - **Verified:** Api.Tests 81/81. Live: `scripts/demo-dlq.sh` **PASS** (dead-lettered after 16 s, listed by `GET /dlq`,
+    401 without a token, 202 as admin, then `Succeeded`, gone from the list); `GET /pages/{id}/raw` on the demo's page
+    returned the fetch with its headers and HTML; a viewer on `GET /dlq` → 403.

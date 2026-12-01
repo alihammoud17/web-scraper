@@ -37,6 +37,8 @@ public static class EndpointMatrix
         new("GET", "/crawls/{id:guid}", $"/crawls/{AnyId}", Access.Viewer),
         // An unknown id: 404, nothing is cancelled.
         new("POST", "/crawls/{id:guid}/cancel", $"/crawls/{AnyId}/cancel", Access.Admin),
+        new("GET", "/pages/{id:guid}/raw", $"/pages/{AnyId}/raw", Access.Viewer),
+        new("GET", "/dlq", "/dlq", Access.Admin),
         new("POST", "/dlq/{id:guid}/retry", $"/dlq/{AnyId}/retry", Access.Admin),
     ];
 

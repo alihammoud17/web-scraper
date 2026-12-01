@@ -24,11 +24,16 @@ check "job completed (nothing left to do)" "$(job_status "$job")" "Completed"
 
 say "Fix the page, then retry the dead letter through the API"
 curl -sf -X POST "localhost:8090/fail/$key/heal" >/dev/null
-entry=$(sql "select id from dead_letter_entries where crawl_task_id = '$task'")
+# GET /dlq (admin) lists the open dead letters: URL, last error, attempt count; retry by the listed id.
+entry=$(api_curl -sf "localhost:8080/dlq?pageSize=100" \
+  | python3 -c 'import sys,json; print(next(d["id"] for d in json.load(sys.stdin)["items"] if d["taskId"] == sys.argv[1]))' "$task")
+check "GET /dlq shows the URL's last error" "$(api_curl -sf "localhost:8080/dlq?pageSize=100" \
+  | python3 -c 'import sys,json; print(next(d["lastError"] for d in json.load(sys.stdin)["items"] if d["id"] == sys.argv[1]))' "$entry")" "gave up after 4 attempts: HTTP 500"
 check "retry without a token is refused" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "localhost:8080/dlq/$entry/retry")" "401"
 check "POST /dlq/{id}/retry (admin)" "$(api_curl -s -o /dev/null -w '%{http_code}' -X POST "localhost:8080/dlq/$entry/retry")" "202"
 wait_for_job "$job" 60
 check "task status after retry" "$(sql "select status from crawl_tasks where id = '$task'")" "Succeeded"
+check "GET /dlq no longer lists it" "$(api_curl -sf "localhost:8080/dlq?pageSize=100" | python3 -c 'import sys,json; print(sum(d["id"] == sys.argv[1] for d in json.load(sys.stdin)["items"]))' "$entry")" "0"
 check "dead-letter entry marked retried" "$(sql "select (retried_at is not null)::int from dead_letter_entries where crawl_task_id = '$task'")" "1"
 check "job completed again" "$(job_status "$job")" "Completed"
 finish

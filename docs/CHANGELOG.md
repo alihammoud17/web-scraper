@@ -49,6 +49,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   - `POST /crawls` now answers with `Location: /crawls/{id}`;
   - `POST /dlq/{id}/retry` answers 409 for a task of a cancelled crawl (`RetryDeadLetterResult.JobCancelled`), so a retry
     can't restart a stopped crawl.
+- **`GET /pages/{id}/raw`** (viewer, P10 step 5): the page and its latest fetch (status, lowercase headers, ETag,
+  Last-Modified, fetch mode) with the raw HTML as a JSON string (never served as `text/html`); 404 for an unknown page or
+  one with no recorded fetch.
+- **`GET /dlq`** (admin, P10 step 5): open dead-letter entries (not retried since they were last dead-lettered), newest
+  first, paged: id, task, crawl, site, URL, last error, attempt count. `scripts/demo-dlq.sh` finds its entry through it
+  and checks that a retry takes the entry off the list.
+- README Manual testing 12.4 (raw pages and the DLQ).
 - `scripts/demo-content.sh` cancels its forum sample through `POST /crawls/{id}/cancel` instead of an SQL update.
 - README Manual testing 12.3 (list, follow, stop a crawl) with a crawl-status diagram.
 - `scripts/lib.sh`: `api_token [admin|viewer]` and `api_curl` (curl with the admin's token); `ensure_stack` fetches the

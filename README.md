@@ -512,7 +512,7 @@ stateDiagram-v2
 | `scripts/demo-worker-kill.sh` | `docker kill`s a worker in the middle of a task, then `docker stop`s another | The killed task is redelivered (`redelivered=True`) and finished by another worker: 13/13 pages, 13 fetch rows, 0 duplicates. The stopped worker finishes and acks its task, which runs exactly once | Ack only after commit plus idempotent writes; a graceful stop finishes the current task first |
 | `scripts/demo-timeout.sh` | One URL hangs twice, one always hangs (2 s timeout) | The first succeeds within one task (3 requests); the second is retried through the queue and dead-lettered after 2 attempts (8 requests), with the timeout as the reason | Quick in-process retries first, then delayed retries through the queue, then the dead-letter queue |
 | `scripts/demo-429.sh` | 429 "Too Many Requests" with `Retry-After: 3`, twice | Requests about 3 s apart (e.g. 0.0, 3.0, 6.1 s), then 200; task `Succeeded` | The crawler honours the server's `Retry-After` |
-| `scripts/demo-dlq.sh` | A URL that always returns 500 (retry tiers 2/4/8 s, 4 attempts), then fixed | Dead-lettered in about 15 s with `gave up after 4 attempts: HTTP 500`; after `POST /dlq/{id}/retry` (admin token; without one: 401) it succeeds | Failed work is parked, never lost, and can be retried by hand |
+| `scripts/demo-dlq.sh` | A URL that always returns 500 (retry tiers 2/4/8 s, 4 attempts), then fixed | Dead-lettered in about 15 s with `gave up after 4 attempts: HTTP 500`, listed by `GET /dlq`; after `POST /dlq/{id}/retry` (admin token; without one: 401) it succeeds and leaves the list | Failed work is parked, never lost, and can be retried by hand |
 | `scripts/benchmark-tree.sh` | 4 workers crawl the 585-page TestSite tree | 585/585 tasks, 0 duplicates, about 4.8 pages/s in about 2 minutes | TestSite allows 5 req/s: the shared limit, not the worker count, sets the pace |
 | `scripts/benchmark-tree.sh 1 bench` | 1 worker on `testsite-bench` (200 req/s, 50 ms simulated latency per page) | 585/585, about 15 pages/s (about 39 s); last line `BENCH profile=bench workers=1 …` | A high limit, so worker throughput becomes visible |
 | `scripts/benchmark-tree.sh 4 bench` | The same with 4 workers | 585/585, about 58 pages/s (about 10 s): about 3.9× one worker | Scaling out works when the site allows it |
@@ -836,6 +836,26 @@ stateDiagram-v2
 - **A retry can't restart a stopped crawl:** `POST /dlq/{id}/retry` for a task of a cancelled crawl answers 409. To crawl
   again, start a new crawl (`Incremental` re-visits the known pages cheaply).
 - **The progress lists at most the 50 most recent failing or dead-lettered tasks,** and `errorCount` counts all of them.
+
+#### 12.4 Raw pages and the dead-letter queue
+**Shows:** what a fetch really received, and the parked failures an admin can retry.
+```bash
+PAGE=$(docker compose exec -T postgres psql -U scraper -d scraper -tAc "select page_id from page_fetches order by fetched_at desc limit 1")
+curl -s localhost:8080/pages/$PAGE/raw -H "authorization: Bearer $VIEWER" | python3 -m json.tool | head -20
+# {"pageId":"…","siteId":"testsite","url":"http://testsite:8080/…","removedAt":null,"fetchId":"…","fetchedAt":"…",
+#  "fetchMode":"Http","statusCode":200,"headers":{"content-type":"text/html",…},"eTag":null,"lastModified":null,
+#  "rawHtml":"<!doctype html>\n<html lang=\"en\">…"}
+
+scripts/demo-dlq.sh                                                        # parks a URL in the DLQ, retries it through the API
+curl -s "localhost:8080/dlq?pageSize=5" -H "authorization: Bearer $TOKEN"  # {"items":[{"id":"…","taskId":"…","url":"…","lastError":"…","attemptCount":4,…}],…}
+curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/dlq -H "authorization: Bearer $VIEWER"   # 403: the DLQ is admin-only
+```
+**Why:**
+- **The raw HTML is a JSON string,** never served as `text/html`: scraped markup (and its scripts) can't run on the API's
+  origin. `rawHtml` is null when nothing was stored (a 304, a redirect, a non-HTML body). The latest fetch is shown;
+  every fetch stays in `page_fetches`.
+- **`GET /dlq` lists only open entries:** a retried entry leaves the list; if the task fails again it is dead-lettered
+  again and comes back with its new error.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 
