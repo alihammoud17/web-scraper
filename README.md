@@ -3,14 +3,16 @@
 A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
 Redis state, results go into PostgreSQL, and a Blazor dashboard shows them.
 
-**Status:** Phase 1, P9 JS rendering and pagination done (milestone M3, content pipeline): stateless workers consume a
+**Status:** Phase 1, P10 authenticated API and full-text search done (milestone M4, serving): stateless workers consume a
 RabbitMQ work queue, crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers,
 timeouts, 429s and failing URLs. All three sites are crawled: jenkins.io and the Jenkins community forum over plain HTTP,
 Artifact Hub in a headless Chromium (Playwright, worker only). Every page is cleaned, extracted with CSS selectors,
 validated and stored as a versioned document with structured blocks and shared concepts (ADRs 0013–0015); counters go to
-metrics snapshots. The forum's listing pages don't count as depth, so a crawl reaches 500+ pages. **P10 (milestone M4,
-serving) is in progress:** the users `admin` and `viewer` are seeded with hashed passwords and `POST /auth/token` issues
-JWTs; role checks on every endpoint, the brief's read endpoints and full-text search follow. Plans and milestones: [`docs/plans/README.md`](docs/plans/README.md).
+metrics snapshots. The forum's listing pages don't count as depth, so a crawl reaches 500+ pages. The API serves the
+brief's endpoints at their exact paths behind JWT roles (`admin`, `viewer`; only `/health` is public): crawls (start,
+list, follow, stop), raw pages, documents and their versions, the dead-letter queue, and weighted PostgreSQL full-text
+search with snippets (ADRs 0008, 0016). The web UI (P11) comes next. Plans and milestones:
+[`docs/plans/README.md`](docs/plans/README.md).
 
 ## Contents
 
@@ -216,7 +218,7 @@ CI (GitHub Actions) runs the format check, build and all tests on every push, an
 
 ## Manual testing
 
-These are the hands-on checks for everything built so far (current: **P10 in progress: users and tokens**). Each step says
+These are the hands-on checks for everything built so far (current: **P10, authenticated API and full-text search**). Each step says
 **what it shows**, the **commands**, **what you should see**, and **why** it works that way. That way you can follow what's
 happening, not just copy commands. Start with a running stack ([Getting started](#getting-started)) and the
 [automated tests](#tests) passing. SQL runs in the shell from [Everyday commands](#everyday-commands)
@@ -725,7 +727,7 @@ from crawl_tasks t join crawl_jobs j on j.id = t.crawl_job_id
 where j.site_id = 'jenkins-community' and t.status = 'Succeeded' group by 1, 2 order by 1;
 ```
 
-### 12. Authenticated API (P10, in progress)
+### 12. Authenticated API and search (P10)
 
 How an API request is checked and answered:
 ```mermaid
@@ -936,6 +938,15 @@ explain select id from document_versions where search_vector @@ websearch_to_tsq
   `tekton` would miss them; the index turns `.` `/` `:` `=` in code into spaces.
 - **Snippets are safe HTML:** the text is HTML-encoded (`&#39;` above) and only matches are wrapped in `<mark>`.
 
+#### 12.7 The whole API in one file (for the video)
+`scraper.http` walks through every endpoint in order: health, the two tokens, a viewer's 403, a crawl started, listed,
+followed and stopped, documents, versions, raw page, two searches, the DLQ and a retry, and a request without a token.
+Open it in VS Code with the **REST Client** extension and click "Send Request" above each block, top to bottom; the
+passwords come from `.env` (`{{$dotenv …}}`) and each id is taken from an earlier response.
+
+**You should see:** 200, 200, 403, 200, 202, 200, 200, 200, 200, 200, 200, 200, 200, 200, 202 (404 when the DLQ is empty),
+403, 202, 409, 200 and 401.
+
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 
 ## Troubleshooting
@@ -955,7 +966,8 @@ When you're done, clean up with `docker compose down -v` (deletes all data; `.en
 
 | Where | What |
 |---|---|
-| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0015) |
+| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0016) |
+| [`scraper.http`](scraper.http) | The API walkthrough used in the video (VS Code REST Client) |
 | [`docs/plans/`](docs/plans/) | Approved plan for each step, with what changed during implementation; [index and numbering](docs/plans/README.md) |
 | [`docs/compliance/sites.md`](docs/compliance/sites.md) | robots.txt, terms and rate limits per site |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Every notable change, newest first |

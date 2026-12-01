@@ -21,8 +21,9 @@ including the **Phase 2 compliance gate**.
 Stack: .NET 10 / C# 14, ASP.NET Core minimal API, Worker Service, Blazor Web App (Interactive
 Server), RabbitMQ 4 (quorum queues + DLX) via raw `RabbitMQ.Client` 7 (no MassTransit), Redis,
 PostgreSQL 17 + EF Core (Npgsql), Microsoft.Playwright (worker only), AngleSharp, xUnit (plain
-asserts, **no FluentAssertions**), GitHub Actions. Auth (later): API-issued JWT with `admin` /
-`viewer` roles, users seeded from env vars.
+asserts, **no FluentAssertions**), GitHub Actions. Auth (P10, ADR 0008): API-issued JWT with `admin` /
+`viewer` roles, users seeded (PBKDF2 hashes) by the migrator from env vars. Search (P10, ADR 0016): PostgreSQL `tsvector`
+on `document_versions` (GIN), computed once per version by the store.
 
 ## Dependency rule (enforced by tests/Scraper.Application.Tests/ArchitectureTests.cs)
 `Domain ← Application ← Infrastructure / Infrastructure.Browser / hosts`
@@ -47,7 +48,7 @@ src/Scraper.Infrastructure.Browser  Playwright: PlaywrightBrowser (one Chromium 
 src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token*)
 src/Scraper.Api                     minimal API: /health (anonymous, +queueLength), POST /auth/token (anonymous), POST /crawls (admin),
                                     GET /crawls, GET /crawls/{id} (viewer), POST /crawls/{id}/cancel (admin), GET /pages/{id}/raw (viewer),
-                                    GET /documents, GET /documents/{id}, GET /documents/{id}/versions (viewer),
+                                    GET /documents, GET /documents/{id}, GET /documents/{id}/versions, GET /search (viewer),
                                     GET /dlq, POST /dlq/{id}/retry (admin);
                                     --migrate-only (migrations + user seeding); fallback policy = signed in; Queries/ (reads), Paging
                                     Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), Policies (viewer, admin), AuthEndpoints;
@@ -62,8 +63,10 @@ tools/check-rate.sh                 proves the shared rate limit from TestSite's
 scripts/                            fault-tolerance demos (worker kill, timeout, 429, DLQ), demo-versioning.sh, demo-browser.sh (TestSite),
                                     demo-content.sh and demo-live-sites.sh (live sites; the latter is P9's 500+ page, 100+ documents run)
                                     + benchmark (benchmark-tree.sh [workers] [testsite|bench]), each prints PASS/FAIL
-tests/*                             xUnit test projects
-docs/decisions                      ADRs 0001–0015
+tests/*                             xUnit test projects; tests/Scraper.Api.Tests = the API in memory (auth × role matrix + coverage guard,
+                                    OpenAPI, every endpoint, search); its fakes replace RabbitMQ and Redis
+scraper.http                        API walkthrough for the video (VS Code REST Client; passwords via {{$dotenv}})
+docs/decisions                      ADRs 0001–0016
 docs/plans                          approved step plans (saved with /save-plan); index + numbering in docs/plans/README.md
 docs/compliance/sites.md            robots.txt / terms / rate limits per site
 docs/CHANGELOG.md                   every notable change, newest first
@@ -152,7 +155,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P8: Theme switch to Jenkins & CI/CD automation: compliance, site types, extractors, fixtures, purge migration
   - [x] P9: JS rendering (Playwright fetcher for Artifact Hub, browser sites in `POST /crawls`) and pagination-aware depth for the forum (500+ pages)
 - **M4 Serving**
-  - [ ] P10: API: JWT roles, the brief's endpoints with their exact paths, full-text search
+  - [x] P10: API: JWT roles, the brief's endpoints with their exact paths, full-text search
   - [ ] P11: Web UI (Blazor dashboard pages)
 - **M5 Evaluation & delivery**
   - [ ] P12: Benchmark (1/2/4 workers) and sample data export

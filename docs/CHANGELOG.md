@@ -12,6 +12,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **ADR 0016 "Full-text search in PostgreSQL"** (P10 step 8): the stored weighted vector, how it stays up to date
+  (computed once per write-once version, in the store's transaction), code tokenization, ranking, snippet safety, and the
+  rejected alternatives (trigger, weight D for code, `simple` for code, an external engine). Dated notes in ADR 0008 (how
+  auth was implemented; admin = start, stop and the DLQ; crawls are shared) and ADR 0012 (retry moved to
+  `/dlq/{id}/retry`).
+- **`scraper.http`** (P10 step 8): the API walkthrough for the video, 20 requests from health to a 401, for the VS Code
+  REST Client (passwords from `.env` via `{{$dotenv}}`, ids chained from earlier responses). README Manual testing 12.7.
 - P10 plan (`docs/plans/2026-12-01-p10-api-auth-search.md`): JWT auth with `admin`/`viewer` roles, the brief's
   endpoints at their exact paths (plus `GET /crawls` and `POST /crawls/{id}/cancel`), and weighted PostgreSQL
   full-text search.

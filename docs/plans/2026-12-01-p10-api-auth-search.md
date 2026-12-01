@@ -7,7 +7,7 @@
   - The brief's API at its **exact paths**, documented in OpenAPI and authorizable from Scalar.
   - Every endpoint is authenticated except `/health` (JWT, `admin` and `viewer` roles).
   - Weighted PostgreSQL full-text search with snippets.
-- **Status:** in-progress
+- **Status:** done (pending PR)
 - **Approval:** confirmed via `/save-plan` (2026-12-01)
 
 ## Context
@@ -43,7 +43,7 @@ the read endpoints and search, and moves the retry to the brief's path.
 - [x] 5. `feat(api): add raw page and DLQ list endpoints`
 - [x] 6. `feat(api): add document list, detail and version history endpoints`
 - [x] 7. `feat(search): add a weighted tsvector with a GIN index and GET /search`
-- [ ] 8. `docs: add ADR 0016, the .http walkthrough and update docs for P10`
+- [x] 8. `docs: add ADR 0016, the .http walkthrough and update docs for P10`
 
 ### 1. Close out P9
 - `docs/plans/README.md`: P9 ✅ done (PR #7); P10 row linking this file, 🔄 in progress.
@@ -583,3 +583,41 @@ without it they are skipped. Only the Api project is new: `dotnet test tests/Scr
       `the` → 0; about 45 ms per search request. Snippets show encoded text (`&#39;`) with `<mark>`.
     - `grep -rn LIKE src/Scraper.Api src/Scraper.Infrastructure/Persistence/Stores` finds only the doc comment that
       says "No `LIKE`": no `LIKE`/`ILIKE` in any query.
+- **2026-12-01: step 8, docs and close-out.**
+  - **Done:** ADR 0016 (new); dated notes in ADR 0008 (implementation, what admin covers, shared crawls) and ADR 0012
+    (retry path); `scraper.http` (20 requests); README intro and status (P10 done), Manual testing "current: P10",
+    12.7 (the `.http` walkthrough), the documentation table; CLAUDE.md (stack sentence, layout, `scraper.http`, ADRs
+    0001–0016, P10 ticked); plan index P10 ✅ (pending PR); CHANGELOG.
+  - **Verified:**
+    - **`scraper.http` replayed top to bottom** against the compose stack with a small script that resolves the same
+      variables (`{{$dotenv}}`, `{{$timestamp}}`, named responses): 200, 200, 403, 200, 202, 200, 200, 200, 200, 200,
+      200, 200, 200, 200, 202, 403, 202, 409, 200, 401, as the comments say. It wasn't clicked through in VS Code itself.
+    - **Every demo script PASSes with auth on** (rebuilt images): `demo-dlq` (24 s), `demo-timeout` (54 s), `demo-429`
+      (12 s), `demo-worker-kill` (37 s), `demo-versioning` (9 s), `demo-browser` (42 s), `benchmark-tree` (127 s) and the
+      live `demo-content` (415 s, its forum sample stopped with `POST /crawls/{id}/cancel` → 202).
+      **`demo-live-sites.sh` was not re-run** (50 minutes against the three live sites): its only change is `start()`
+      using `api_curl`, the same helper `demo-content.sh` exercised.
+    - **Scalar:** the served page is configured with `"preferredSecurityScheme":["Bearer"]`, and the OpenAPI document
+      has the scheme and per-operation requirements (tested). Pasting a token into the Scalar UI wasn't done here (no
+      browser in this session).
+    - **Mermaid:** the changed diagrams (architecture, ER `users`, task states, crawl states, the request sequence)
+      weren't rendered: running the Mermaid CLI through `npx` was blocked in this session. Check them on GitHub after
+      the push.
+  - **Done criteria:**
+    - OpenAPI path set = the brief's paths + `/auth/token`, `GET /crawls`, `POST /crawls/{id}/cancel` (tested); the old
+      path is gone (404, tested). ✅
+    - Auth matrix for every endpoint and the coverage guard; only `/health`, `/auth/token` and the docs anonymous. ✅
+    - Admin lists, follows and cancels any crawl; a viewer gets 403 on start and cancel; after a cancel no new requests
+      (48 → 48 TestSite hits) and the rest `Skipped`. ✅
+    - Passwords only as PBKDF2 hashes; secrets only in `api` and `migrator`. ✅
+    - Search ranks title > headings > body, finds Jenkinsfile and YAML terms, safe `<mark>` snippets, GIN index (EXPLAIN
+      test), no `LIKE`, 0 NULL vectors after a live crawl. ✅
+    - Demo scripts PASS; `scraper.http` replayed. ✅ (with the two notes above)
+    - All tests pass locally: Api 134, Infrastructure 185 (with `SCRAPER_TEST_POSTGRES`, `SCRAPER_TEST_REDIS` and
+      `SCRAPER_TEST_RABBITMQ` against the compose containers), Application 111, Domain 184, Browser 7 (9 skipped: no
+      `SCRAPER_TEST_BROWSER`; P10 doesn't touch the browser code). Format and Release build clean. CI runs on the first
+      push of the branch.
+  - **Open points for later plans:**
+    - P11 (Web UI) needs a token: the Web's `HttpClient` must log in as a user (or forward the signed-in user's token).
+    - No rate limit on `/auth/token` (risk accepted in this plan; the report says so).
+    - `GET /crawls/{id}` lists errors, not skip reasons; robots/out-of-scope skips show only in the counts.

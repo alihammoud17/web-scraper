@@ -82,7 +82,9 @@ after the commit, the parent is redelivered, found finished, and its queued chil
 ### Dead letters
 Every path into `crawl.dead` (a worker gave up, the delivery limit, a rejection) is recorded by one consumer, the
 `DeadLetterRecorder`, as a `dead_letter_entries` row (URL, last error, attempt count). `POST
-/dead-letters/{taskId}/retry` re-queues the task from attempt 1 and reopens its job.
+/dead-letters/{taskId}/retry` re-queues the task from attempt 1 and reopens its job. *Updated 2026-12-01 (P10): the retry
+moved to the brief's path, `POST /dlq/{id}/retry` (admin), where `{id}` is the dead-letter entry's id as `GET /dlq` lists
+it; a task of a cancelled crawl is refused (409), so a retry can't restart a stopped crawl.*
 
 ### Shutdown
 - **SIGTERM** (`docker compose stop`): cancel the subscription, finish and ack the in-flight task, close (host
