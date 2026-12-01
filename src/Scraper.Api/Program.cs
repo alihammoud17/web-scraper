@@ -1,6 +1,9 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Scraper.Api;
+using Scraper.Api.Auth;
+using Scraper.Domain.Users;
 using Scraper.Infrastructure;
 using Scraper.Infrastructure.Crawling;
 using Scraper.Infrastructure.Persistence;
@@ -11,14 +14,24 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddCrawlQueue(builder.Configuration);
 builder.Services.AddOpenApi();
 
+// Auth (ADR 0008): the API issues its own tokens; users are seeded by the migrator.
+builder.Services.AddSingleton(provider => JwtSettings.FromConfiguration(provider.GetRequiredService<IConfiguration>()));
+builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddSingleton<TokenService>();
+builder.Services.AddScoped<UserSeeder>();
+
 var app = builder.Build();
 
-// The Compose "migrator" service runs this image with --migrate-only: apply migrations, then exit 0.
+// Fail at startup, not on the first login, when Jwt__SigningKey is missing or too short.
+_ = app.Services.GetRequiredService<JwtSettings>();
+
+// The Compose "migrator" service runs this image with --migrate-only: apply migrations, seed the users, then exit 0.
 if (args.Contains("--migrate-only"))
 {
     await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<ScraperDbContext>().Database.MigrateAsync();
-    app.Logger.LogInformation("Migrations applied; exiting");
+    await scope.ServiceProvider.GetRequiredService<UserSeeder>().SeedAsync(SeedPasswords.FromConfiguration(app.Configuration), CancellationToken.None);
+    app.Logger.LogInformation("Migrations applied and users seeded; exiting");
     return 0;
 }
 
@@ -27,6 +40,7 @@ app.MapOpenApi();
 app.MapScalarApiReference();
 
 app.MapHealth();
+app.MapAuth();
 app.MapCrawls();
 
 await app.RunAsync();

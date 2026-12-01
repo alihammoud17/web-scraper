@@ -3,6 +3,7 @@ using Scraper.Domain.Content;
 using Scraper.Domain.Crawling;
 using Scraper.Domain.Pages;
 using Scraper.Domain.Sites;
+using Scraper.Domain.Users;
 
 namespace Scraper.Infrastructure.Persistence;
 
@@ -35,6 +36,8 @@ public sealed class ScraperDbContext(DbContextOptions<ScraperDbContext> options)
     public DbSet<MetricsSnapshot> MetricsSnapshots => Set<MetricsSnapshot>();
 
     public DbSet<DocumentRejection> DocumentRejections => Set<DocumentRejection>();
+
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
         optionsBuilder.UseSnakeCaseNamingConvention();

@@ -16,6 +16,24 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   endpoints at their exact paths (plus `GET /crawls` and `POST /crawls/{id}/cancel`), and weighted PostgreSQL
   full-text search.
 
+- **`POST /auth/token`** (P10 step 2): exchanges a seeded user's username and password for a JWT (HS256 with
+  `Jwt__SigningKey`, issuer and audience `scraper-api`, claims `sub`/`name`/`role`, 60 minutes). A wrong password and an
+  unknown user get the same 401 ProblemDetails, and an unknown user is still checked against a dummy hash so timing
+  reveals nothing. The API refuses to start without a signing key of at least 32 bytes.
+- **Users seeded by the migrator** (P10 step 2): `--migrate-only` now also writes `admin` and `viewer` with PBKDF2 hashes
+  (ASP.NET Core `PasswordHasher`: HMAC-SHA512, 100,000 iterations, random salt) of `Seed__AdminPassword` and
+  `Seed__ViewerPassword`, as an upsert on the username, so a changed password applies on the next `docker compose up`.
+- `tests/Scraper.Api.Tests` (new): the API host in memory (`WebApplicationFactory`); token issuing, expiry, wrong key,
+  short key, the login endpoint and the seeder (the last two need `SCRAPER_TEST_POSTGRES`).
+- README Manual testing step 12 (users and tokens), the `users` table in the ER diagram, and the setup notes.
+
+### Database
+- Migration `AddUsers`: table `users` (`id`, `username` unique, `password_hash`, `role`). Written only by the migrator.
+
+### Configuration
+- `Microsoft.AspNetCore.Mvc.Testing` 10.0.15 (tests only). `.env.example`: the auth comment now says what the key and the
+  seed passwords are for. No new settings.
+
 ### Changed
 - P9 closed out: its items moved from `Unreleased` into `[P9 · M3] … (PR #7)` below; CLAUDE.md ticks P9 and the plan
   index marks it done.

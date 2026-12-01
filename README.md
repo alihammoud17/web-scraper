@@ -8,8 +8,9 @@ RabbitMQ work queue, crawl politely (robots.txt, a rate limit shared by all work
 timeouts, 429s and failing URLs. All three sites are crawled: jenkins.io and the Jenkins community forum over plain HTTP,
 Artifact Hub in a headless Chromium (Playwright, worker only). Every page is cleaned, extracted with CSS selectors,
 validated and stored as a versioned document with structured blocks and shared concepts (ADRs 0013–0015); counters go to
-metrics snapshots. The forum's listing pages don't count as depth, so a crawl reaches 500+ pages. The API with auth and
-search (P10) comes next. Plans and milestones: [`docs/plans/README.md`](docs/plans/README.md).
+metrics snapshots. The forum's listing pages don't count as depth, so a crawl reaches 500+ pages. **P10 (milestone M4,
+serving) is in progress:** the users `admin` and `viewer` are seeded with hashed passwords and `POST /auth/token` issues
+JWTs; role checks on every endpoint, the brief's read endpoints and full-text search follow. Plans and milestones: [`docs/plans/README.md`](docs/plans/README.md).
 
 ## Contents
 
@@ -139,7 +140,7 @@ architecture test (`ArchitectureTests.cs`) enforces these rules.
    |---|---|
    | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database |
    | `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | Queue |
-   | `JWT_SIGNING_KEY` (32+ characters), `SEED_ADMIN_PASSWORD`, `SEED_VIEWER_PASSWORD` | Auth (from P10 on) |
+   | `JWT_SIGNING_KEY` (32+ characters), `SEED_ADMIN_PASSWORD`, `SEED_VIEWER_PASSWORD` | Auth: the migrator stores users `admin` and `viewer` with hashes of these passwords; the API signs its tokens with the key |
    | `CRAWLER_USER_AGENT` | The bot's name plus a real contact address; every site sees it |
    | `CRAWLER_PROBE_URL` | Optional; leave empty (see [Manual testing, step 9](#9-shared-rate-limit-8-workers-one-site-budget)) |
    | `QUEUE_MAX_ATTEMPTS`, `QUEUE_RETRY_DELAYS`, `CRAWLER_ATTEMPT_TIMEOUT_SECONDS` | Optional retry tuning (defaults 5 attempts; 5 s, 30 s, 2 min, 10 min; 30 s). The demo scripts set short values themselves |
@@ -149,7 +150,7 @@ architecture test (`ArchitectureTests.cs`) enforces these rules.
    docker compose up --build -d
    ```
    The one-shot `migrator` service applies the database migrations first (tables plus the seeded
-   `sites` rows). `api` and `worker` start only after it exits successfully.
+   `sites` rows) and seeds the two users. `api` and `worker` start only after it exits successfully.
 
 3. Check that it's up:
    ```bash
@@ -190,7 +191,7 @@ docker compose down -v                     # stop and delete all data (.env stay
 
 ```bash
 dotnet build
-dotnet test                          # unit, model and architecture tests (four test projects); integration and browser tests need the variables below
+dotnet test                          # unit, model, architecture and API tests (five test projects); integration and browser tests need the variables below
 dotnet format --verify-no-changes    # no output = OK
 ```
 
@@ -200,7 +201,7 @@ service containers, and Chromium installed for the browser tests):
 | Variable | Tests | Local value (after `docker compose up -d postgres redis rabbitmq`) |
 |---|---|---|
 | `SCRAPER_TEST_REDIS` | rate limiter, seen set, page budget, robots.txt cache | `localhost:6381` |
-| `SCRAPER_TEST_POSTGRES` | crawl store (idempotent upserts); each test class uses a throw-away database | `Host=localhost;Port=5434;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>;Database=<POSTGRES_DB>` |
+| `SCRAPER_TEST_POSTGRES` | crawl store (idempotent upserts), user seeding, `POST /auth/token`; each test class uses a throw-away database | `Host=localhost;Port=5434;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>;Database=<POSTGRES_DB>` |
 | `SCRAPER_TEST_RABBITMQ` | topology, delay tiers, redelivery, delivery limit, graceful stop | `amqp://<RABBITMQ_USER>:<RABBITMQ_PASSWORD>@localhost:5673/` |
 | `SCRAPER_TEST_BROWSER` | the Playwright fetcher in a real headless Chromium, against TestSite's `/js` pages served in the test process | `1`, after installing the Chromium build of this Playwright version once: `pwsh tests/Scraper.Infrastructure.Browser.Tests/bin/Debug/net10.0/playwright.ps1 install chromium` (without PowerShell: `.playwright/node/<platform>/node .playwright/package/cli.js install chromium` in that folder) |
 
@@ -208,7 +209,7 @@ CI (GitHub Actions) runs the format check, build and all tests on every push, an
 
 ## Manual testing
 
-These are the hands-on checks for everything built so far (current: **P9, JS rendering and 500+ pages**). Each step says
+These are the hands-on checks for everything built so far (current: **P10 in progress: users and tokens**). Each step says
 **what it shows**, the **commands**, **what you should see**, and **why** it works that way. That way you can follow what's
 happening, not just copy commands. Start with a running stack ([Getting started](#getting-started)) and the
 [automated tests](#tests) passing. SQL runs in the shell from [Everyday commands](#everyday-commands)
@@ -281,7 +282,7 @@ Before d and e, look at Artifact Hub's banner for an announced maintenance windo
 ### 1. Migrations applied
 **Shows:** the database schema and the seeded sites are created by code, not by hand.
 ```bash
-docker compose logs migrator   # "Applying migration …" up to FixArtifactHubReadySelector, then "Migrations applied; exiting"
+docker compose logs migrator   # "Applying migration …" up to AddUsers, then "Migrations applied and users seeded; exiting"
 ```
 **Why:** a one-shot `migrator` container (the API run with `--migrate-only`) applies EF Core migrations before the API
 and workers start. Each schema change, and each change to a site's settings, is a migration in the repository.
@@ -289,7 +290,7 @@ and workers start. Each schema change, and each change to a site's settings, is 
 ### 2. Inspect the database
 **Shows:** the tables, their constraints, and the seven configured sites.
 ```sql
-\dt                                   -- 12 tables + __EFMigrationsHistory
+\dt                                   -- 13 tables + __EFMigrationsHistory
 \d pages                              -- unique (site_id, url); foreign keys ... ON DELETE RESTRICT
 \d document_versions                  -- unique (document_id, content_hash); a GIN index on concepts
 select id, fetch_mode, requests_per_second, max_depth, max_pages, pagination_path_patterns, render_ready_selector from sites;
@@ -399,12 +400,18 @@ erDiagram
         text last_error
         timestamptz retried_at
     }
+    users {
+        uuid id PK
+        varchar username UK "admin or viewer"
+        varchar password_hash "PBKDF2, never the password"
+        varchar role "Admin or Viewer"
+    }
 ```
 
 **Why:** the **unique keys are the natural identities** (a page is unique per site and URL; a version is unique per
 document and content hash). That makes every write idempotent. Crawls fill `crawl_jobs`, `crawl_tasks`, `pages`,
 `page_fetches` and `links`; content pages also fill `documents`, `document_versions`, `content_blocks`,
-`metrics_snapshots` or `document_rejections`.
+`metrics_snapshots` or `document_rejections`. `users` stands alone: the migrator writes it, and the API reads it at login.
 
 ### 3. Idempotency: the same write twice adds one row
 **Shows:** writing the same thing twice is harmless, which is what makes a redelivered task safe.
@@ -709,6 +716,50 @@ select depth, case when url like '%/t/%' then 'topic' else 'listing' end as kind
 from crawl_tasks t join crawl_jobs j on j.id = t.crawl_job_id
 where j.site_id = 'jenkins-community' and t.status = 'Succeeded' group by 1, 2 order by 1;
 ```
+
+### 12. Authenticated API: users and tokens (P10, in progress)
+**Shows:** the API issues its own JWTs (ADR 0008). The migrator stores the users `admin` and `viewer` with **hashes** of
+`SEED_ADMIN_PASSWORD` and `SEED_VIEWER_PASSWORD`, never the passwords, and `POST /auth/token` exchanges a username and
+password for a token signed with `JWT_SIGNING_KEY`. *Role checks on the other endpoints arrive in the next P10 step; until
+then they still answer without a token.*
+```bash
+docker compose up --build -d          # rebuilds the API image; the migrator applies AddUsers and seeds the users
+docker compose logs migrator | tail -2   # "Migrations applied and users seeded; exiting"
+
+ADMIN_PW=$(grep '^SEED_ADMIN_PASSWORD=' .env | cut -d= -f2-)
+curl -s -X POST localhost:8080/auth/token -H 'content-type: application/json' \
+     -d "{\"username\":\"admin\",\"password\":\"$ADMIN_PW\"}"
+# {"accessToken":"eyJhbGciOiJIUzI1NiIs…","tokenType":"Bearer","expiresAt":"…(now + 60 min)…","role":"admin"}
+
+curl -s -w ' [%{http_code}]\n' -X POST localhost:8080/auth/token -H 'content-type: application/json' \
+     -d '{"username":"admin","password":"wrong"}'
+# {"type":"…","title":"Unauthorized","status":401,"detail":"Invalid username or password."} [401]
+# An unknown username gets exactly the same answer.
+```
+```sql
+select username, role, left(password_hash, 12) || '…' as hash, length(password_hash) from users order by username;
+-- admin  | Admin  | AQAAAAIAAYag… | 84
+-- viewer | Viewer | AQAAAAIAAYag… | 84
+```
+**Why:**
+- **The hash** is ASP.NET Core's `PasswordHasher` format: version 3, PBKDF2 with HMAC-SHA512, 100,000 iterations and a
+  random salt (the `AQAAAAIAAYag` prefix encodes those settings). Two users with the same password get different hashes.
+- **Changing a password** in `.env` takes effect on the next `docker compose up`: the migrator upserts both users on the
+  username.
+- **The same 401 for a wrong password and an unknown user,** with the same hashing work, so the answer and its timing
+  don't reveal which usernames exist.
+- **The token** carries `sub`, `name` and `role`, and expires after 60 minutes. To see the claims locally (never paste
+  a live token into a website), decode its middle part:
+  ```bash
+  TOKEN=$(curl -s -X POST localhost:8080/auth/token -H 'content-type: application/json' \
+          -d "{\"username\":\"viewer\",\"password\":\"$(grep '^SEED_VIEWER_PASSWORD=' .env | cut -d= -f2-)\"}" \
+          | python3 -c 'import sys,json; print(json.load(sys.stdin)["accessToken"])')
+  python3 -c 'import sys,base64; p=sys.argv[1].split(".")[1]; print(base64.urlsafe_b64decode(p+"="*(-len(p)%4)).decode())' "$TOKEN"
+  # {"aud":"scraper-api","iss":"scraper-api","exp":…,"iat":…,"nbf":…,"sub":"…","name":"viewer","role":"viewer"}
+  ```
+  Anyone can read the claims; only the key holder can produce a valid signature.
+- The API refuses to start when `JWT_SIGNING_KEY` is missing or shorter than 32 characters
+  (`docker compose logs api` then names the variable).
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 

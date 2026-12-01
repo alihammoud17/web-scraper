@@ -6,6 +6,7 @@ using Scraper.Domain.Crawling;
 using Scraper.Domain.Pages;
 using Scraper.Domain.Sites;
 using Scraper.Domain.Urls;
+using Scraper.Domain.Users;
 using Scraper.Infrastructure.Persistence;
 
 namespace Scraper.Infrastructure.Tests;
@@ -36,6 +37,7 @@ public sealed class ModelTests : IDisposable
     [InlineData(typeof(DeadLetterEntry), new[] { nameof(DeadLetterEntry.CrawlTaskId) })]
     [InlineData(typeof(DocumentVersion), new[] { nameof(DocumentVersion.DocumentId), nameof(DocumentVersion.VersionNumber) })]
     [InlineData(typeof(DocumentRejection), new[] { nameof(DocumentRejection.CrawlTaskId) })]
+    [InlineData(typeof(User), new[] { nameof(User.Username) })]
     public void Natural_keys_have_unique_indexes(Type entity, string[] properties)
     {
         var entityType = _context.Model.FindEntityType(entity);

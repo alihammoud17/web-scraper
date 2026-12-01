@@ -10,6 +10,7 @@
     <Project Path="src/Scraper.Worker/Scraper.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Scraper.Api.Tests/Scraper.Api.Tests.csproj" />
     <Project Path="tests/Scraper.Application.Tests/Scraper.Application.Tests.csproj" />
     <Project Path="tests/Scraper.Domain.Tests/Scraper.Domain.Tests.csproj" />
     <Project Path="tests/Scraper.Infrastructure.Browser.Tests/Scraper.Infrastructure.Browser.Tests.csproj" />
