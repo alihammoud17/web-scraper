@@ -15,6 +15,9 @@ public class OpenApiTests
         "GET /health",
         "POST /auth/token",
         "POST /crawls",
+        "GET /crawls",
+        "GET /crawls/{id}",
+        "POST /crawls/{id}/cancel",
         "POST /dlq/{id}/retry",
     ];
 

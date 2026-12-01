@@ -36,7 +36,7 @@ asserts, **no FluentAssertions**), GitHub Actions. Auth (later): API-issued JWT 
 src/Scraper.Domain                  entities, value objects (NormalizedUrl, ContentHash, pages, documents, versions), RobotsTxt, document rejections, users,
                                     site fields (JenkinsDocFields, ForumTopicFields, ArtifactHubPackageFields, TestSiteFields)
 src/Scraper.Application             crawl ports (IFetcher, IBrowserFetcher, …), PoliteFetcher (routes on FetchMode), RetryPolicy, crawl exceptions,
-                                    use cases (ProcessCrawlTask, StartCrawl, RetryDeadLetter, RecordDeadLetter)
+                                    use cases (ProcessCrawlTask, StartCrawl, CancelCrawl, RetryDeadLetter, RecordDeadLetter)
                                     Content/: IHtmlCleaner, IContentExtractor, IDocumentValidator + DocumentValidator, ConceptTagger (rules)
 src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, migrations, snake_case), Redis, RabbitMQ; AddInfrastructure()
                                     Crawling/: HttpFetcher, Redis rate limiter (token-bucket.lua), seen set, budget, robots cache, link extractor
@@ -46,7 +46,8 @@ src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, 
 src/Scraper.Infrastructure.Browser  Playwright: PlaywrightBrowser (one Chromium + context per worker), PlaywrightFetcher, BrowserChallenge; AddBrowserFetching() (worker)
 src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token*)
 src/Scraper.Api                     minimal API: /health (anonymous, +queueLength), POST /auth/token (anonymous), POST /crawls (admin),
-                                    POST /dlq/{id}/retry (admin); --migrate-only (migrations + user seeding); fallback policy = signed in
+                                    GET /crawls, GET /crawls/{id} (viewer), POST /crawls/{id}/cancel (admin), POST /dlq/{id}/retry (admin);
+                                    --migrate-only (migrations + user seeding); fallback policy = signed in; Queries/ (reads), Paging
                                     Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), Policies (viewer, admin), AuthEndpoints;
                                     OpenApi/: Bearer scheme + per-operation requirement (Scalar authorizes)
 src/Scraper.Worker                  CrawlTaskConsumerService, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)

@@ -494,7 +494,7 @@ stateDiagram-v2
     [*] --> Queued: POST /crawls (seeds) or a parent page's links
     Queued --> InProgress: a worker takes it
     InProgress --> Succeeded: fetched (200, 304, a redirect, or 404/410 = page removed)
-    InProgress --> Skipped: out of scope, robots.txt disallows, or the job was cancelled
+    InProgress --> Skipped: out of scope, robots.txt disallows, or the job was cancelled (POST /crawls/{id}/cancel)
     InProgress --> Queued: retryable (timeout, 429, 5xx) and attempts left, after a delay tier (5 s, 30 s, 2 min, 10 min)
     InProgress --> DeadLettered: permanent (other 4xx, bot challenge, too large) or out of attempts (5)
     InProgress --> Queued: worker killed before ack, so RabbitMQ redelivers it
@@ -793,6 +793,49 @@ the **Bearer** authentication field (Scalar sends it as `Authorization: Bearer �
   (`Auth/Policies.cs`), not in the tokens.
 - **The DLQ retry moved to the brief's path,** `POST /dlq/{id}/retry`. The `{id}` is the dead-letter entry's id. The old
   `/dead-letters/{taskId}/retry` is gone (404).
+
+#### 12.3 Crawls: list, follow, stop
+**Shows:** everyone signed in sees every crawl and its progress; only an admin starts or stops one. Stopping skips the
+remaining tasks without a single request to the site, and deletes nothing.
+```bash
+curl -s "localhost:8080/crawls?pageSize=2" -H "authorization: Bearer $VIEWER" | python3 -m json.tool
+# {"items":[{"id":"…","siteId":"…","mode":"Full","status":"Completed",…,"tasks":{"queued":0,…,"total":…}},…],"page":1,"pageSize":2,"total":…}
+curl -s "localhost:8080/crawls?status=bogus" -H "authorization: Bearer $VIEWER"   # 400: "Use one of: Pending, Running, …"
+
+# Stop a crawl: the 585-page TestSite tree takes about 2 minutes at 5 req/s, so cancel it after 10 seconds.
+docker compose up -d worker
+JOB=$(curl -s -X POST localhost:8080/crawls -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+      -d "{\"siteId\":\"testsite\",\"seeds\":[\"http://testsite:8080/tree/stop-$(date +%s)\"]}" \
+      | python3 -c 'import sys,json; print(json.load(sys.stdin)["jobId"])')
+sleep 10
+curl -s -X POST localhost:8080/crawls/$JOB/cancel -H "authorization: Bearer $VIEWER"   # 403: viewers can't stop crawls
+curl -s -X POST localhost:8080/crawls/$JOB/cancel -H "authorization: Bearer $TOKEN"    # 202 {"id":"…","status":"Cancelled"}
+curl -s -X POST localhost:8080/crawls/$JOB/cancel -H "authorization: Bearer $TOKEN"    # 409 "… is already Cancelled."
+sleep 5
+curl -s localhost:8080/crawls/$JOB -H "authorization: Bearer $VIEWER" | python3 -m json.tool
+# "status": "Cancelled", "finishedAt": "…", "tasks": {"queued": 0, "inProgress": 0, "succeeded": 48, …, "skipped": 337, "total": 385}
+docker compose logs --no-log-prefix testsite | grep -c "^HIT .*/tree/stop-"   # run it twice, seconds apart: the same number
+```
+A crawl's statuses:
+```mermaid
+stateDiagram-v2
+    [*] --> Running: POST /crawls
+    Running --> Completed: no task queued, in progress or retrying
+    Running --> Cancelled: POST /crawls/{id}/cancel (admin)
+    Running --> Failed: its seeds couldn't be queued
+    Completed --> Running: POST /dlq/{id}/retry of one of its tasks
+    Completed --> [*]
+    Cancelled --> [*]
+    Failed --> [*]
+```
+**Why:**
+- **Nothing is pulled out of the queue.** The work queue is shared by every crawl, so one crawl's messages can't be
+  removed. The workers already check the job before each task: for a cancelled job they mark the task `Skipped` ("job
+  stopped") without fetching. The queue drains in seconds; the one task being fetched at that moment finishes.
+- **Nothing is deleted** (ADR 0010): the job keeps its tasks, pages and documents.
+- **A retry can't restart a stopped crawl:** `POST /dlq/{id}/retry` for a task of a cancelled crawl answers 409. To crawl
+  again, start a new crawl (`Incremental` re-visits the known pages cheaply).
+- **The progress lists at most the 50 most recent failing or dead-lettered tasks,** and `errorCount` counts all of them.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 

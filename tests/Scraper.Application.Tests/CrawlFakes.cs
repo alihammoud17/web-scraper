@@ -143,6 +143,16 @@ internal sealed class CrawlFakes
         public Task<RetryDeadLetterResult> ResetDeadLetterAsync(Guid deadLetterId, DateTimeOffset at, CancellationToken cancellationToken) =>
             Task.FromResult(ResetResult);
 
+        public CancelCrawlResult CancelResult { get; set; } = new CancelCrawlResult.NotFound();
+
+        public List<(Guid JobId, DateTimeOffset At)> CancelCalls { get; } = [];
+
+        public Task<CancelCrawlResult> CancelJobAsync(Guid jobId, DateTimeOffset at, CancellationToken cancellationToken)
+        {
+            CancelCalls.Add((jobId, at));
+            return Task.FromResult(CancelResult);
+        }
+
         public Task<bool> TryCompleteJobAsync(Guid jobId, CancellationToken cancellationToken)
         {
             events.Add("complete-job");

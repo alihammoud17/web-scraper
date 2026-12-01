@@ -5,6 +5,7 @@ using Scalar.AspNetCore;
 using Scraper.Api;
 using Scraper.Api.Auth;
 using Scraper.Api.OpenApi;
+using Scraper.Api.Queries;
 using Scraper.Domain.Users;
 using Scraper.Infrastructure;
 using Scraper.Infrastructure.Crawling;
@@ -35,6 +36,7 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         options.MapInboundClaims = false; // keep "role" and "name" as issued
     });
 builder.Services.AddAuthorization(Policies.Configure);
+builder.Services.AddScoped<CrawlQueries>();
 
 var app = builder.Build();
 

@@ -1,5 +1,13 @@
+using System.Collections.Concurrent;
+using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Scraper.Api.Auth;
+using Scraper.Application.Crawling;
+using Scraper.Domain.Urls;
+using Scraper.Domain.Users;
 using Scraper.Infrastructure.Tests;
 
 namespace Scraper.Api.Tests;
@@ -7,7 +15,8 @@ namespace Scraper.Api.Tests;
 /// <summary>
 /// The real API host in memory. Settings come from <c>UseSetting</c>, never from the developer's environment. Without a
 /// Postgres connection string the database setting points nowhere: fine for tests that never reach a handler that
-/// queries it (auth failures, startup checks).
+/// queries it (auth failures, startup checks). RabbitMQ and Redis are never needed: the work queue, the seen set and the
+/// page budget are in-memory fakes, and <see cref="Queue"/> shows what was published.
 /// </summary>
 public sealed class ApiFactory(string? postgres = null, string signingKey = ApiFactory.SigningKey) : WebApplicationFactory<Program>
 {
@@ -15,8 +24,29 @@ public sealed class ApiFactory(string? postgres = null, string signingKey = ApiF
     public const string AdminPassword = "admin-test-password";
     public const string ViewerPassword = "viewer-test-password";
 
+    public InMemoryQueue Queue { get; } = new();
+
+    /// <summary>A client that sends a valid token for the role, or none for <c>null</c>.</summary>
+    public HttpClient ClientAs(UserRole? role)
+    {
+        var client = CreateClient();
+        if (role is { } r)
+        {
+            var token = new TokenService(JwtSettings.FromKey(SigningKey), TimeProvider.System)
+                .Issue(User.Create(r == UserRole.Admin ? "admin" : "viewer", "hash", r)).AccessToken;
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+        return client;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<ITaskQueue>(Queue);
+            services.AddSingleton<ISeenUrlStore, NothingSeen>();
+            services.AddSingleton<ICrawlBudget, UnlimitedBudget>();
+        });
         builder.UseSetting("ConnectionStrings:Postgres", postgres ?? "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none");
         builder.UseSetting("ConnectionStrings:Redis", "127.0.0.1:1");
         builder.UseSetting("RabbitMQ:Host", "127.0.0.1");
@@ -44,4 +74,34 @@ public sealed class PostgresTheoryAttribute : TheoryAttribute
             Skip = $"Set {PostgresDatabase.Variable} to run Postgres-backed tests.";
         }
     }
+}
+
+/// <summary>Records published messages instead of sending them to RabbitMQ.</summary>
+public sealed class InMemoryQueue : ITaskQueue
+{
+    public ConcurrentQueue<CrawlTaskMessage> Published { get; } = new();
+
+    public Task PublishAsync(IReadOnlyList<CrawlTaskMessage> messages, CancellationToken cancellationToken)
+    {
+        foreach (var message in messages)
+        {
+            Published.Enqueue(message);
+        }
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class NothingSeen : ISeenUrlStore
+{
+    public Task<bool> TryMarkSeenAsync(Guid crawlJobId, NormalizedUrl url, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<IReadOnlyList<NormalizedUrl>> FilterUnseenAsync(Guid crawlJobId, IReadOnlyList<NormalizedUrl> urls, CancellationToken cancellationToken) =>
+        Task.FromResult(urls);
+
+    public Task MarkSeenAsync(Guid crawlJobId, IReadOnlyList<NormalizedUrl> urls, CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+internal sealed class UnlimitedBudget : ICrawlBudget
+{
+    public Task<int> TryReserveAsync(Guid crawlJobId, int maxPages, int count, CancellationToken cancellationToken) => Task.FromResult(count);
 }
