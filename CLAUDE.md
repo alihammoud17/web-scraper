@@ -47,6 +47,7 @@ src/Scraper.Infrastructure.Browser  Playwright: PlaywrightBrowser (one Chromium 
 src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token*)
 src/Scraper.Api                     minimal API: /health (anonymous, +queueLength), POST /auth/token (anonymous), POST /crawls (admin),
                                     GET /crawls, GET /crawls/{id} (viewer), POST /crawls/{id}/cancel (admin), GET /pages/{id}/raw (viewer),
+                                    GET /documents, GET /documents/{id}, GET /documents/{id}/versions (viewer),
                                     GET /dlq, POST /dlq/{id}/retry (admin);
                                     --migrate-only (migrations + user seeding); fallback policy = signed in; Queries/ (reads), Paging
                                     Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), Policies (viewer, admin), AuthEndpoints;

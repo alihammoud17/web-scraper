@@ -22,6 +22,8 @@ builder.Services.AddOpenApi(options =>
 });
 // Every error, including the empty 401/403 from the auth middleware, is an application/problem+json body.
 builder.Services.AddProblemDetails();
+// A query value that doesn't parse (e.g. from=yesterday) is a 400 in every environment, not an exception in Development.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 
 // Auth (ADR 0008): the API issues its own tokens; users are seeded by the migrator.
 builder.Services.AddSingleton(provider => JwtSettings.FromConfiguration(provider.GetRequiredService<IConfiguration>()));
@@ -39,6 +41,7 @@ builder.Services.AddAuthorization(Policies.Configure);
 builder.Services.AddScoped<CrawlQueries>();
 builder.Services.AddScoped<PageQueries>();
 builder.Services.AddScoped<DlqQueries>();
+builder.Services.AddScoped<DocumentQueries>();
 
 var app = builder.Build();
 
@@ -69,6 +72,7 @@ app.MapHealth();
 app.MapAuth();
 app.MapCrawls();
 app.MapPages();
+app.MapDocuments();
 app.MapDlq();
 
 await app.RunAsync();

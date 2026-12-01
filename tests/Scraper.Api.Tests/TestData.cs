@@ -1,4 +1,6 @@
+using Scraper.Application.Content;
 using Scraper.Application.Crawling;
+using Scraper.Domain.Content;
 using Scraper.Domain.Crawling;
 using Scraper.Domain.Pages;
 using Scraper.Domain.Sites;
@@ -108,5 +110,39 @@ public sealed class TestData(PostgresDatabase database)
             new DeadLetterNotice(new CrawlTaskMessage(task.Id, job.Id, "testsite", task.Url.Value, 0, 4), error), at, CancellationToken.None);
         await store.TryCompleteJobAsync(job.Id, CancellationToken.None);
         return (job, task.Id, db.DeadLetterEntries.Single(d => d.CrawlTaskId == task.Id).Id);
+    }
+
+    /// <summary>
+    /// Crawls <paramref name="url"/> once more (a new job) and stores the content through the real store, as a worker does:
+    /// a new version when the content changed. Returns the document's id.
+    /// </summary>
+    public async Task<Guid> DocumentAsync(
+        string siteId, string url, string title, IReadOnlyList<Block> blocks, DateTimeOffset at, ContentMetrics? metrics = null)
+    {
+        var candidate = new DocumentCandidate(siteId, NormalizedUrl.Create(url), DocumentKind.Page, title, null, new TestSiteFields(), blocks, metrics, at);
+        var valid = new DocumentValidator().Validate(candidate) as ValidationResult.Valid
+            ?? throw new InvalidOperationException("Test document is invalid.");
+        await CompleteAsync(siteId, url, at, TaskOutcome.Succeeded, 200, new TaskContent.Document(valid.Document));
+        await using var db = database.CreateContext();
+        var pageId = db.Pages.Single(p => p.SiteId == siteId && p.Url == NormalizedUrl.Create(url)).Id;
+        return db.Documents.Single(d => d.PageId == pageId).Id;
+    }
+
+    /// <summary>The page answers 404 on a later crawl: it is marked removed (nothing is deleted).</summary>
+    public Task RemoveAsync(string siteId, string url, DateTimeOffset at) =>
+        CompleteAsync(siteId, url, at, TaskOutcome.PageRemoved, 404, new TaskContent.None());
+
+    private async Task CompleteAsync(string siteId, string url, DateTimeOffset at, TaskOutcome outcome, int status, TaskContent content)
+    {
+        var job = CrawlJob.Request(siteId, CrawlMode.Incremental, at);
+        job.Start(at);
+        var task = CrawlTask.Enqueue(job.Id, NormalizedUrl.Create(url), 0, at);
+        await using var db = database.CreateContext();
+        var store = new PostgresCrawlStore(db);
+        await store.CreateJobAsync(job, [task], CancellationToken.None);
+        await store.CompleteTaskAsync(new TaskCompletion(
+            new CrawlTaskMessage(task.Id, job.Id, siteId, task.Url.Value, 0, 1), outcome,
+            new FetchResult(status, new Dictionary<string, string> { ["content-type"] = "text/html" }, "<html></html>", null, null, null, null, TimeSpan.Zero),
+            FetchMode.Http, [], [], null, at, content), CancellationToken.None);
     }
 }
