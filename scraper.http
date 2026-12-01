@@ -1,0 +1,102 @@
+# Scraper API walkthrough (P10), for the video.
+# Tool: VS Code with the "REST Client" extension (humao.rest-client): open this file and click "Send Request" above each
+# request, top to bottom. Passwords come from .env next to this file ({{$dotenv …}}), so nothing secret is committed.
+# Ids flow from one response to the next through named requests ({{name.response.body.$.field}}).
+# Before: `docker compose up --build -d`, and some content (e.g. scripts/demo-content.sh) for documents and search.
+
+@api = http://localhost:8080
+
+### 1. Health needs no token: dependencies, queue length, active workers
+GET {{api}}/health
+
+### 2. A viewer token (read-only)
+# @name viewerToken
+POST {{api}}/auth/token
+Content-Type: application/json
+
+{ "username": "viewer", "password": "{{$dotenv SEED_VIEWER_PASSWORD}}" }
+
+### 3. A viewer may not start a crawl: 403 ProblemDetails
+POST {{api}}/crawls
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "siteId": "testsite", "seeds": ["http://testsite:8080/pages/1"] }
+
+### 4. An admin token
+# @name adminToken
+POST {{api}}/auth/token
+Content-Type: application/json
+
+{ "username": "admin", "password": "{{$dotenv SEED_ADMIN_PASSWORD}}" }
+
+### 5. The admin starts a crawl of the 585-page TestSite tree: 202 and Location: /crawls/{id}
+# @name startCrawl
+POST {{api}}/crawls
+Authorization: Bearer {{adminToken.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "siteId": "testsite", "seeds": ["http://testsite:8080/tree/video-{{$timestamp}}"] }
+
+### 6. Every crawl, newest first, with task counts per status
+GET {{api}}/crawls?pageSize=5
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+
+### 7. The new crawl's progress: counts by status, failing and dead-lettered tasks
+GET {{api}}/crawls/{{startCrawl.response.body.$.jobId}}
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+
+### 8. Documents of one site, most recently changed first
+# @name documents
+GET {{api}}/documents?site=jenkins-io&status=active&pageSize=5
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+
+### 9. One document: structured blocks (headings, paragraphs, lists, code, tables), concepts, site fields, metrics
+# @name document
+GET {{api}}/documents/{{documents.response.body.$.items[0].id}}
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+
+### 10. Its version history (one version per distinct content hash)
+GET {{api}}/documents/{{documents.response.body.$.items[0].id}}/versions
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+
+### 11. The raw HTML and fetch details behind it (a JSON string, never served as HTML)
+GET {{api}}/pages/{{document.response.body.$.pageId}}/raw
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+
+### 12. Search inside code blocks: a Jenkinsfile step
+GET {{api}}/search?q=withCredentials
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+
+### 13. Web search syntax: an exact phrase, minus a word, on one site; snippets mark the matches
+# q = "declarative pipeline" -scripted (URL-encoded)
+GET {{api}}/search?q=%22declarative%20pipeline%22%20-scripted&site=jenkins-io
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+
+### 14. The dead-letter queue (admin): URL, last error, attempt count. scripts/demo-dlq.sh puts one there.
+# @name dlq
+GET {{api}}/dlq
+Authorization: Bearer {{adminToken.response.body.$.accessToken}}
+
+### 15. Retry the first dead letter: 202 (404 if the list is empty, 409 if it was already retried)
+POST {{api}}/dlq/{{dlq.response.body.$.items[0].id}}/retry
+Authorization: Bearer {{adminToken.response.body.$.accessToken}}
+
+### 16. A viewer may not stop a crawl: 403
+POST {{api}}/crawls/{{startCrawl.response.body.$.jobId}}/cancel
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+
+### 17. The admin stops it: 202 {"status":"Cancelled"}; its remaining tasks are skipped without a request
+POST {{api}}/crawls/{{startCrawl.response.body.$.jobId}}/cancel
+Authorization: Bearer {{adminToken.response.body.$.accessToken}}
+
+### 18. Stopping it again: 409, it is already Cancelled
+POST {{api}}/crawls/{{startCrawl.response.body.$.jobId}}/cancel
+Authorization: Bearer {{adminToken.response.body.$.accessToken}}
+
+### 19. The stopped crawl: status Cancelled, 0 queued, the rest Skipped
+GET {{api}}/crawls/{{startCrawl.response.body.$.jobId}}
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+
+### 20. No token at all: 401 with WWW-Authenticate: Bearer
+GET {{api}}/documents
