@@ -1,6 +1,9 @@
+using Scraper.Application.Crawling;
 using Scraper.Domain.Crawling;
 using Scraper.Domain.Pages;
+using Scraper.Domain.Sites;
 using Scraper.Domain.Urls;
+using Scraper.Infrastructure.Persistence.Stores;
 using Scraper.Infrastructure.Tests;
 
 namespace Scraper.Api.Tests;
@@ -64,5 +67,46 @@ public sealed class TestData(PostgresDatabase database)
         }
         await db.SaveChangesAsync();
         return job;
+    }
+
+    /// <summary>A page with one fetch per entry (each from its own crawl task), optionally marked removed afterwards.</summary>
+    public async Task<Page> PageAsync(string url, bool removed = false, params (DateTimeOffset At, int Status, string? Html)[] fetches)
+    {
+        await using var db = database.CreateContext();
+        var page = Page.Discover("testsite", NormalizedUrl.Create(url), fetches.Length > 0 ? fetches[0].At : DateTimeOffset.UtcNow);
+        db.Pages.Add(page);
+        foreach (var (at, status, html) in fetches)
+        {
+            var job = CrawlJob.Request("testsite", CrawlMode.Full, at);
+            job.Start(at);
+            var task = CrawlTask.Enqueue(job.Id, page.Url, 0, at);
+            task.BeginAttempt();
+            task.Succeed(page.Id, at);
+            db.CrawlJobs.Add(job);
+            db.CrawlTasks.Add(task);
+            db.PageFetches.Add(PageFetch.Record(
+                page.Id, task.Id, at, FetchMode.Http, status,
+                new Dictionary<string, string> { ["Content-Type"] = "text/html; charset=utf-8" }, $"\"v{status}\"", null, html));
+            page.MarkSeen(at, status, null, null);
+        }
+        if (removed)
+        {
+            page.MarkRemoved(DateTimeOffset.UtcNow, 404);
+        }
+        await db.SaveChangesAsync();
+        return page;
+    }
+
+    /// <summary>A dead-lettered task (written through the real store), in a job that is then completed.</summary>
+    public async Task<(CrawlJob Job, Guid TaskId, Guid EntryId)> DeadLetterAsync(string error, DateTimeOffset at)
+    {
+        var job = await JobAsync("testsite", CrawlJobStatus.Running, at, CrawlTaskStatus.InProgress);
+        await using var db = database.CreateContext();
+        var task = db.CrawlTasks.Single(t => t.CrawlJobId == job.Id);
+        var store = new PostgresCrawlStore(db);
+        await store.RecordDeadLetterAsync(
+            new DeadLetterNotice(new CrawlTaskMessage(task.Id, job.Id, "testsite", task.Url.Value, 0, 4), error), at, CancellationToken.None);
+        await store.TryCompleteJobAsync(job.Id, CancellationToken.None);
+        return (job, task.Id, db.DeadLetterEntries.Single(d => d.CrawlTaskId == task.Id).Id);
     }
 }

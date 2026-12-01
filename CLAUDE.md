@@ -46,7 +46,8 @@ src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, 
 src/Scraper.Infrastructure.Browser  Playwright: PlaywrightBrowser (one Chromium + context per worker), PlaywrightFetcher, BrowserChallenge; AddBrowserFetching() (worker)
 src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token*)
 src/Scraper.Api                     minimal API: /health (anonymous, +queueLength), POST /auth/token (anonymous), POST /crawls (admin),
-                                    GET /crawls, GET /crawls/{id} (viewer), POST /crawls/{id}/cancel (admin), POST /dlq/{id}/retry (admin);
+                                    GET /crawls, GET /crawls/{id} (viewer), POST /crawls/{id}/cancel (admin), GET /pages/{id}/raw (viewer),
+                                    GET /dlq, POST /dlq/{id}/retry (admin);
                                     --migrate-only (migrations + user seeding); fallback policy = signed in; Queries/ (reads), Paging
                                     Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), Policies (viewer, admin), AuthEndpoints;
                                     OpenApi/: Bearer scheme + per-operation requirement (Scalar authorizes)

@@ -18,6 +18,8 @@ public class OpenApiTests
         "GET /crawls",
         "GET /crawls/{id}",
         "POST /crawls/{id}/cancel",
+        "GET /pages/{id}/raw",
+        "GET /dlq",
         "POST /dlq/{id}/retry",
     ];
 

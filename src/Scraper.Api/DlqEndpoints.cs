@@ -1,5 +1,7 @@
 using Scraper.Api.Auth;
+using Scraper.Api.Queries;
 using Scraper.Application.Crawling;
+using Scraper.Contracts;
 
 namespace Scraper.Api;
 
@@ -9,6 +11,11 @@ public static class DlqEndpoints
     public static IEndpointRouteBuilder MapDlq(this IEndpointRouteBuilder app)
     {
         var dlq = app.MapGroup("/dlq").WithTags("Dead-letter queue").RequireAuthorization(Policies.Admin);
+        dlq.MapGet("", ListAsync)
+            .WithName("ListDeadLetters")
+            .WithSummary("Dead-lettered tasks not retried yet, newest first: URL, last error, attempt count (admin).")
+            .Produces<PagedResponse<DeadLetterResponse>>()
+            .ProducesValidationProblem();
         dlq.MapPost("/{id:guid}/retry", RetryAsync)
             .WithName("RetryDeadLetter")
             .WithSummary("Re-queue a dead-lettered task from attempt 1 and reopen its crawl (admin). The id is the dead-letter entry's.")
@@ -16,6 +23,13 @@ public static class DlqEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
         return app;
+    }
+
+    private static async Task<IResult> ListAsync(DlqQueries queries, CancellationToken cancellationToken, int? page = null, int? pageSize = null)
+    {
+        var errors = new Dictionary<string, string[]>();
+        var paging = PageRequest.From(page, pageSize, errors);
+        return errors.Count > 0 ? Results.ValidationProblem(errors) : Results.Ok(await queries.ListAsync(paging, cancellationToken));
     }
 
     private static async Task<IResult> RetryAsync(Guid id, RetryDeadLetter useCase, CancellationToken cancellationToken) =>

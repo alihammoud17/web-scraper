@@ -37,6 +37,8 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization(Policies.Configure);
 builder.Services.AddScoped<CrawlQueries>();
+builder.Services.AddScoped<PageQueries>();
+builder.Services.AddScoped<DlqQueries>();
 
 var app = builder.Build();
 
@@ -66,6 +68,7 @@ app.MapScalarApiReference(options => options.AddPreferredSecuritySchemes([Bearer
 app.MapHealth();
 app.MapAuth();
 app.MapCrawls();
+app.MapPages();
 app.MapDlq();
 
 await app.RunAsync();
