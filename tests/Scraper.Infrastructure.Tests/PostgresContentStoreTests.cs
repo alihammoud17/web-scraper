@@ -186,6 +186,46 @@ public sealed class PostgresContentStoreTests(PostgresDatabase database) : IClas
 
     private static string NewUrl() => $"http://testsite:8080/editable/{Guid.NewGuid():N}";
 
+    [PostgresFact]
+    public async Task A_new_version_gets_its_weighted_search_vector_in_the_same_write()
+    {
+        var url = NewUrl();
+        await Store().CompleteTaskAsync(await CompletionAsync(url, "Original content.", T0), CancellationToken.None);
+
+        var version = Assert.Single((await LoadAsync(url)).Versions);
+        var vector = await SearchVectorAsync(version.Id);
+
+        Assert.NotNull(vector);
+        Assert.Contains("'edit':1A", vector, StringComparison.Ordinal);      // title "Editable page": weight A
+        Assert.Contains("'origin':", vector, StringComparison.Ordinal);      // paragraph: weight C (shown without a letter)
+        Assert.Contains("'retri':", vector, StringComparison.Ordinal);       // a table cell is searchable too
+    }
+
+    [PostgresFact]
+    public async Task Unchanged_content_leaves_the_vector_alone_and_the_backfill_function_gives_the_same_vector()
+    {
+        var url = NewUrl();
+        await Store().CompleteTaskAsync(await CompletionAsync(url, "Same content.", T0), CancellationToken.None);
+        var version = Assert.Single((await LoadAsync(url)).Versions);
+        var before = await SearchVectorAsync(version.Id);
+
+        await Store().CompleteTaskAsync(await CompletionAsync(url, "Same content.", T0.AddHours(1)), CancellationToken.None);
+        await using var db = database.CreateContext();
+        var recomputed = (await db.Database.SqlQuery<string>(
+            $"SELECT document_search_vector({version.Id})::text AS \"Value\"").ToListAsync()).Single();
+
+        Assert.Single((await LoadAsync(url)).Versions);
+        Assert.Equal(before, await SearchVectorAsync(version.Id));
+        Assert.Equal(before, recomputed); // the migration's backfill and the store use this one function
+    }
+
+    private async Task<string?> SearchVectorAsync(Guid versionId)
+    {
+        await using var db = database.CreateContext();
+        return (await db.Database.SqlQuery<string?>(
+            $"SELECT search_vector::text AS \"Value\" FROM document_versions WHERE id = {versionId}").ToListAsync()).Single();
+    }
+
     private async Task<TaskCompletion> CompletionAsync(string url, string text, DateTimeOffset at, ContentMetrics? metrics = null)
     {
         var (job, task) = await NewTaskAsync(url);

@@ -42,7 +42,7 @@ the read endpoints and search, and moves the retry to the brief's path.
 - [x] 4. `feat(crawl): list crawls, show progress and cancel a crawl`
 - [x] 5. `feat(api): add raw page and DLQ list endpoints`
 - [x] 6. `feat(api): add document list, detail and version history endpoints`
-- [ ] 7. `feat(search): add a weighted tsvector with a GIN index and GET /search`
+- [x] 7. `feat(search): add a weighted tsvector with a GIN index and GET /search`
 - [ ] 8. `docs: add ADR 0016, the .http walkthrough and update docs for P10`
 
 ### 1. Close out P9
@@ -555,3 +555,31 @@ without it they are skipped. Only the Api project is new: `dotnet test tests/Scr
     code language, ordered list; `siteFields.site`; the latest metrics; a removed document stays readable;
     the history `[2, 1]` with `isCurrent`, block counts and distinct hashes; both 404s.
   - **Verified:** Api.Tests 111/111; format clean. (Live documents are checked with search in step 7.)
+- **2026-12-01: step 7, weighted tsvector, GIN index and `GET /search`.**
+  - **As planned:** the `SearchVector` shadow property + GIN index, migration `AddDocumentSearch` with the SQL functions and
+    the backfill; the store's `UPDATE … document_search_vector(id)` after the blocks, in the same transaction;
+    `Queries/SearchQueries` (count query + ranked page with `ts_headline` on the page's rows only), `Snippets`
+    (control-character markers → encode → `<mark>`), `SearchHit`, `GET /search`.
+  - **Differences:**
+    - **`document_body_text` takes a `for_index` flag.** The plan had one body function; snippets must show code as
+      stored while the index splits code punctuation, so one function with a flag serves both (the vector passes
+      `true`, `ts_headline` `false`). A third function, `document_heading_text`, keeps the B weight separate.
+    - **The headline text also includes the title,** so a title-only match still gets a highlighted snippet.
+    - **The `site` filter is passed as `''` for "all sites"**: a null parameter has no type for PostgreSQL to compare with.
+    - **Measured before choosing the translate step:** `to_tsvector('english', …)` keeps `docker.image` and
+      `tekton.dev/v1` as single tokens; with `.`, `/`, `:` and `=` turned into spaces they become `docker`, `imag`,
+      `tekton`, `dev`, `v1` (recorded in ADR 0016). Side effect: `3.9` becomes `3` and `9`.
+    - **Found on the way:** `ts_headline`'s parser drops tag-shaped tokens (`<script>`) itself, so the snippet test
+      checks a bare `a < b && c` instead (it comes back as `a &lt; b &amp;&amp; c`) and that the only tags left are
+      `<mark>`s.
+  - **Tests:** 21 search cases in `SearchTests` (one fixture through the real store), 2 `SnippetsTests`, 2 store tests
+    (vector written once with weights, including a table cell; unchanged content leaves it; the function recomputes the
+    same vector), 1 model test (GIN).
+  - **Verified:**
+    - all tests green (Api 134, Infrastructure 157 + 28 skipped, Application 111, Domain 184); format clean.
+    - Live: the migrator applied `AddDocumentSearch`; after `scripts/demo-content.sh` (PASS) 181 versions, **0 without a
+      vector**. `withCredentials` → 4 hits, highlighted inside code and prose; `docker agent` → "Using Docker with
+      Pipeline" first; `"declarative pipeline" -scripted` → 2; `kubernetes&site=jenkins-community` → 10 forum topics;
+      `the` → 0; about 45 ms per search request. Snippets show encoded text (`&#39;`) with `<mark>`.
+    - `grep -rn LIKE src/Scraper.Api src/Scraper.Infrastructure/Persistence/Stores` finds only the doc comment that
+      says "No `LIKE`": no `LIKE`/`ILIKE` in any query.

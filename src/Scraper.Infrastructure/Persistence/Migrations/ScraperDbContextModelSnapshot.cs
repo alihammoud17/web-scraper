@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
 using Scraper.Infrastructure.Persistence;
 
 #nullable disable
@@ -183,6 +184,10 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("published_at");
 
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .HasColumnType("tsvector")
+                        .HasColumnName("search_vector");
+
                     b.Property<string>("SiteFields")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -204,6 +209,11 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_document_versions_concepts");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Concepts"), "gin");
+
+                    b.HasIndex("SearchVector")
+                        .HasDatabaseName("ix_document_versions_search_vector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "gin");
 
                     b.HasIndex("DocumentId", "ContentHash")
                         .IsUnique()
