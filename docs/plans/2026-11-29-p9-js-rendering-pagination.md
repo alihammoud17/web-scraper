@@ -7,7 +7,7 @@
   - Crawl **Artifact Hub** through a real headless browser. Only sites whose `FetchMode` is `Browser` are rendered.
   - Crawl **500+ pages** of the Jenkins forum, politely, with depth that understands pagination.
   - Reach **100+ valid documents per site**.
-- **Status:** done (pending PR)
+- **Status:** done (PR #7)
 - **Approval:** approved in plan mode (2026-11-29)
 
 ## Context
@@ -621,3 +621,6 @@ in `SiteConfig`.
     eye. The first architecture layout was replaced by a top-to-bottom one, because a line crossed Redis and its label
     sat next to the wrong box.
   - No CHANGELOG entry, at the user's request.
+- **2026-12-01: closed out.** PR #7 was merged by rebase on 2026-12-01 (`63e6d3a`…`728bd70` on `main`; same tree as the
+  branch). The CHANGELOG's `Unreleased` items moved to `[P9 · M3] JS rendering and pagination: 2026-12-01 (PR #7)`;
+  CLAUDE.md ticks P9 and the plan index marks it done.

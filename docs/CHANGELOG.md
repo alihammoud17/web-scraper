@@ -12,6 +12,17 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- P10 plan (`docs/plans/2026-12-01-p10-api-auth-search.md`): JWT auth with `admin`/`viewer` roles, the brief's
+  endpoints at their exact paths (plus `GET /crawls` and `POST /crawls/{id}/cancel`), and weighted PostgreSQL
+  full-text search.
+
+### Changed
+- P9 closed out: its items moved from `Unreleased` into `[P9 · M3] … (PR #7)` below; CLAUDE.md ticks P9 and the plan
+  index marks it done.
+
+## [P9 · M3] JS rendering and pagination: 2026-12-01 (PR #7)
+
+### Added
 - P9 plan (`docs/plans/2026-11-29-p9-js-rendering-pagination.md`): Playwright fetcher for Artifact Hub, its extractor,
   and pagination-aware depth for the forum's 500+ pages.
 - **ADR 0015 "Browser fetching and pagination-aware depth"** (P9 step 7): routing on `FetchMode`, one Chromium and
