@@ -37,7 +37,7 @@ the read endpoints and search, and moves the retry to the brief's path.
 
 ## Steps (one commit each; each one updates `docs/CHANGELOG.md`)
 - [x] 1. `docs: close out P9 and add the P10 plan`
-- [ ] 2. `feat(auth): add users, password seeding and POST /auth/token`
+- [x] 2. `feat(auth): add users, password seeding and POST /auth/token`
 - [ ] 3. `feat(api): require roles on every endpoint and move the retry to /dlq/{id}/retry`
 - [ ] 4. `feat(crawl): list crawls, show progress and cancel a crawl`
 - [ ] 5. `feat(api): add raw page and DLQ list endpoints`
@@ -439,3 +439,36 @@ without it they are skipped. Only the Api project is new: `dotnet test tests/Scr
     CLAUDE.md ticks P9; README status says P9 is done; CHANGELOG `Unreleased` → `[P9 · M3] JS rendering and
     pagination: 2026-12-01 (PR #7)`, with a new `Unreleased` that lists this plan.
   - Work happens on branch `p10-api` from `main` at `728bd70`.
+- **2026-12-01: step 2, users, seeding and `POST /auth/token`.**
+  - **As planned:** `User`/`UserRole` (Domain), `UserConfiguration` and migration `AddUsers`, `JwtSettings`,
+    `TokenService`, `UserSeeder` (run by `--migrate-only` after the migrations), `AuthEndpoints`, `TokenRequest` and
+    `TokenResponse`, the new test project.
+  - **Added:**
+    - `Auth/Roles.cs`: the claim names `admin`/`viewer` and the `UserRole` → claim mapping. One place for them; the step 3
+      policies use it too.
+    - `SeedPasswords` (in `UserSeeder.cs`): reads and checks both seed variables before anything is written, so a
+      missing one stops the migrator with the variable's name and no half-seeded table. The seeder writes both users in
+      one transaction.
+    - `JwtSettings` is resolved right after `Build()` (not read from `builder.Configuration`), so a bad key fails the
+      host at startup in Docker and in `WebApplicationFactory` alike.
+    - `POST /auth/token` answers 400 ValidationProblem for a blank username or password, before the database is queried.
+      Usernames are case-sensitive (tested).
+  - **Moved forward from step 8:** the CLAUDE.md README rules require the README to be current in the same commit, so
+    this step already updates the intro, the setup table, the Tests section, steps 1 and 2 (13 tables, the `users`
+    entity in the ER diagram) and adds **Manual testing step 12 "users and tokens"**. Step 8 completes step 12. CLAUDE.md's
+    layout lines for Domain, Contracts and Api, and the `.env.example` auth comment (decision 14), also changed here.
+  - **Not in this step (as planned):** `AddAuthentication`/`AddJwtBearer`, policies and the fallback policy (step 3).
+    Until then the other endpoints still answer without a token; README step 12 says so.
+  - **Verified:**
+    - `dotnet test` with `SCRAPER_TEST_POSTGRES` (compose Postgres): Api.Tests 19/19 (0 skipped), Domain 184,
+      Application 109, Infrastructure 151 passed (28 Redis/RabbitMQ tests skipped: those variables weren't set; nothing
+      in this step touches them), Browser 7 (9 skipped, no `SCRAPER_TEST_BROWSER`). `dotnet format --verify-no-changes`
+      and the Release build are clean.
+    - Real stack (`docker compose up -d --build migrator api`): the migrator logged `Applying migration
+      '…_AddUsers'` and "Migrations applied and users seeded"; `POST /auth/token` gave the admin a token with role
+      `admin` (claims decoded with the README's command), a wrong password got the 401 ProblemDetails; `users` holds two
+      84-character `AQAAAAIAAYag…` hashes (v3, PBKDF2-HMAC-SHA512, 100,000 iterations).
+    - **Not verified:** rendering the changed ER diagram. Running the Mermaid CLI through `npx` was blocked in this
+      session. The change is one standalone entity in the same syntax as the others; check it on GitHub after the push.
+    - The migrator also logs `libgssapi_krb5.so.2: cannot open shared object file` once. That's .NET probing for the
+      Kerberos library, which Npgsql doesn't need here, and it has no effect. It isn't caused by this step.

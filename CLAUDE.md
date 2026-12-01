@@ -33,7 +33,7 @@ asserts, **no FluentAssertions**), GitHub Actions. Auth (later): API-issued JWT 
 
 ## Layout
 ```
-src/Scraper.Domain                  entities, value objects (NormalizedUrl, ContentHash, pages, documents, versions), RobotsTxt, document rejections,
+src/Scraper.Domain                  entities, value objects (NormalizedUrl, ContentHash, pages, documents, versions), RobotsTxt, document rejections, users,
                                     site fields (JenkinsDocFields, ForumTopicFields, ArtifactHubPackageFields, TestSiteFields)
 src/Scraper.Application             crawl ports (IFetcher, IBrowserFetcher, …), PoliteFetcher (routes on FetchMode), RetryPolicy, crawl exceptions,
                                     use cases (ProcessCrawlTask, StartCrawl, RetryDeadLetter, RecordDeadLetter)
@@ -44,8 +44,9 @@ src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, 
                                     Content/: AngleSharpHtmlCleaner, JenkinsIoExtractor, JenkinsCommunityExtractor, ArtifactHubExtractor (rendered DOM), TestSiteExtractor
                                     AddCrawlQueue() (API + worker), AddCrawler() (worker)
 src/Scraper.Infrastructure.Browser  Playwright: PlaywrightBrowser (one Chromium + context per worker), PlaywrightFetcher, BrowserChallenge; AddBrowserFetching() (worker)
-src/Scraper.Contracts               API DTOs (HealthResponse)
-src/Scraper.Api                     minimal API: /health (+queueLength), POST /crawls, POST /dead-letters/{taskId}/retry, --migrate-only
+src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token*)
+src/Scraper.Api                     minimal API: /health (+queueLength), POST /auth/token, POST /crawls, POST /dead-letters/{taskId}/retry,
+                                    --migrate-only (migrations + user seeding); Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), AuthEndpoints
 src/Scraper.Worker                  CrawlTaskConsumerService, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
 src/Scraper.Web                     Blazor dashboard; calls the API via named HttpClient "Api"
 tools/Scraper.TestSite              local site: robots.txt, /pages, /tree (585 pages), failure endpoints (/delay, /flaky, /hang, /fail), /editable,
