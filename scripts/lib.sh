@@ -16,10 +16,26 @@ info() { printf '   %s\n' "$*"; }
 
 sql() { docker compose exec -T postgres psql -U "$PG_USER" -d "$PG_DB" -tAc "$1"; }
 
-# Starts the core stack if needed (workers are started by each script with its own settings).
+# Starts the core stack if needed (workers are started by each script with its own settings) and gets an admin token.
 ensure_stack() {
   docker compose up -d --no-build postgres redis rabbitmq migrator api testsite >/dev/null 2>&1
   wait_until "API healthy" 120 "curl -sf localhost:8080/health >/dev/null"
+  API_TOKEN=$(api_token admin)
+}
+
+# api_token [admin|viewer] → prints a bearer token from POST /auth/token (the password comes from .env).
+api_token() {
+  local user=${1:-admin} variable=SEED_ADMIN_PASSWORD
+  [ "$user" = viewer ] && variable=SEED_VIEWER_PASSWORD
+  python3 -c 'import json,sys; print(json.dumps({"username": sys.argv[1], "password": sys.argv[2]}))' "$user" "$(env_value "$variable")" \
+    | curl -sf -X POST localhost:8080/auth/token -H 'content-type: application/json' --data-binary @- \
+    | python3 -c 'import sys,json; print(json.load(sys.stdin)["accessToken"])'
+}
+
+# api_curl <curl arguments…>: curl with the admin's bearer token (from ensure_stack; tokens last 60 minutes).
+api_curl() {
+  [ -n "${API_TOKEN:-}" ] || API_TOKEN=$(api_token admin)
+  curl -H "authorization: Bearer $API_TOKEN" "$@"
 }
 
 # Recreates the workers with the given environment overrides, e.g.: workers 2 QUEUE_MAX_ATTEMPTS=3
@@ -47,7 +63,7 @@ wait_until() {
 
 # start_crawl <seed url> [site id, default testsite] [mode: Full (default) | Incremental] → prints the job id
 start_crawl() {
-  curl -sf -X POST localhost:8080/crawls -H 'content-type: application/json' \
+  api_curl -sf -X POST localhost:8080/crawls -H 'content-type: application/json' \
     -d "{\"siteId\":\"${2:-testsite}\",\"mode\":\"${3:-Full}\",\"seeds\":[\"$1\"]}" | python3 -c 'import sys,json; print(json.load(sys.stdin)["jobId"])'
 }
 

@@ -26,11 +26,32 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - `tests/Scraper.Api.Tests` (new): the API host in memory (`WebApplicationFactory`); token issuing, expiry, wrong key,
   short key, the login endpoint and the seeder (the last two need `SCRAPER_TEST_POSTGRES`).
 - README Manual testing step 12 (users and tokens), the `users` table in the ER diagram, and the setup notes.
+- **Roles on every endpoint** (P10 step 3): JWT bearer authentication with the API's own validation settings; policies
+  `viewer` (viewer or admin) and `admin`; a **fallback policy** that requires a signed-in user, so only `/health`,
+  `/auth/token` and the API docs (`/openapi`, `/scalar`) are anonymous. `POST /crawls` needs the admin role.
+- **ProblemDetails for every error** (P10 step 3), including the empty 401/403 of the auth middleware
+  (`AddProblemDetails`, `UseExceptionHandler`, `UseStatusCodePages`); 401s keep `WWW-Authenticate: Bearer`.
+- **OpenAPI `Bearer` security scheme** (P10 step 3): a document transformer adds it, an operation transformer marks
+  every protected operation with it plus its 401/403 responses, and Scalar offers it as the preferred scheme. Endpoints
+  have tags and summaries.
+- API tests (P10 step 3): the **auth × role matrix** for every endpoint (no token, a token signed with another key, an
+  expired token, a viewer on admin endpoints, admins and public access), a **coverage guard** that fails when an
+  endpoint has no matrix row, the OpenAPI document (exact operation set, the scheme, security per operation), the old
+  retry path's 404, and "Contracts references no other project".
+- `scripts/lib.sh`: `api_token [admin|viewer]` and `api_curl` (curl with the admin's token); `ensure_stack` fetches the
+  token. `start_crawl`, `demo-content.sh`, `demo-live-sites.sh` and `demo-dlq.sh` use them.
 
 ### Database
 - Migration `AddUsers`: table `users` (`id`, `username` unique, `password_hash`, `role`). Written only by the migrator.
 
+### Removed
+- **`POST /dead-letters/{taskId}/retry`** (P10 step 3), replaced by the brief's **`POST /dlq/{id}/retry`** (admin), where
+  `{id}` is the dead-letter entry's id; no alias (no external clients). `RetryDeadLetter` and
+  `ICrawlStore.ResetDeadLetterAsync` now take the entry id.
+
 ### Configuration
+- Compose: `Jwt__SigningKey`, `Seed__AdminPassword` and `Seed__ViewerPassword` moved out of the shared `x-dotnet-env`
+  anchor into `x-auth-env`, used only by `api` and `migrator`; workers no longer receive them (P10 step 3).
 - `Microsoft.AspNetCore.Mvc.Testing` 10.0.15 (tests only). `.env.example`: the auth comment now says what the key and the
   seed passwords are for. No new settings.
 

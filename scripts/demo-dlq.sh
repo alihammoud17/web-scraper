@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Scenario: a URL that always fails (HTTP 500). Retry tiers shortened to 2 s, 4 s, 8 s and 4 attempts for the demo.
 # Expected: retried through the delay tiers, then dead-lettered with its last error and attempt count. After the
-# page is fixed, POST /dead-letters/{taskId}/retry re-queues it and it succeeds.
+# page is fixed, POST /dlq/{id}/retry (admin token) re-queues it and it succeeds.
 source "$(dirname "$0")/lib.sh"
 trap 'restore_workers 2' EXIT
 
@@ -24,7 +24,9 @@ check "job completed (nothing left to do)" "$(job_status "$job")" "Completed"
 
 say "Fix the page, then retry the dead letter through the API"
 curl -sf -X POST "localhost:8090/fail/$key/heal" >/dev/null
-check "POST /dead-letters/{taskId}/retry" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "localhost:8080/dead-letters/$task/retry")" "202"
+entry=$(sql "select id from dead_letter_entries where crawl_task_id = '$task'")
+check "retry without a token is refused" "$(curl -s -o /dev/null -w '%{http_code}' -X POST "localhost:8080/dlq/$entry/retry")" "401"
+check "POST /dlq/{id}/retry (admin)" "$(api_curl -s -o /dev/null -w '%{http_code}' -X POST "localhost:8080/dlq/$entry/retry")" "202"
 wait_for_job "$job" 60
 check "task status after retry" "$(sql "select status from crawl_tasks where id = '$task'")" "Succeeded"
 check "dead-letter entry marked retried" "$(sql "select (retried_at is not null)::int from dead_letter_entries where crawl_task_id = '$task'")" "1"

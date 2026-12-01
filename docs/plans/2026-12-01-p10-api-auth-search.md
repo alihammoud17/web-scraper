@@ -38,7 +38,7 @@ the read endpoints and search, and moves the retry to the brief's path.
 ## Steps (one commit each; each one updates `docs/CHANGELOG.md`)
 - [x] 1. `docs: close out P9 and add the P10 plan`
 - [x] 2. `feat(auth): add users, password seeding and POST /auth/token`
-- [ ] 3. `feat(api): require roles on every endpoint and move the retry to /dlq/{id}/retry`
+- [x] 3. `feat(api): require roles on every endpoint and move the retry to /dlq/{id}/retry`
 - [ ] 4. `feat(crawl): list crawls, show progress and cancel a crawl`
 - [ ] 5. `feat(api): add raw page and DLQ list endpoints`
 - [ ] 6. `feat(api): add document list, detail and version history endpoints`
@@ -472,3 +472,29 @@ without it they are skipped. Only the Api project is new: `dotnet test tests/Scr
       session. The change is one standalone entity in the same syntax as the others; check it on GitHub after the push.
     - The migrator also logs `libgssapi_krb5.so.2: cannot open shared object file` once. That's .NET probing for the
       Kerberos library, which Npgsql doesn't need here, and it has no effect. It isn't caused by this step.
+- **2026-12-01: step 3, roles on every endpoint and the retry at `/dlq/{id}/retry`.**
+  - **As planned:** JWT bearer with `JwtSettings.ValidationParameters()` (`MapInboundClaims = false`, so `role`/`name`
+    stay as issued); `Policies` (viewer, admin, fallback = authenticated); ProblemDetails, exception handler and status
+    code pages; the two OpenAPI transformers and Scalar's preferred scheme; `/openapi` and `/scalar` anonymous;
+    `POST /dlq/{id:guid}/retry` by the entry id; the old route removed; `lib.sh` token helpers and every caller;
+    compose secrets only for `api` and `migrator`; README curls with a token and the state diagram's label.
+  - **Differences:**
+    - **No comment fixes were needed:** the "dead-letters" hits in `DeadLetterReason`, `RabbitMqTopology`,
+      `ProcessCrawlTask` and `CrawlTaskConsumerService` are the verb ("the broker dead-letters it"), not the path.
+    - **`demo-dlq.sh` still reads the entry id with SQL** in this step (`GET /dlq` arrives in step 5, which switches it).
+      It also checks that the retry without a token answers 401.
+    - **The "viewer or admin" matrix theory is added in step 4,** with the first viewer endpoint: xUnit fails a theory
+      whose member data is empty.
+    - **The architecture check "Contracts references no other project" lives in `Scraper.Api.Tests`**
+      (`ContractsTests`), because the Application test project doesn't reference Contracts.
+    - The coverage guard trims a trailing slash: a group's own route (`/crawls` + `""`) reports its raw text as
+      `/crawls/`, though it matches `/crawls` (the OpenAPI path is `/crawls`).
+    - `/health` also gets a tag and a summary for the docs.
+    - README: Everyday commands shows how to get `$TOKEN`; new Manual testing **12.2 "Roles"** (401/403 checks and
+      Scalar), 12.1 is the former step 12.
+  - **Verified:**
+    - Api.Tests 37/37 (Postgres set), Application 109, the store and model tests 34. All green.
+    - Rebuilt API on the compose stack: no token → 401 `application/problem+json` with `WWW-Authenticate: Bearer`;
+      viewer on `POST /crawls` → 403 ProblemDetails; admin → handler (404 "No site …" for an unknown site); old path →
+      404; `/scalar/` and `/openapi/v1.json` → 200 without a token. `docker compose config` lists the auth variables
+      only for `api` and `migrator` (keys checked, values not printed).

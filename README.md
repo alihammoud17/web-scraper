@@ -179,9 +179,13 @@ Inside the compose network the services keep their default ports (`postgres:5432
 ```bash
 docker compose up -d --scale worker=4      # run 4 workers; /health shows "activeWorkers": 4 within seconds
 docker compose logs -f worker              # follow the workers' logs
-curl -X POST localhost:8080/crawls -H 'content-type: application/json' \
+# Every endpoint except /health needs a token (60 minutes). For the read-only user: "viewer" and SEED_VIEWER_PASSWORD.
+TOKEN=$(curl -s -X POST localhost:8080/auth/token -H 'content-type: application/json' \
+     -d "{\"username\":\"admin\",\"password\":\"$(grep '^SEED_ADMIN_PASSWORD=' .env | cut -d= -f2-)\"}" \
+     | python3 -c 'import sys,json; print(json.load(sys.stdin)["accessToken"])')
+curl -X POST localhost:8080/crawls -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
      -d '{"siteId":"testsite","seeds":["http://testsite:8080/pages/1"]}'   # start a crawl → 202 {"jobId":…}
-curl -X POST localhost:8080/dead-letters/<taskId>/retry                    # re-queue a dead-lettered task
+curl -X POST localhost:8080/dlq/<id>/retry -H "authorization: Bearer $TOKEN"   # re-queue a dead-lettered task
 docker compose exec postgres psql -U scraper -d scraper   # SQL shell
 docker compose down                        # stop, keep the data
 docker compose down -v                     # stop and delete all data (.env stays)
@@ -460,9 +464,10 @@ docker compose logs --tail 5 migrator   # "Migrations applied", no new "Applying
 ```
 
 ### 7. Crawl through the queue
-**Shows:** the whole pipeline end to end on the local test site: job → queue → workers → database.
+**Shows:** the whole pipeline end to end on the local test site: job → queue → workers → database. `$TOKEN` is an
+admin token ([Everyday commands](#everyday-commands)).
 ```bash
-curl -X POST localhost:8080/crawls -H 'content-type: application/json' \
+curl -X POST localhost:8080/crawls -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
      -d '{"siteId":"testsite","seeds":["http://testsite:8080/pages/1"]}'   # 202 {"jobId":"…","seedCount":1}
 ```
 ```sql
@@ -493,7 +498,7 @@ stateDiagram-v2
     InProgress --> Queued: retryable (timeout, 429, 5xx) and attempts left, after a delay tier (5 s, 30 s, 2 min, 10 min)
     InProgress --> DeadLettered: permanent (other 4xx, bot challenge, too large) or out of attempts (5)
     InProgress --> Queued: worker killed before ack, so RabbitMQ redelivers it
-    DeadLettered --> Queued: POST /dead-letters/{taskId}/retry
+    DeadLettered --> Queued: POST /dlq/{id}/retry
     Succeeded --> [*]
     Skipped --> [*]
 ```
@@ -507,7 +512,7 @@ stateDiagram-v2
 | `scripts/demo-worker-kill.sh` | `docker kill`s a worker in the middle of a task, then `docker stop`s another | The killed task is redelivered (`redelivered=True`) and finished by another worker: 13/13 pages, 13 fetch rows, 0 duplicates. The stopped worker finishes and acks its task, which runs exactly once | Ack only after commit plus idempotent writes; a graceful stop finishes the current task first |
 | `scripts/demo-timeout.sh` | One URL hangs twice, one always hangs (2 s timeout) | The first succeeds within one task (3 requests); the second is retried through the queue and dead-lettered after 2 attempts (8 requests), with the timeout as the reason | Quick in-process retries first, then delayed retries through the queue, then the dead-letter queue |
 | `scripts/demo-429.sh` | 429 "Too Many Requests" with `Retry-After: 3`, twice | Requests about 3 s apart (e.g. 0.0, 3.0, 6.1 s), then 200; task `Succeeded` | The crawler honours the server's `Retry-After` |
-| `scripts/demo-dlq.sh` | A URL that always returns 500 (retry tiers 2/4/8 s, 4 attempts), then fixed | Dead-lettered in about 15 s with `gave up after 4 attempts: HTTP 500`; after `POST /dead-letters/{taskId}/retry` it succeeds | Failed work is parked, never lost, and can be retried by hand |
+| `scripts/demo-dlq.sh` | A URL that always returns 500 (retry tiers 2/4/8 s, 4 attempts), then fixed | Dead-lettered in about 15 s with `gave up after 4 attempts: HTTP 500`; after `POST /dlq/{id}/retry` (admin token; without one: 401) it succeeds | Failed work is parked, never lost, and can be retried by hand |
 | `scripts/benchmark-tree.sh` | 4 workers crawl the 585-page TestSite tree | 585/585 tasks, 0 duplicates, about 4.8 pages/s in about 2 minutes | TestSite allows 5 req/s: the shared limit, not the worker count, sets the pace |
 | `scripts/benchmark-tree.sh 1 bench` | 1 worker on `testsite-bench` (200 req/s, 50 ms simulated latency per page) | 585/585, about 15 pages/s (about 39 s); last line `BENCH profile=bench workers=1 …` | A high limit, so worker throughput becomes visible |
 | `scripts/benchmark-tree.sh 4 bench` | The same with 4 workers | 585/585, about 58 pages/s (about 10 s): about 3.9× one worker | Scaling out works when the site allows it |
@@ -586,7 +591,7 @@ select r.reason, count(*) from document_rejections, unnest(reasons) r(reason) gr
   - A later 200 clears the mark.
 - Only an incremental crawl can notice that a page disappeared.
 ```bash
-curl -X POST localhost:8080/crawls -H 'content-type: application/json' -d '{"siteId":"jenkins-io","mode":"Incremental"}'
+curl -X POST localhost:8080/crawls -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"siteId":"jenkins-io","mode":"Incremental"}'
 ```
 
 ### 11. JS rendering (Artifact Hub) and 500+ pages (forum)
@@ -637,7 +642,7 @@ task and reused.
 #### 11.1 By hand: a page whose links only exist after JavaScript runs
 ```bash
 curl -s localhost:8090/js/1 | grep -c 'href="/js/'      # 0: TestSite's raw HTML has no links
-curl -X POST localhost:8080/crawls -H 'content-type: application/json' -d '{"siteId":"testsite-browser"}'   # 202 {"jobId":"…","seedCount":1}
+curl -X POST localhost:8080/crawls -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"siteId":"testsite-browser"}'   # 202 {"jobId":"…","seedCount":1}
 ```
 After a few seconds:
 ```sql
@@ -717,11 +722,12 @@ from crawl_tasks t join crawl_jobs j on j.id = t.crawl_job_id
 where j.site_id = 'jenkins-community' and t.status = 'Succeeded' group by 1, 2 order by 1;
 ```
 
-### 12. Authenticated API: users and tokens (P10, in progress)
+### 12. Authenticated API (P10, in progress)
+
+#### 12.1 Users and tokens
 **Shows:** the API issues its own JWTs (ADR 0008). The migrator stores the users `admin` and `viewer` with **hashes** of
 `SEED_ADMIN_PASSWORD` and `SEED_VIEWER_PASSWORD`, never the passwords, and `POST /auth/token` exchanges a username and
-password for a token signed with `JWT_SIGNING_KEY`. *Role checks on the other endpoints arrive in the next P10 step; until
-then they still answer without a token.*
+password for a token signed with `JWT_SIGNING_KEY`.
 ```bash
 docker compose up --build -d          # rebuilds the API image; the migrator applies AddUsers and seeds the users
 docker compose logs migrator | tail -2   # "Migrations applied and users seeded; exiting"
@@ -760,6 +766,33 @@ select username, role, left(password_hash, 12) || '…' as hash, length(password
   Anyone can read the claims; only the key holder can produce a valid signature.
 - The API refuses to start when `JWT_SIGNING_KEY` is missing or shorter than 32 characters
   (`docker compose logs api` then names the variable).
+
+#### 12.2 Roles: every endpoint needs a token, except `/health`
+**Shows:** two roles. An **admin** may call everything; a **viewer** may only read. Missing, forged or expired tokens get
+401, a viewer on an admin endpoint gets 403, and every error is a ProblemDetails body (`application/problem+json`).
+```bash
+VIEWER=$(curl -s -X POST localhost:8080/auth/token -H 'content-type: application/json' \
+     -d "{\"username\":\"viewer\",\"password\":\"$(grep '^SEED_VIEWER_PASSWORD=' .env | cut -d= -f2-)\"}" \
+     | python3 -c 'import sys,json; print(json.load(sys.stdin)["accessToken"])')
+
+curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/health                                  # 200: public
+curl -s -i -X POST localhost:8080/crawls -H 'content-type: application/json' -d '{"siteId":"testsite"}' | head -12
+# HTTP/1.1 401 Unauthorized … WWW-Authenticate: Bearer … {"type":"…","title":"Unauthorized","status":401}
+curl -s -X POST localhost:8080/crawls -H "authorization: Bearer $VIEWER" -H 'content-type: application/json' -d '{"siteId":"testsite"}'
+# {"type":"…","title":"Forbidden","status":403}: a viewer may not start crawls
+curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8080/crawls -H "authorization: Bearer $TOKEN" \
+     -H 'content-type: application/json' -d '{"siteId":"testsite"}'                              # 202: the admin may
+```
+Open http://localhost:8080/scalar: every operation except `/health` and `/auth/token` shows a lock. Paste a token into
+the **Bearer** authentication field (Scalar sends it as `Authorization: Bearer …`), then "Send" works.
+
+**Why:**
+- **Default deny:** a fallback policy requires a signed-in user on every endpoint, so an endpoint added without a
+  policy is closed, not open. Only `/health`, `/auth/token` and the API docs opt out.
+- **Admins can do what viewers can:** the viewer policy admits both roles, so the hierarchy lives in one place
+  (`Auth/Policies.cs`), not in the tokens.
+- **The DLQ retry moved to the brief's path,** `POST /dlq/{id}/retry`. The `{id}` is the dead-letter entry's id. The old
+  `/dead-letters/{taskId}/retry` is gone (404).
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 
