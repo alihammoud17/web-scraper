@@ -43,8 +43,15 @@ public sealed class RedisRateLimiterTests : IDisposable
 
         // A full bucket (1 token) plus 3 s × 5 tokens/s = at most 16 grants.
         Assert.InRange(grants.Count, 12, 16);
-        var gaps = grants.Order().Zip(grants.Order().Skip(1), (a, b) => b - a).ToList();
-        Assert.True(gaps.Min() >= TimeSpan.FromMilliseconds(190), $"Smallest gap between grants was {gaps.Min().TotalMilliseconds:F0} ms.");
+
+        // Redis grants tokens at least 200 ms apart, but the test only sees a grant when the awaiting task resumes,
+        // which a busy CI runner can delay by tens of milliseconds, so two observed grants can look closer than they
+        // were (a 183 ms "gap" failed a 190 ms check once). So check the bucket's real guarantee instead: any 1 s window
+        // holds at most capacity + rate × 1 s = 6 grants. That stays true unless an observation is delayed by more than
+        // 200 ms, and a burst (several workers granted at once) still breaks it.
+        var times = grants.Order().ToList();
+        var busiest = times.Max(start => times.Count(t => t >= start && t < start + TimeSpan.FromSeconds(1)));
+        Assert.True(busiest <= 6, $"{busiest} grants within one second; the bucket allows at most 6.");
     }
 
     [RedisFact]

@@ -93,6 +93,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   existing version is backfilled.
 - Migration `AddUsers`: table `users` (`id`, `username` unique, `password_hash`, `role`). Written only by the migrator.
 
+### Fixed
+- **Flaky `RedisRateLimiterTests.Eight_workers_together_stay_within_the_site_rate`** (P10, found by PR #8's CI): it
+  required ≥ 190 ms between grants as seen by the test, but a grant is only seen when the awaiting task resumes, so a busy
+  runner made two grants look 183 ms apart. It now checks the bucket's real bound, at most 6 grants (capacity 1 + 5/s) in
+  any 1-second window, which tolerates scheduling delay and still fails on a burst. The limiter itself is unchanged.
+
 ### Removed
 - **`POST /dead-letters/{taskId}/retry`** (P10 step 3), replaced by the brief's **`POST /dlq/{id}/retry`** (admin), where
   `{id}` is the dead-letter entry's id; no alias (no external clients). `RetryDeadLetter` and
