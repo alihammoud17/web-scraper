@@ -621,3 +621,16 @@ without it they are skipped. Only the Api project is new: `dotnet test tests/Scr
     - P11 (Web UI) needs a token: the Web's `HttpClient` must log in as a user (or forward the signed-in user's token).
     - No rate limit on `/auth/token` (risk accepted in this plan; the report says so).
     - `GET /crawls/{id}` lists errors, not skip reasons; robots/out-of-scope skips show only in the counts.
+- **2026-12-01: flaky rate-limiter test fixed (PR #8 CI).**
+  - **What happened:** the PR's `pull_request` run failed `RedisRateLimiterTests.Eight_workers_together_stay_within_the_site_rate`
+    ("Smallest gap between grants was 183 ms"; the check required ≥ 190 ms). The `push` run of the same commit passed,
+    and neither the limiter nor the test changed in P10.
+  - **Why:** the test timestamps a grant when the awaiting task resumes. Redis spaces grants 200 ms apart, but on a busy
+    runner a resume can be late, which shrinks the *observed* gap. The bucket's `ts` field can't serve as the grant time:
+    the next refused call overwrites it.
+  - **Fix (test only):** the assertion is now the bucket's guarantee, at most 6 grants (capacity 1 + 5 tokens/s) in any
+    1-second window, plus the unchanged total of 12–16 grants in 3 s. It only fails if a resume is delayed by more than
+    200 ms, or on a real burst.
+  - **Verified:** 5 consecutive local runs pass; with the limiter's capacity temporarily set to 8 (a burst) the test
+    fails, then the change was reverted. Format clean.
+
