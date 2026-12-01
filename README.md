@@ -14,14 +14,15 @@ search (P10) comes next. Plans and milestones: [`docs/plans/README.md`](docs/pla
 ## Contents
 
 1. [Target sites](#target-sites)
-2. [Prerequisites](#prerequisites)
-3. [Getting started](#getting-started)
-4. [Services and URLs](#services-and-urls)
-5. [Everyday commands](#everyday-commands)
-6. [Tests](#tests)
-7. [Manual testing](#manual-testing)
-8. [Troubleshooting](#troubleshooting)
-9. [Documentation](#documentation)
+2. [Architecture](#architecture)
+3. [Prerequisites](#prerequisites)
+4. [Getting started](#getting-started)
+5. [Services and URLs](#services-and-urls)
+6. [Everyday commands](#everyday-commands)
+7. [Tests](#tests)
+8. [Manual testing](#manual-testing)
+9. [Troubleshooting](#troubleshooting)
+10. [Documentation](#documentation)
 
 ## Target sites
 
@@ -37,6 +38,91 @@ The theme was GTA V until 2026-11-29; why it changed is in [`docs/compliance/sit
 
 Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate per site are in
 [`docs/compliance/sites.md`](docs/compliance/sites.md).
+
+## Architecture
+
+*Current as of **P9** (JS rendering and 500+ pages). This diagram is updated with every plan that changes a component.*
+
+### What runs (Docker Compose)
+```mermaid
+flowchart TB
+    user(["You: curl or a browser"])
+
+    subgraph front["Entry points"]
+        direction LR
+        web["Web dashboard<br/>Blazor · :8081"]
+        api["API · :8080<br/>/health · POST /crawls ·<br/>dead-letter retry"]
+        migrator["migrator<br/>applies migrations once,<br/>then exits"]
+    end
+
+    subgraph state["Shared state"]
+        direction LR
+        mq[("RabbitMQ<br/>crawl.tasks · crawl.retry.* ·<br/>crawl.dead")]
+        redis[("Redis<br/>rate limits · seen URLs ·<br/>budgets · robots.txt cache")]
+        pg[("PostgreSQL<br/>jobs · tasks · pages · documents ·<br/>versions · blocks · metrics")]
+    end
+
+    subgraph workers["Workers × N"]
+        direction LR
+        worker["Worker<br/>polite fetch · extract ·<br/>validate · version"]
+        chromium["Headless Chromium<br/>Playwright, Browser sites only"]
+        worker --- chromium
+    end
+
+    subgraph targets["Target sites"]
+        direction LR
+        jio["jenkins.io<br/>static · 1 req/s"]
+        forum["community.jenkins.io<br/>paginated · 0.5 req/s"]
+        hub["Artifact Hub<br/>JS app · 0.2 req/s"]
+        testsite["TestSite (local)<br/>demos and benchmark"]
+    end
+
+    user --> web
+    user --> api
+    web --> api
+    api -->|"1 store job + seeds"| pg
+    api -->|"2 publish seeds"| mq
+    migrator -->|schema + sites| pg
+    mq -->|"3 deliver a task"| worker
+    worker -->|"4 token · seen · budget"| redis
+    worker -->|"5 fetch over HTTP"| jio
+    worker -->|"5 fetch over HTTP"| forum
+    chromium -->|"5 render page"| hub
+    worker -.->|HTTP or browser| testsite
+    worker -->|"6 one transaction"| pg
+    worker -->|"7 ack, child tasks, retries"| mq
+```
+The numbers follow one crawl task: the API stores and publishes it (1–2), a worker takes it (3), gets permission from
+Redis (4), fetches the page (5), writes the results (6), and queues the links it found (7).
+- **Work** flows through RabbitMQ, **results** go to PostgreSQL, and **shared crawl state** lives in Redis. That's why any
+  number of workers can run, and any of them can die without losing work.
+- **The API never fetches pages:** it validates the request, stores the job and publishes the seeds. Only workers talk to
+  the target sites, and only workers carry a browser.
+
+### How the code is organised (.NET projects)
+```mermaid
+flowchart BT
+    domain["Scraper.Domain<br/>entities, value objects,<br/>robots.txt rules, site config"]
+    app["Scraper.Application<br/>ports, PoliteFetcher, RetryPolicy,<br/>use cases, validation, concepts"]
+    infra["Scraper.Infrastructure<br/>EF Core/PostgreSQL, Redis, RabbitMQ,<br/>HTTP fetcher, extractors"]
+    browser["Scraper.Infrastructure.Browser<br/>Playwright fetcher"]
+    contracts["Scraper.Contracts<br/>API DTOs only"]
+    apihost["Scraper.Api"]
+    workerhost["Scraper.Worker"]
+    webhost["Scraper.Web"]
+
+    app --> domain
+    infra --> app
+    browser --> app
+    apihost --> infra
+    apihost --> contracts
+    workerhost --> infra
+    workerhost --> browser
+    webhost --> contracts
+```
+Arrows point to what a project depends on. **Domain and Application never reference a database, queue, browser or web
+framework.** Only the Worker references the browser project, which keeps Playwright out of the API image. An
+architecture test (`ArchitectureTests.cs`) enforces these rules.
 
 ## Prerequisites
 
@@ -130,15 +216,32 @@ happening, not just copy commands. Start with a running stack ([Getting started]
 `RESULT: PASS` or `RESULT: FAIL`, with what each failed check got and expected.
 
 ### How a crawl works (read this first)
-```
-POST /crawls ──► crawl_jobs + one crawl_task per seed (PostgreSQL) ──► RabbitMQ queue "crawl.tasks"
-                                                                            │  any worker takes the next task
-                                                                            ▼
-  worker:  in the site's scope? ─► allowed by robots.txt? ─► wait for the site's shared token (Redis)
-           ─► fetch: plain HTTP, or headless Chromium for JS sites ─► extract ─► validate ─► hash
-           ─► ONE database transaction: the fetch, its links, the document version or rejection, the metrics,
-              and the child tasks (new links, within the depth limit and page budget)
-           ─► acknowledge the message, then publish the child tasks to the queue
+```mermaid
+sequenceDiagram
+    autonumber
+    actor You
+    participant API
+    participant PG as PostgreSQL
+    participant MQ as RabbitMQ
+    participant W as Worker
+    participant R as Redis
+    participant Site as Target site
+
+    You->>API: POST /crawls {"siteId": "..."}
+    API->>PG: insert crawl_job + one crawl_task per seed
+    API->>MQ: publish the seed tasks (confirmed)
+    API-->>You: 202 {"jobId": ...}
+    MQ->>W: deliver the next task (prefetch 1)
+    W->>W: in the site's scope? not an excluded path?
+    W->>R: robots.txt allowed? (cached 24 h)
+    W->>R: take the site's token (shared bucket, waits if needed)
+    W->>Site: fetch: plain HTTP, or headless Chromium for Browser sites
+    Site-->>W: HTML (rendered DOM for Browser sites)
+    W->>W: extract links + content, validate, hash
+    W->>R: new links not seen in this job? within the page budget?
+    W->>PG: ONE transaction: fetch, links, document version or rejection, metrics, child tasks
+    W->>MQ: ack the task, then publish the child tasks
+    Note over W,MQ: On failure: retry later through a crawl.retry queue, or dead-letter (step 8)
 ```
 - **Workers are stateless.** All shared state lives in PostgreSQL (results), Redis (rate limits, seen URLs, budgets,
   robots.txt cache) and RabbitMQ (work). So you can add, kill or restart workers at any time.
@@ -202,6 +305,101 @@ select id, fetch_mode, requests_per_second, max_depth, max_pages, pagination_pat
 | `testsite-bench` | Local benchmark profile: 200 req/s |
 | `testsite-browser` | Local browser demo: `Browser`, waits for `#links a` |
 | `testsite-versions` | Local versioning demo: depth 0 |
+
+How the tables relate (key columns only; `PK` = primary key, `FK` = foreign key, `UK` = part of a unique key):
+```mermaid
+erDiagram
+    sites ||--o{ crawl_jobs : "is crawled by"
+    sites ||--o{ pages : has
+    crawl_jobs ||--o{ crawl_tasks : contains
+    crawl_tasks |o--o{ crawl_tasks : "discovered (child links)"
+    pages |o--o{ crawl_tasks : "is fetched by"
+    pages ||--o{ page_fetches : "fetch history"
+    crawl_tasks ||--o| page_fetches : records
+    pages ||--o{ links : "outgoing links"
+    pages ||--o| documents : "content of"
+    documents ||--|{ document_versions : "versions (one per content hash)"
+    document_versions ||--o{ content_blocks : "structured blocks"
+    documents ||--o{ metrics_snapshots : "counters over time"
+    crawl_tasks ||--o{ document_rejections : "failed validation"
+    crawl_tasks ||--o| dead_letter_entries : "gave up"
+
+    sites {
+        varchar id PK "e.g. jenkins-io"
+        varchar fetch_mode "Http or Browser"
+        numeric requests_per_second
+        int max_depth
+        int max_pages "page budget"
+        text_array pagination_path_patterns
+    }
+    crawl_jobs {
+        uuid id PK
+        varchar site_id FK
+        varchar mode "Full or Incremental"
+        varchar status "Running, Completed, ..."
+    }
+    crawl_tasks {
+        uuid id PK
+        uuid crawl_job_id FK,UK
+        varchar url UK
+        int depth
+        varchar status "Queued ... Succeeded, DeadLettered"
+        int attempt_count
+    }
+    pages {
+        uuid id PK
+        varchar site_id FK,UK
+        varchar url UK
+        timestamptz removed_at "set, never deleted"
+    }
+    page_fetches {
+        uuid id PK
+        uuid crawl_task_id FK,UK
+        varchar fetch_mode
+        int status_code
+    }
+    links {
+        uuid source_page_id FK,UK
+        varchar target_url UK
+    }
+    documents {
+        uuid id PK
+        uuid page_id FK,UK
+        uuid current_version_id FK
+        varchar kind
+    }
+    document_versions {
+        uuid id PK
+        uuid document_id FK,UK
+        char content_hash UK "SHA-256 of the content"
+        int version_number
+        jsonb site_fields
+        text_array concepts "not hashed"
+    }
+    content_blocks {
+        uuid document_version_id FK,UK
+        int ordinal UK
+        varchar block_type "content or table"
+        varchar kind "Heading, Paragraph, List, Code"
+    }
+    metrics_snapshots {
+        uuid document_id FK
+        uuid crawl_task_id FK,UK
+        bigint likes
+        bigint views
+        bigint replies
+        bigint stars
+    }
+    document_rejections {
+        uuid crawl_task_id FK,UK
+        text_array reasons
+    }
+    dead_letter_entries {
+        uuid crawl_task_id FK,UK
+        text last_error
+        timestamptz retried_at
+    }
+```
 
 **Why:** the **unique keys are the natural identities** (a page is unique per site and URL; a version is unique per
 document and content hash). That makes every write idempotent. Crawls fill `crawl_jobs`, `crawl_tasks`, `pages`,
@@ -277,6 +475,25 @@ select status from crawl_jobs where id = '<jobId>';   -- Completed
 ### 8. Fault-tolerance demos
 **Shows:** the crawl survives the failures a distributed system meets. Each script sets up its own workers and restores
 2 workers with default settings at the end.
+
+A task's life (statuses are `crawl_tasks.status`):
+```mermaid
+stateDiagram-v2
+    [*] --> Queued: POST /crawls (seeds) or a parent page's links
+    Queued --> InProgress: a worker takes it
+    InProgress --> Succeeded: fetched (200, 304, a redirect, or 404/410 = page removed)
+    InProgress --> Skipped: out of scope, robots.txt disallows, or the job was cancelled
+    InProgress --> Queued: retryable (timeout, 429, 5xx) and attempts left, after a delay tier (5 s, 30 s, 2 min, 10 min)
+    InProgress --> DeadLettered: permanent (other 4xx, bot challenge, too large) or out of attempts (5)
+    InProgress --> Queued: worker killed before ack, so RabbitMQ redelivers it
+    DeadLettered --> Queued: POST /dead-letters/{taskId}/retry
+    Succeeded --> [*]
+    Skipped --> [*]
+```
+- **Inside one attempt,** the HTTP fetcher already retries quickly (up to 3 times, with backoff and `Retry-After`).
+- **Only when that fails** does the task go back through the queue with a growing delay. A delay queue (`crawl.retry.5s`,
+  `…30s`, …) holds the message until its TTL expires, then hands it back to `crawl.tasks`.
+- **After the last attempt** the message goes to `crawl.dead`, and a `dead_letter_entries` row explains why.
 
 | Script | What it does | You should see (RESULT: PASS) | Why |
 |---|---|---|---|
@@ -379,6 +596,36 @@ curl -X POST localhost:8080/crawls -H 'content-type: application/json' -d '{"sit
 - **The forum's listing pages** (`/latest?page=N`, category pages `/c/…`) don't count as depth. They stay at depth 0,
   and the topics they list are depth 1. So the crawl can page through many listings without following
   topic → topic links deeper and deeper.
+
+How the forum's depth works (`max_depth` 1, listing patterns `/latest` and `/c/`):
+```mermaid
+flowchart LR
+    seed["/latest<br/>depth 0 (seed)"] -->|"next page: listing → listing,<br/>same depth"| p2["/latest?page=2<br/>depth 0"]
+    p2 -->|same depth| p3["/latest?page=3 …<br/>depth 0"]
+    seed -->|"category link,<br/>same depth"| cat["/c/using-jenkins/7<br/>depth 0"]
+    seed -->|"topic: +1"| t1["/t/…/37561<br/>depth 1"]
+    p2 -->|"+1"| t2["/t/…/37742<br/>depth 1"]
+    cat -->|"+1"| t3["/t/…<br/>depth 1"]
+    t1 -.->|"links on a topic: depth 2 > max_depth,<br/>not followed"| x["related topics, /latest …"]
+```
+Paging stops at the site's page budget (600), not at a depth.
+
+How a Browser site's page is fetched:
+```mermaid
+flowchart LR
+    task["task for a<br/>Browser site"] --> checks["scope + robots.txt<br/>(robots over plain HTTP)"]
+    checks --> token["take 1 token<br/>(per page load)"]
+    token --> load["Chromium: open page,<br/>wait for DOMContentLoaded"]
+    load --> ready{"ready selector<br/>appears in time?"}
+    ready -->|yes| challenge{"bot challenge?"}
+    ready -->|no| timeout["TimeoutException<br/>→ retry later"]
+    challenge -->|no| redirect{"URL changed?"}
+    challenge -->|yes| dead["BotChallengeException<br/>→ dead letter, host refused"]
+    redirect -->|yes| report["report redirect<br/>(target re-checked)"]
+    redirect -->|no| html["rendered HTML<br/>→ same extract/validate path as HTTP"]
+```
+Images, fonts and media are blocked by the browser context. One Chromium per worker is started on its first Browser
+task and reused.
 
 #### 11.1 By hand: a page whose links only exist after JavaScript runs
 ```bash
