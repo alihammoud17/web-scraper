@@ -122,111 +122,182 @@ CI (GitHub Actions) runs the format check, build and all tests on every push, an
 
 ## Manual testing
 
-Step-by-step checks for what is implemented so far (current: **P9, JS rendering (Artifact Hub) and 500+ pages (forum)**).
-Start with a running stack ([Getting started](#getting-started)) and the [automated tests](#tests)
-passing. Steps 2–5 use the SQL shell from [Everyday commands](#everyday-commands). The scripts print each check and a
-final `RESULT: PASS` or `FAIL`.
+These are the hands-on checks for everything built so far (current: **P9, JS rendering and 500+ pages**). Each step says
+**what it shows**, the **commands**, **what you should see**, and **why** it works that way. That way you can follow what's
+happening, not just copy commands. Start with a running stack ([Getting started](#getting-started)) and the
+[automated tests](#tests) passing. SQL runs in the shell from [Everyday commands](#everyday-commands)
+(`docker compose exec postgres psql -U scraper -d scraper`). Scripts print one line per check and end with
+`RESULT: PASS` or `RESULT: FAIL`, with what each failed check got and expected.
 
-**Checking P9 before P10** (in this order; the first two take seconds to minutes, the last one about 50 minutes):
+### How a crawl works (read this first)
+```
+POST /crawls ──► crawl_jobs + one crawl_task per seed (PostgreSQL) ──► RabbitMQ queue "crawl.tasks"
+                                                                            │  any worker takes the next task
+                                                                            ▼
+  worker:  in the site's scope? ─► allowed by robots.txt? ─► wait for the site's shared token (Redis)
+           ─► fetch: plain HTTP, or headless Chromium for JS sites ─► extract ─► validate ─► hash
+           ─► ONE database transaction: the fetch, its links, the document version or rejection, the metrics,
+              and the child tasks (new links, within the depth limit and page budget)
+           ─► acknowledge the message, then publish the child tasks to the queue
+```
+- **Workers are stateless.** All shared state lives in PostgreSQL (results), Redis (rate limits, seen URLs, budgets,
+  robots.txt cache) and RabbitMQ (work). So you can add, kill or restart workers at any time.
+- **A message is acknowledged only after its transaction commits.** If a worker dies mid-task, RabbitMQ hands the task to
+  another worker, and the database writes are idempotent (`INSERT … ON CONFLICT`), so redoing them changes nothing.
+- **Politeness is shared:** a site sees at most its configured rate however many workers run, because every worker takes
+  its tokens from the same Redis bucket.
+
+**Words used below:**
+
+| Term | Meaning |
+|---|---|
+| site | One target (`sites` table): base URL, allowed paths, rate, depth limit, page budget, HTTP or browser |
+| job / task | One crawl run (`crawl_jobs`) and one URL to fetch in it (`crawl_tasks`) |
+| depth | Link hops from a seed (seeds are depth 0). A site's `max_depth` stops expansion; the forum's listing pages don't count as a hop |
+| budget | A site's `max_pages`: the most pages one job may queue |
+| document / version | The content of one page (`documents`) and each distinct state of it (`document_versions`), identified by a hash of its content |
+| block | A piece of structured content: heading, paragraph, list, code, table (`content_blocks`). Kept for Phase 2 (RAG), never only flat text |
+| metrics snapshot | Counters that change all the time (likes, views, replies, stars), stored separately and kept out of the hash |
+| rejection | A page that was fetched but failed validation, stored with its reasons (`document_rejections`) |
+| dead letter | A task that failed permanently or ran out of retries (`dead_letter_entries`, queue `crawl.dead`) |
+| concept | A shared tag (a tool such as `docker`, or a plugin such as `plugin:git`) that links documents across the three sites |
+
+### Checking P9 before P10
+Run these in order. a–c take a few minutes; d and e crawl the real sites.
 
 | # | What | Command | Time |
 |---|---|---|---|
 | a | Images current, migrations applied | `docker compose up --build -d`, then step 1 | 2–5 min |
-| b | Automated tests, including the headless-browser ones | [Tests](#tests) with `SCRAPER_TEST_BROWSER=1` | 1 min |
-| c | Browser fetching on the local test site | step 11.1 and `scripts/demo-browser.sh` (step 11.2) | 1 min |
-| d | Live content demo still passes | `scripts/demo-content.sh` (step 10) | 7 min |
+| b | Automated tests, including the headless-browser ones | [Tests](#tests), with `SCRAPER_TEST_BROWSER=1` | 1 min |
+| c | Browser fetching on the local test site | steps 11.1 and 11.2 | 1 min |
+| d | Live content demo | `scripts/demo-content.sh` (step 10) | 7 min |
 | e | **The three live sites: 100+ documents each, forum 500+ pages** | `scripts/demo-live-sites.sh` (step 11.3) | about 50 min |
 
-Steps d and e crawl real sites: check Artifact Hub's banner for an announced maintenance window first, and never run
-them during one.
+Before d and e, look at Artifact Hub's banner for an announced maintenance window, and never run them during one.
 
 ### 1. Migrations applied
+**Shows:** the database schema and the seeded sites are created by code, not by hand.
 ```bash
-docker compose logs migrator   # "Applying migration ..." up to FixArtifactHubReadySelector, then "Migrations applied; exiting"
+docker compose logs migrator   # "Applying migration …" up to FixArtifactHubReadySelector, then "Migrations applied; exiting"
 ```
+**Why:** a one-shot `migrator` container (the API run with `--migrate-only`) applies EF Core migrations before the API
+and workers start. Each schema change, and each change to a site's settings, is a migration in the repository.
 
 ### 2. Inspect the database
+**Shows:** the tables, their constraints, and the seven configured sites.
 ```sql
 \dt                                   -- 12 tables + __EFMigrationsHistory
-\d pages                              -- unique (site_id, url), FK ... ON DELETE RESTRICT
-\d document_versions                  -- unique (document_id, content_hash), GIN index on concepts
-select id, fetch_mode, requests_per_second, max_depth, max_pages, pagination_path_patterns, render_ready_selector from sites;   -- 7 rows: jenkins-io (1 req/s, 300 pages), jenkins-community (0.5, 600 pages, listings {/latest,/c/}), artifacthub (0.2, Browser, waits for README/cards/not-found), testsite (5), testsite-bench (200), testsite-browser (5, Browser, waits for '#links a'), testsite-versions (depth 0)
+\d pages                              -- unique (site_id, url); foreign keys ... ON DELETE RESTRICT
+\d document_versions                  -- unique (document_id, content_hash); a GIN index on concepts
+select id, fetch_mode, requests_per_second, max_depth, max_pages, pagination_path_patterns, render_ready_selector from sites;
 ```
-Crawls (step 7) fill `crawl_jobs`, `crawl_tasks`, `pages`, `page_fetches` and `links`; content pages also fill `documents`,
-`document_versions`, `content_blocks`, `metrics_snapshots` or `document_rejections` (step 10).
+**You should see** 7 sites:
+
+| Site | What it is |
+|---|---|
+| `jenkins-io` | Site A, static: 1 req/s, depth 2, 300 pages |
+| `artifacthub` | Site B, JS-rendered: `Browser`, 0.2 req/s, waits for a package's star count, the not-found view or search cards |
+| `jenkins-community` | Site C, the paginated forum: 0.5 req/s, depth 1, 600 pages, listing pages `{/latest,/c/}` |
+| `testsite` | Local test site: 5 req/s |
+| `testsite-bench` | Local benchmark profile: 200 req/s |
+| `testsite-browser` | Local browser demo: `Browser`, waits for `#links a` |
+| `testsite-versions` | Local versioning demo: depth 0 |
+
+**Why:** the **unique keys are the natural identities** (a page is unique per site and URL; a version is unique per
+document and content hash). That makes every write idempotent. Crawls fill `crawl_jobs`, `crawl_tasks`, `pages`,
+`page_fetches` and `links`; content pages also fill `documents`, `document_versions`, `content_blocks`,
+`metrics_snapshots` or `document_rejections`.
 
 ### 3. Idempotency: the same write twice adds one row
+**Shows:** writing the same thing twice is harmless, which is what makes a redelivered task safe.
 ```sql
 insert into pages (id, site_id, url, first_seen_at)
-values (gen_random_uuid(), 'jenkins-io', 'https://www.jenkins.io/doc/book/pipeline/jenkinsfile', now())
-on conflict (site_id, url) do nothing;
--- run it again: INSERT 0 0
-select count(*) from pages;           -- 1
+values (gen_random_uuid(), 'testsite', 'http://testsite:8080/manual-test', now())
+on conflict (site_id, url) do nothing;            -- INSERT 0 1
+-- run the same statement again:                   INSERT 0 0
+select count(*) from pages where url = 'http://testsite:8080/manual-test';   -- 1
 ```
+**Why:** workers never check-then-insert (two workers could both "check" before either inserts). They insert and let
+the unique key decide (ADR 0010).
 
 ### 4. Unchanged content creates no new version
+**Shows:** a version is identified by its content hash, so the same content can't be stored twice.
 ```sql
 insert into documents (id, page_id, kind, first_seen_at)
-select gen_random_uuid(), id, 'Documentation', now() from pages limit 1;
+select gen_random_uuid(), id, 'Page', now() from pages where url = 'http://testsite:8080/manual-test'
+on conflict do nothing;
 
 insert into document_versions (id, document_id, version_number, content_hash, captured_at, title, site_fields)
-select gen_random_uuid(), id, 1, repeat('a', 64), now(), 'Using a Jenkinsfile',
-       '{"site":"jenkins-io","pageKind":"Documentation","plugins":[],"authors":[]}' from documents
-on conflict (document_id, content_hash) do nothing;
--- run it again: INSERT 0 0
+select gen_random_uuid(), d.id, 1, repeat('a', 64), now(), 'Manual test page', '{"site":"testsite"}'
+from documents d join pages p on p.id = d.page_id where p.url = 'http://testsite:8080/manual-test'
+on conflict (document_id, content_hash) do nothing;   -- INSERT 0 1; run it again (even with version 2): INSERT 0 0
 ```
+**Why:** the worker hashes the cleaned, structured content (not the raw HTML, which changes with every ad or
+timestamp). Counters such as likes or stars are left out of the hash. So a re-crawl of an unchanged page adds a fetch
+row but no version (ADR 0009).
 
 ### 5. Pages are marked removed, never deleted
+**Shows:** history is never lost: a page that disappears is flagged, and the database refuses deletes.
 ```sql
-update pages set removed_at = now();                 -- how "removed" is recorded
-delete from sites where id = 'jenkins-io';           -- ERROR: still referenced (RESTRICT)
-delete from pages;                                   -- ERROR: referenced by documents
+update pages set removed_at = now() where url = 'http://testsite:8080/manual-test';   -- how "removed" is recorded
+delete from pages where url = 'http://testsite:8080/manual-test';   -- ERROR: still referenced from table "documents"
+delete from sites where id = 'testsite';                            -- ERROR: still referenced from table "crawl_jobs"
 ```
+**Why:** every foreign key is `ON DELETE RESTRICT`, so no row with history hanging off it can disappear by accident.
+A crawl that finds a page gone (404/410) sets `removed_at`; a later 200 clears it (step 10). The test page stays,
+marked removed; `docker compose down -v` at the end resets everything.
 
 ### 6. Re-running the migrations is a no-op
+**Shows:** migrations are safe to run on every start.
 ```bash
 docker compose up -d migrator
 docker compose logs --tail 5 migrator   # "Migrations applied", no new "Applying migration"
 ```
 
 ### 7. Crawl through the queue
+**Shows:** the whole pipeline end to end on the local test site: job → queue → workers → database.
 ```bash
 curl -X POST localhost:8080/crawls -H 'content-type: application/json' \
      -d '{"siteId":"testsite","seeds":["http://testsite:8080/pages/1"]}'   # 202 {"jobId":"…","seedCount":1}
 ```
 ```sql
 select depth, status, attempt_count, url from crawl_tasks where crawl_job_id = '<jobId>' order by depth;
--- pages/1 … pages/4 (depth 0–3, the site's depth limit), all Succeeded with 1 attempt
+-- pages/1 … pages/4 at depths 0–3 (the site's depth limit is 3), all Succeeded after 1 attempt
 select status from crawl_jobs where id = '<jobId>';   -- Completed
 ```
-`curl localhost:8080/health` shows `"queueLength"`, the tasks waiting in `crawl.tasks`. The RabbitMQ management UI
-(http://localhost:15672) shows the topology: `crawl.tasks`, `crawl.retry.<tier>` and `crawl.dead`.
+**Where to watch:**
+- `docker compose logs -f worker` prints "Processing task …", "Task … done", "will retry in …" and "dead-lettered" lines.
+- `curl localhost:8080/health` shows `queueLength`, the tasks waiting.
+- The RabbitMQ UI (http://localhost:15672) shows the queues: `crawl.tasks` (work), `crawl.retry.<tier>` (delayed
+  retries) and `crawl.dead` (dead letters).
+
+**Why:** `/pages/N` links to `/pages/N+1`, so each page adds one level. The crawl stops at depth 3 because `testsite`'s
+`max_depth` is 3. A job is `Completed` when none of its tasks is queued or running.
 
 ### 8. Fault-tolerance demos
-Each script sets up its own workers (and restores 2 workers with default settings at the end):
+**Shows:** the crawl survives the failures a distributed system meets. Each script sets up its own workers and restores
+2 workers with default settings at the end.
 
-| Script | Scenario | Expected (RESULT: PASS) |
-|---|---|---|
-| `scripts/demo-worker-kill.sh` | `docker kill` a worker in the middle of a task, then `docker stop` another | The killed task is redelivered (`redelivered=True`) and finished by another worker: 13/13 pages, 13 fetch rows, 0 duplicates. The stopped worker finishes and acks its task, which runs exactly once |
-| `scripts/demo-timeout.sh` | A URL that hangs twice, and one that always hangs (2 s timeout) | The first succeeds within one task attempt (3 requests); the second is retried through the queue and dead-lettered after 2 attempts (8 requests), reason names the timeout |
-| `scripts/demo-429.sh` | 429 with `Retry-After: 3`, twice | Requests about 3 s apart (e.g. 0.0, 3.0, 6.1 s), then 200; task `Succeeded` |
-| `scripts/demo-dlq.sh` | A URL that always returns 500 (tiers 2/4/8 s, 4 attempts), then fixed | Dead-lettered in about 15 s with `gave up after 4 attempts: HTTP 500`; after `POST /dead-letters/{taskId}/retry` it succeeds |
-| `scripts/benchmark-tree.sh` | 4 workers crawl the 585-page TestSite tree | 585/585 tasks, 0 duplicates, about 4.8 pages/s (TestSite allows 5 req/s) in about 2 minutes |
-| `scripts/benchmark-tree.sh 1 bench` | 1 worker crawls the tree on `testsite-bench` (200 req/s, 50 ms simulated latency per page) | 585/585 tasks, 0 duplicates, about 15 pages/s (about 39 s); last line `BENCH profile=bench workers=1 …` |
-| `scripts/benchmark-tree.sh 4 bench` | The same with 4 workers | 585/585 tasks, 0 duplicates, about 58 pages/s (about 10 s): about 3.9× one worker, because the rate limit no longer sets the pace |
-
-Watch it live: `docker compose logs -f worker` (Processing / done / will retry / dead-lettered lines).
+| Script | What it does | You should see (RESULT: PASS) | Why |
+|---|---|---|---|
+| `scripts/demo-worker-kill.sh` | `docker kill`s a worker in the middle of a task, then `docker stop`s another | The killed task is redelivered (`redelivered=True`) and finished by another worker: 13/13 pages, 13 fetch rows, 0 duplicates. The stopped worker finishes and acks its task, which runs exactly once | Ack only after commit plus idempotent writes; a graceful stop finishes the current task first |
+| `scripts/demo-timeout.sh` | One URL hangs twice, one always hangs (2 s timeout) | The first succeeds within one task (3 requests); the second is retried through the queue and dead-lettered after 2 attempts (8 requests), with the timeout as the reason | Quick in-process retries first, then delayed retries through the queue, then the dead-letter queue |
+| `scripts/demo-429.sh` | 429 "Too Many Requests" with `Retry-After: 3`, twice | Requests about 3 s apart (e.g. 0.0, 3.0, 6.1 s), then 200; task `Succeeded` | The crawler honours the server's `Retry-After` |
+| `scripts/demo-dlq.sh` | A URL that always returns 500 (retry tiers 2/4/8 s, 4 attempts), then fixed | Dead-lettered in about 15 s with `gave up after 4 attempts: HTTP 500`; after `POST /dead-letters/{taskId}/retry` it succeeds | Failed work is parked, never lost, and can be retried by hand |
+| `scripts/benchmark-tree.sh` | 4 workers crawl the 585-page TestSite tree | 585/585 tasks, 0 duplicates, about 4.8 pages/s in about 2 minutes | TestSite allows 5 req/s: the shared limit, not the worker count, sets the pace |
+| `scripts/benchmark-tree.sh 1 bench` | 1 worker on `testsite-bench` (200 req/s, 50 ms simulated latency per page) | 585/585, about 15 pages/s (about 39 s); last line `BENCH profile=bench workers=1 …` | A high limit, so worker throughput becomes visible |
+| `scripts/benchmark-tree.sh 4 bench` | The same with 4 workers | 585/585, about 58 pages/s (about 10 s): about 3.9× one worker | Scaling out works when the site allows it |
 
 ### 9. Shared rate limit: 8 workers, one site budget
-Every worker fetches the same TestSite page in a loop through the full pipeline (scope → robots.txt →
-shared Redis token bucket → HTTP). TestSite allows 5 req/s and logs a timestamp per request.
+**Shows:** politeness holds under scaling. Eight workers hammer one TestSite page, yet the site sees at most 5 requests
+per second.
 ```bash
 docker compose up -d --force-recreate testsite   # fresh request log
 CRAWLER_PROBE_URL=http://testsite:8080/pages/1 docker compose up -d --scale worker=8
 docker compose logs -f worker | grep Probe       # each worker: "Probe Fetched status=200 ..." (Ctrl+C to stop)
-tools/check-rate.sh                              # after a minute or two (counts only the crawler's requests to testsite:8080)
+tools/check-rate.sh                              # after a minute or two
 ```
-Expected (numbers vary slightly):
+**You should see** (numbers vary slightly):
 ```
 max in any  1 s:     6 (allowed 6)
 max in any 10 s:     49 (allowed 51)
@@ -234,61 +305,80 @@ average rate:        4.88 req/s (limit 5)
 smallest gap:        0.188 s (nominal 0.200 s; a few ms of network jitter is normal)
 RESULT:              PASS (all workers together stayed within the limit)
 ```
-A token bucket with capacity 1 allows at most ⌊rate × W⌋ + 1 requests in any W-second window; that's what the
-script checks. TestSite logs the host of each request, and the script ignores `testsite-bench:8080` (the benchmark
-alias, 200 req/s), so it still passes after a benchmark run. Then:
+Then:
 ```bash
 docker compose logs --no-log-prefix testsite | grep -c ' /robots.txt '   # at most 1: cached in Redis for 24 h
 docker compose up -d --scale worker=2 worker                            # without the variable: probe off
 ```
+**Why:**
+- Every request, retries and robots.txt included, first takes a token from one Redis bucket per site. A Lua script
+  runs atomically inside Redis and uses Redis's clock, so workers can't overspend it (ADR 0011).
+- A bucket with capacity 1 allows at most ⌊rate × W⌋ + 1 requests in any W-second window; that's what the script checks.
+- TestSite logs every request with its host. The script only counts the crawler's requests to `testsite:8080`.
 
 ### 10. Content: documents, versions and rejections
-Every successful HTML fetch of a site with an extractor (jenkins.io, the Jenkins community forum, TestSite's editable
-pages) is cleaned, extracted with CSS selectors, validated and hashed in the same transaction as the fetch (ADR 0013).
-A new content hash adds a version; unchanged content adds nothing; forum likes, views and replies go to
-`metrics_snapshots` and never change the hash. Shared **concepts** (plugins, tools) are stored per version for Phase 2,
-also outside the hash. A candidate that fails validation is stored in `document_rejections` with its reasons.
+**Shows:** fetched pages become structured, versioned documents.
+- **Processing:** every successful page of a site with an extractor (jenkins.io, the forum, Artifact Hub, TestSite's
+  editable pages) is cleaned, extracted with CSS selectors (no AI), validated and hashed, in the same transaction as the
+  fetch (ADR 0013).
+- **Versions:** a new hash adds a version; unchanged content adds nothing.
+- **Kept out of the hash:** counters go to `metrics_snapshots`, and shared **concepts** (tools, plugins) are stored per
+  version for Phase 2.
+- **Rejections:** a page that fails validation is stored in `document_rejections` with its reasons.
 
-| Script | Scenario | Expected (RESULT: PASS) |
+| Script | What it does | You should see (RESULT: PASS) |
 |---|---|---|
-| `scripts/demo-versioning.sh` | TestSite's `/editable/<key>` on the `testsite-versions` alias: full crawl, edit, incremental crawls, delete, restore | Version 1 → edit → version 2 (version 1 kept) → no change → 304, still 2 versions → DELETE → 410, page marked removed (document kept) → POST → removed mark cleared, version 3. About 10 s |
-| `scripts/demo-content.sh` | **Live sites** (not in CI): jenkins.io from the Pipeline book (1 req/s, budget 300 pages) and the forum from its first two `/latest` pages (0.5 req/s). Listing pages don't add depth (P9), so the forum job would page on to its 600-page budget; the demo cancels it once 40 topics are stored | jenkins.io ≥ 20 documents with table and code blocks (201 from 300 pages on 2026-11-29), forum ≥ 40 topics with likes/replies snapshots (42), forum pages by depth printed (listings at depth 0: 16, topics at depth 1: 42), no `/u/` pages, no image URLs, rejections printed with their reasons (0). About 7 minutes |
+| `scripts/demo-versioning.sh` | TestSite's `/editable/<key>` on `testsite-versions`: full crawl, edit, incremental crawls, delete, restore | Version 1 → edit → version 2 (version 1 kept) → no change → 304, still 2 versions → DELETE → 410, page marked removed (document kept) → POST → removed mark cleared, version 3. About 10 s |
+| `scripts/demo-content.sh` | **Live sites:** jenkins.io from the Pipeline book (1 req/s, 300 pages), the forum from its first two `/latest` pages (0.5 req/s). The forum would page on to its 600-page budget, so the demo cancels that job once 40 topics are stored | jenkins.io ≥ 20 documents with table and code blocks (201 from 300 pages on 2026-11-29); forum ≥ 40 topics with likes/replies snapshots; forum pages by depth (listing pages at 0, topics at 1); no `/u/` pages; no image URLs; rejection reasons printed. About 7 minutes |
 
 Look at the results:
 ```sql
+-- Documents and versions per site
 select p.site_id, count(distinct d.id) as documents, count(v.id) as versions
 from documents d join pages p on p.id = d.page_id join document_versions v on v.document_id = d.id group by 1;
 
+-- One page as structured blocks: headings, paragraphs, code and data tables, in order
 select b.ordinal, b.block_type, b.kind, coalesce(b.text, b.caption) as text_or_caption
 from document_versions v join content_blocks b on b.document_version_id = v.id
-where v.title = 'Pipeline Syntax' order by b.ordinal;                       -- headings, paragraphs, code, data tables
+where v.title = 'Pipeline Syntax' order by b.ordinal;
 
-select v.title, v.site_fields from document_versions v where v.site_fields->>'site' = 'jenkins-community' limit 3;   -- category, tags, author, accepted answer
-select likes, views, replies, captured_at from metrics_snapshots order by captured_at desc limit 5;                 -- counters, outside the hash
+-- Site-specific fields (typed per site, stored as jsonb): category, tags, author handle, accepted answer
+select v.title, v.site_fields from document_versions v where v.site_fields->>'site' = 'jenkins-community' limit 3;
 
--- Concepts link documents across sites (Phase 2): which documents mention kubernetes or the git plugin?
+-- Counters, outside the hash
+select likes, views, replies, stars, captured_at from metrics_snapshots order by captured_at desc limit 5;
+
+-- Concepts link documents across sites: which documents mention kubernetes or the git plugin?
 select v.title, v.concepts from document_versions v where v.concepts && array['kubernetes', 'plugin:git'] limit 5;
 
--- Rejection reasons: a broken selector after a site redesign shows up here as a jump
+-- Rejection reasons: after a site redesign, a broken selector shows up here as a jump in one reason
 select r.reason, count(*) from document_rejections, unnest(reasons) r(reason) group by 1 order by 2 desc;
 ```
-
 **Full vs incremental crawls** (`"mode"` in `POST /crawls`):
-- **Full** (default): the seeds at depth 0, links followed up to the site's depth limit, no validators.
-- **Incremental:** the seeds at depth 0 **plus every known page of the site** (removed ones too, up to the page limit) at
-  the depth limit: each is fetched with `If-None-Match` / `If-Modified-Since` and not expanded. A 304 adds a fetch and no
-  content; a page that disappeared answers 404/410 and gets `pages.removed_at`; a later 200 clears it. Only an
-  incremental crawl notices that a page disappeared.
+- **Full** (the default) starts at the seeds and follows links up to the depth limit.
+- **Incremental** also re-checks **every known page** of the site, each with `If-None-Match` / `If-Modified-Since`.
+  - A 304 "not modified" costs the site almost nothing.
+  - A 404/410 marks the page removed.
+  - A later 200 clears the mark.
+- Only an incremental crawl can notice that a page disappeared.
 ```bash
 curl -X POST localhost:8080/crawls -H 'content-type: application/json' -d '{"siteId":"jenkins-io","mode":"Incremental"}'
 ```
 
 ### 11. JS rendering (Artifact Hub) and 500+ pages (forum)
-Sites with `fetch_mode = 'Browser'` (`artifacthub`, and the local `testsite-browser`) are loaded in a headless Chromium
-inside the worker, one rate-limit token per navigation, and the **rendered** page is processed (ADR 0015). Images, fonts
-and media are blocked; robots.txt is still fetched over plain HTTP; a bot challenge is dead-lettered and never bypassed.
-The forum's listing pages (`/latest?page=N`, `/c/…`) don't count as depth: they stay at depth 0 and the topics they list
-are depth 1.
+**Shows:** the two P9 requirements: a JavaScript-rendered site and a paginated site crawled to 500+ pages.
+- **Browser sites** (`fetch_mode = 'Browser'`: `artifacthub` and the local `testsite-browser`) are loaded in a headless
+  Chromium inside the worker, and the **rendered** page is processed (ADR 0015). Plain HTTP would get an empty app
+  shell.
+  - **Rate:** one rate-limit token per page load.
+  - **Blocked:** images, fonts and media.
+  - **robots.txt** still goes over plain HTTP.
+  - **Waiting:** the worker waits for a site-specific "page is ready" selector, never for "network idle", which some
+    pages never reach.
+  - **Bot challenges** (Cloudflare "Just a moment…", captchas) are dead-lettered and never bypassed.
+- **The forum's listing pages** (`/latest?page=N`, category pages `/c/…`) don't count as depth. They stay at depth 0,
+  and the topics they list are depth 1. So the crawl can page through many listings without following
+  topic → topic links deeper and deeper.
 
 #### 11.1 By hand: a page whose links only exist after JavaScript runs
 ```bash
@@ -299,24 +389,30 @@ After a few seconds:
 ```sql
 select t.depth, t.url, t.status, f.fetch_mode from crawl_tasks t join page_fetches f on f.crawl_task_id = t.id
 where t.crawl_job_id = '<jobId>' order by t.depth, t.url;
--- 5 rows, all Succeeded and Browser: /js/1 (depth 0), /js/2 and /js/3 (depth 1), /js/4 and /js/5 (depth 2).
--- Plain HTTP would have stopped at /js/1: these links are added by the page's script.
+-- 5 rows, all Succeeded and Browser: /js/1 (depth 0), /js/2 and /js/3 (depth 1), /js/4 and /js/5 (depth 2)
 ```
 ```bash
 docker compose logs --no-log-prefix testsite | grep testsite-browser | grep -c pixel.png   # 0: images are blocked
 ```
+**Why:** each `/js/N` page builds its links with a script 300 ms after loading, so plain HTTP would stop at `/js/1`. The
+browser waits for `#links a` (the site's ready selector), then the normal link extractor reads the rendered page. Depth
+2 from `/js/1` reaches exactly 5 pages, because `/js/4` is linked from both `/js/2` and `/js/3` and the seen set keeps
+it once.
 
 #### 11.2 Browser demo (local, about 40 s)
-| Script | Scenario | Expected (RESULT: PASS) |
+| Script | What it does | You should see (RESULT: PASS) |
 |---|---|---|
-| `scripts/demo-browser.sh` | 2 workers crawl `testsite-browser` from `/js/1` (depth 2), then a page that looks like a Cloudflare challenge | Raw HTML has 0 links; the crawl fetches exactly 5 pages (depths `0:1 1:2 2:2`), all recorded as `Browser`; 0 image requests; at most 1 robots.txt request; at most 5 navigations in any second (the site's 5 req/s); the challenge task is `DeadLettered` with "Bot challenge" in its error and was requested once (no retry) |
+| `scripts/demo-browser.sh` | 2 workers crawl `testsite-browser` from `/js/1`, then a page that looks like a Cloudflare challenge | Raw HTML has 0 links; exactly 5 pages (depths `0:1 1:2 2:2`), all recorded as `Browser`; 0 image requests; at most 1 robots.txt request; at most 5 page loads in any second (the site's 5 req/s); the challenge task `DeadLettered` with "Bot challenge" in its error, requested once (no retry) |
 
-#### 11.3 The three live sites (P9's done criteria, about 50 minutes)
-| Script | Scenario | Expected (RESULT: PASS) |
+**Why the challenge isn't retried:** a challenge is a permanent failure by design. Retrying would just be a slower
+attempt to get past it. The worker also stops sending page loads to that host. Restarting the workers resets this.
+
+#### 11.3 The three live sites (about 50 minutes)
+| Script | What it does | You should see (RESULT: PASS) |
 |---|---|---|
-| `scripts/demo-live-sites.sh` | **Live sites** (not in CI): 4 workers crawl all three sites from their seeded configuration, in parallel | **≥ 100 valid documents per site and ≥ 500 forum pages**; every Artifact Hub fetch rendered in the browser; Artifact Hub table blocks; a stars snapshot for every package; 0 bot challenges; 0 forum `/u/` pages. Prints per-site pages, documents, rejections and minutes, the forum's pages per depth, rejection reasons, the top concepts and worker memory/CPU |
+| `scripts/demo-live-sites.sh` | **Live sites:** 4 workers crawl all three sites in parallel from their seeded settings | **≥ 100 valid documents per site and ≥ 500 forum pages**; every Artifact Hub fetch done in the browser; Artifact Hub table blocks; a stars snapshot for every package; 0 bot challenges; 0 forum `/u/` (user) pages. It prints per-site totals, the forum's pages per depth, rejection reasons, the top concepts and worker memory/CPU |
 
-What the run on 2026-11-30 gave (your numbers will differ a little, because the sites change):
+What the run on 2026-11-30 gave (yours will differ a little, because the sites change):
 ```
 artifacthub          145 pages fetched,  136 documents,   2 rejections, 47.5 min
 jenkins-community    600 pages fetched,  551 documents,   0 rejections, 36.6 min
@@ -326,44 +422,48 @@ rejection reasons:   jenkins-io: no documentation content element: 30     (the /
                      artifacthub: no README …: 2                         (packages whose publisher provides no README; 3 after the fix)
 worker resources:    memory max 300–460 MiB per worker (median about 280), CPU max about 55–65 %, idle most of the time
 ```
-- **Why about 50 minutes, not 12.5 / 20 / 5:** each site's rate limit is respected, but the 4 workers share one queue,
-  and a worker holding an Artifact Hub task waits up to 5 s for that site's next token while forum and jenkins.io tasks
-  queue behind it. So the slowest site sets the pace for everyone. **Artifact Hub crawled alone took 12.1 min** (146
-  navigations at exactly 5 s apart, all succeeded first time). This is the queue's head-of-line blocking that ADR 0011
-  already noted; spreading work across sites is future work. (One other Artifact Hub-only run took 27.1 min because of
-  four 1–5 minute pauses in which no worker finished a page, with no errors or retries; a logged re-run didn't show them,
-  so their cause isn't known.)
-- That first run printed **one FAIL**: 3 packages had no stars snapshot, because the page was treated as ready before
-  its star count had rendered. The ready selector was fixed (ADR 0015). The Artifact Hub-only runs afterwards gave 136
-  documents, **every one with a stars snapshot**, 3 "no README (the publisher provides none)" rejections, 0 dead letters,
-  and **0 new versions** on re-crawl (changing star counts don't create versions).
-- If the run prints FAIL, each check line shows what it got. A live site can change; the rejection reasons show where
-  (a jump in one reason means a selector broke).
+**How to read it:**
+- **Rejections are expected and useful.** They are pages the crawler fetched but deliberately didn't store, each with its
+  reason. A sudden jump in one reason would mean a site changed its layout.
+- **Why about 50 minutes, not 12.5 + 20 + 5 run side by side:**
+  - Each site's limit is respected, but the 4 workers share one queue.
+  - A worker holding an Artifact Hub task waits up to 5 s for that site's next token, while forum and jenkins.io tasks
+    queue behind it, so the slowest site sets the pace (head-of-line blocking, already noted in ADR 0011).
+  - **Artifact Hub crawled alone took 12.1 min**: 146 page loads exactly 5 s apart, all first-time successes.
+  - Spreading work across sites is future work.
+  - One other Artifact Hub-only run took 27.1 min, because of four 1–5 minute pauses with no errors or retries. A logged
+    re-run didn't show them, so their cause isn't known.
+- **The first run printed one FAIL:** 3 packages had no stars snapshot, because the page was treated as ready before
+  its star count appeared.
+  - The ready selector was fixed (ADR 0015).
+  - The Artifact Hub runs afterwards gave 136 documents, every one with stars, 0 dead letters, and **0 new versions** on
+    re-crawl: changing star counts don't create versions.
+- **Why the CPU median is 0 %:** the workers mostly wait for rate-limit tokens. Memory goes up to about 460 MiB when
+  Chromium is running.
 
 Look at the results:
 ```sql
 -- Pages fetched in the browser vs over HTTP
 select f.fetch_mode, count(*) from page_fetches f group by 1;
 
--- Artifact Hub packages: fields from the rendered page, stars as a metric (outside the hash)
+-- Artifact Hub packages: fields read from the rendered page; stars as a metric (outside the hash)
 select v.title, v.site_fields->>'kind' as kind, v.site_fields->>'version' as version,
        v.site_fields->>'publisher' || '/' || (v.site_fields->>'repository') as source, v.site_fields->>'license' as license,
        (select m.stars from metrics_snapshots m where m.document_id = d.id order by m.captured_at desc limit 1) as stars
 from documents d join document_versions v on v.id = d.current_version_id
 where v.site_fields->>'site' = 'artifacthub' order by stars desc nulls last limit 10;
 
--- A README parameter table, stored as a table block
+-- A README parameter table, stored as a table block (Param | Type | Default | Description)
 select b.caption, b.header, b.rows from content_blocks b join document_versions v on v.id = b.document_version_id
 where v.title = 'buildah' and b.block_type = 'table';
 
--- The forum crawl's shape: listings at depth 0, topics at depth 1
+-- The forum crawl's shape: listing pages at depth 0, topics at depth 1
 select depth, case when url like '%/t/%' then 'topic' else 'listing' end as kind, count(*)
 from crawl_tasks t join crawl_jobs j on j.id = t.crawl_job_id
 where j.site_id = 'jenkins-community' and t.status = 'Succeeded' group by 1, 2 order by 1;
 ```
-`POST /crawls` now accepts `{"siteId":"artifacthub"}` (it answered 400 before P9).
 
-When you're done, clean up with `docker compose down -v`.
+When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 
 ## Troubleshooting
 

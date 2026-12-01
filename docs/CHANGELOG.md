@@ -76,6 +76,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `Crawler__AttemptTimeoutSeconds`.
 
 ### Changed
+- **README Manual testing rewritten for clarity:** a "how a crawl works" overview and a glossary up front, and every
+  step now says what it shows, what you should see and why it works that way. Steps 3–5 now use one test page
+  (`http://testsite:8080/manual-test`) instead of assuming an empty database; step 5 used to mark **every** page removed
+  (`update pages set removed_at = now()` without a filter). All SQL was checked against the dev database.
 - Docs for P9: CLAUDE.md (site table, compliance line, layout with the browser project, TestSite `/js` pages and the
   `testsite-browser` alias, scripts, test variables, ADRs 0001–0015), `docs/compliance/sites.md` (forum crawl shape and
   600 pages, jenkins.io budget 300), README (status, target sites, documentation table), plan index (P9 in progress).
