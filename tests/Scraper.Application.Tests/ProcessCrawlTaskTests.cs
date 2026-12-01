@@ -206,6 +206,7 @@ public class ProcessCrawlTaskTests
         await _fakes.Processor().HandleAsync(CrawlFakes.Message(), CancellationToken.None);
 
         Assert.Equal(TaskOutcome.Skipped, _fakes.Store.Completed!.Outcome);
+        Assert.Equal("job stopped", _fakes.Store.Completed.SkipReason); // what POST /crawls/{id}/cancel relies on
         Assert.Empty(_fakes.Fetcher.Requests);
     }
 }

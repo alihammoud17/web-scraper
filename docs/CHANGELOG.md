@@ -38,6 +38,19 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   expired token, a viewer on admin endpoints, admins and public access), a **coverage guard** that fails when an
   endpoint has no matrix row, the OpenAPI document (exact operation set, the scheme, security per operation), the old
   retry path's 404, and "Contracts references no other project".
+- **Crawl list, progress and cancel** (P10 step 4):
+  - `GET /crawls` (viewer): paged (`page`, `pageSize` 1–100), filters `site` and `status` (by name), newest first, with
+    the six per-status task counts per crawl (one grouped query per page);
+  - `GET /crawls/{id}` (viewer): the crawl, its counts (zeros included), `errorCount` and the 50 most recent failing or
+    dead-lettered tasks with their last error;
+  - `POST /crawls/{id}/cancel` (admin): new use case `CancelCrawl` and `ICrawlStore.CancelJobAsync` (one guarded
+    update). The workers' existing "job stopped" check skips the remaining tasks without a request; 409 when the crawl
+    already finished;
+  - `POST /crawls` now answers with `Location: /crawls/{id}`;
+  - `POST /dlq/{id}/retry` answers 409 for a task of a cancelled crawl (`RetryDeadLetterResult.JobCancelled`), so a retry
+    can't restart a stopped crawl.
+- `scripts/demo-content.sh` cancels its forum sample through `POST /crawls/{id}/cancel` instead of an SQL update.
+- README Manual testing 12.3 (list, follow, stop a crawl) with a crawl-status diagram.
 - `scripts/lib.sh`: `api_token [admin|viewer]` and `api_curl` (curl with the admin's token); `ensure_stack` fetches the
   token. `start_crawl`, `demo-content.sh`, `demo-live-sites.sh` and `demo-dlq.sh` use them.
 

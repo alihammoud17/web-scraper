@@ -33,6 +33,10 @@ public static class EndpointMatrix
         new("POST", "/auth/token", "/auth/token", Access.Public, """{"username":"","password":""}"""),
         // A blank siteId is a validation problem: no job is created.
         new("POST", "/crawls", "/crawls", Access.Admin, """{"siteId":""}"""),
+        new("GET", "/crawls", "/crawls", Access.Viewer),
+        new("GET", "/crawls/{id:guid}", $"/crawls/{AnyId}", Access.Viewer),
+        // An unknown id: 404, nothing is cancelled.
+        new("POST", "/crawls/{id:guid}/cancel", $"/crawls/{AnyId}/cancel", Access.Admin),
         new("POST", "/dlq/{id:guid}/retry", $"/dlq/{AnyId}/retry", Access.Admin),
     ];
 

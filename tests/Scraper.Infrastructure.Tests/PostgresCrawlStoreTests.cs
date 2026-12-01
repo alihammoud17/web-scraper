@@ -149,6 +149,48 @@ public sealed class PostgresCrawlStoreTests(PostgresDatabase database) : IClassF
         Assert.IsType<RetryDeadLetterResult.NotFound>(await Store().ResetDeadLetterAsync(task.Id, Now, CancellationToken.None));
     }
 
+    [PostgresFact]
+    public async Task Cancelling_stops_a_running_job_once()
+    {
+        var (job, _) = await NewJobAsync("http://testsite:8080/cancel-me");
+
+        Assert.IsType<CancelCrawlResult.Cancelled>(await Store().CancelJobAsync(job.Id, Now.AddMinutes(1), CancellationToken.None));
+
+        await using (var db = database.CreateContext())
+        {
+            var cancelled = await db.CrawlJobs.SingleAsync(j => j.Id == job.Id);
+            Assert.Equal((CrawlJobStatus.Cancelled, Now.AddMinutes(1)), (cancelled.Status, cancelled.FinishedAt));
+        }
+        var again = Assert.IsType<CancelCrawlResult.AlreadyFinished>(await Store().CancelJobAsync(job.Id, Now, CancellationToken.None));
+        Assert.Equal(CrawlJobStatus.Cancelled, again.Status);
+        Assert.IsType<CancelCrawlResult.NotFound>(await Store().CancelJobAsync(Guid.CreateVersion7(), Now, CancellationToken.None));
+    }
+
+    [PostgresFact]
+    public async Task A_completed_job_cannot_be_cancelled()
+    {
+        var (job, task) = await NewJobAsync("http://testsite:8080/done");
+        await Store().CompleteTaskAsync(Completion(job, task), CancellationToken.None);
+        await Store().TryCompleteJobAsync(job.Id, CancellationToken.None);
+
+        var result = Assert.IsType<CancelCrawlResult.AlreadyFinished>(await Store().CancelJobAsync(job.Id, Now, CancellationToken.None));
+
+        Assert.Equal(CrawlJobStatus.Completed, result.Status);
+    }
+
+    [PostgresFact]
+    public async Task A_dead_letter_of_a_cancelled_job_is_not_retried()
+    {
+        var (job, task) = await NewJobAsync("http://testsite:8080/dead-then-cancelled");
+        await Store().RecordDeadLetterAsync(new DeadLetterNotice(Message(job, task) with { Attempt = 4 }, "HTTP 500"), Now, CancellationToken.None);
+        await Store().CancelJobAsync(job.Id, Now, CancellationToken.None);
+
+        var result = await Store().ResetDeadLetterAsync(await DeadLetterIdAsync(task.Id), Now, CancellationToken.None);
+
+        Assert.Equal(job.Id, Assert.IsType<RetryDeadLetterResult.JobCancelled>(result).JobId);
+        Assert.Equal(CrawlTaskStatus.DeadLettered, await StatusAsync(task.Id)); // untouched
+    }
+
     private async Task<Guid> DeadLetterIdAsync(Guid taskId)
     {
         await using var db = database.CreateContext();

@@ -130,7 +130,8 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var rows = await db.Database.SqlQuery<ResetRow>($"""
-            SELECT t.id AS task_id, t.status AS status, t.crawl_job_id AS job_id, j.site_id AS site_id, t.url AS url, t.depth AS depth
+            SELECT t.id AS task_id, t.status AS status, t.crawl_job_id AS job_id, j.status AS job_status, j.site_id AS site_id,
+                   t.url AS url, t.depth AS depth
             FROM dead_letter_entries d
             JOIN crawl_tasks t ON t.id = d.crawl_task_id
             JOIN crawl_jobs j ON j.id = t.crawl_job_id
@@ -143,6 +144,10 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
             return new RetryDeadLetterResult.NotFound();
         }
         var taskId = task.TaskId;
+        if (task.JobStatus == nameof(CrawlJobStatus.Cancelled))
+        {
+            return new RetryDeadLetterResult.JobCancelled(task.JobId);
+        }
         var status = Enum.Parse<CrawlTaskStatus>(task.Status);
         if (status != CrawlTaskStatus.DeadLettered)
         {
@@ -169,6 +174,21 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
         var urls = await db.Database.SqlQuery<string>(
             $"SELECT url AS \"Value\" FROM pages WHERE site_id = {siteId} ORDER BY first_seen_at, id LIMIT {limit}").ToListAsync(cancellationToken);
         return [.. urls.Select(Domain.Urls.NormalizedUrl.Create)];
+    }
+
+    public async Task<CancelCrawlResult> CancelJobAsync(Guid jobId, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        // One guarded update: no check-then-update race with a worker completing the job at the same moment.
+        var cancelled = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE crawl_jobs SET status = {nameof(CrawlJobStatus.Cancelled)}, finished_at = {at}
+            WHERE id = {jobId} AND status IN ({nameof(CrawlJobStatus.Pending)}, {nameof(CrawlJobStatus.Running)})
+            """, cancellationToken);
+        if (cancelled == 1)
+        {
+            return new CancelCrawlResult.Cancelled();
+        }
+        var status = await db.CrawlJobs.AsNoTracking().Where(j => j.Id == jobId).Select(j => (CrawlJobStatus?)j.Status).SingleOrDefaultAsync(cancellationToken);
+        return status is { } finished ? new CancelCrawlResult.AlreadyFinished(finished) : new CancelCrawlResult.NotFound();
     }
 
     public async Task<bool> TryCompleteJobAsync(Guid jobId, CancellationToken cancellationToken) =>
@@ -378,5 +398,5 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
 
     private sealed record ChildRow(Guid TaskId, Guid JobId, string SiteId, string Url, int Depth);
 
-    private sealed record ResetRow(Guid TaskId, string Status, Guid JobId, string SiteId, string Url, int Depth);
+    private sealed record ResetRow(Guid TaskId, string Status, Guid JobId, string JobStatus, string SiteId, string Url, int Depth);
 }

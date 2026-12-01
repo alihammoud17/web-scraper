@@ -39,7 +39,7 @@ the read endpoints and search, and moves the retry to the brief's path.
 - [x] 1. `docs: close out P9 and add the P10 plan`
 - [x] 2. `feat(auth): add users, password seeding and POST /auth/token`
 - [x] 3. `feat(api): require roles on every endpoint and move the retry to /dlq/{id}/retry`
-- [ ] 4. `feat(crawl): list crawls, show progress and cancel a crawl`
+- [x] 4. `feat(crawl): list crawls, show progress and cancel a crawl`
 - [ ] 5. `feat(api): add raw page and DLQ list endpoints`
 - [ ] 6. `feat(api): add document list, detail and version history endpoints`
 - [ ] 7. `feat(search): add a weighted tsvector with a GIN index and GET /search`
@@ -498,3 +498,31 @@ without it they are skipped. Only the Api project is new: `dotnet test tests/Scr
       viewer on `POST /crawls` → 403 ProblemDetails; admin → handler (404 "No site …" for an unknown site); old path →
       404; `/scalar/` and `/openapi/v1.json` → 200 without a token. `docker compose config` lists the auth variables
       only for `api` and `migrator` (keys checked, values not printed).
+- **2026-12-01: step 4, crawl list, progress and cancel.**
+  - **As planned:** `CancelCrawl` + `CancelJobAsync` (one guarded `UPDATE … WHERE status IN ('Pending','Running')`,
+    then a read to tell "not found" from "already finished"); `GET /crawls`, `GET /crawls/{id}`,
+    `POST /crawls/{id}/cancel`; `AcceptedAtRoute` → `Location: /crawls/{id}`; `RetryDeadLetterResult.JobCancelled` →
+    409; `PagedResponse<T>`, `CrawlSummary`, `CrawlProgressResponse`, `TaskStatusCounts`, `CrawlTaskError`,
+    `CancelCrawlResponse`; `Queries/CrawlQueries` with one grouped count query per page; `PageRequest` (paging rules).
+  - **Added:**
+    - `EnumNames.TryParse`: status filters accept names only (case-insensitive). `Enum.TryParse` alone would accept
+      "2" as a status (tested: 400).
+    - **The Api tests never need RabbitMQ or Redis:** `ApiFactory` replaces the work queue, seen set and page budget
+      with in-memory fakes (`Queue` shows what was published). `ClientAs(role)` and `TestData` (crawl rows via the
+      domain model) keep the tests short.
+    - `scripts/demo-content.sh` now cancels its forum sample with `POST /crawls/{id}/cancel` (it used an SQL update).
+  - **Differences:**
+    - **`CancelCrawlTests` (Application) check the pass-through only** (the time given to the store, nothing published).
+      The status rules (pending/running → cancelled, finished → `AlreadyFinished`, unknown → `NotFound`) live in one
+      guarded SQL update, so the real-database store tests cover them; fakes would only echo what a test told them.
+    - **The `ProcessCrawlTask` test for cancelled jobs already existed** (P5); this step adds the "job stopped" reason
+      assertion to it.
+    - **README:** the task-state diagram already had "Skipped … the job was cancelled"; it now names the endpoint. A new
+      crawl-status diagram (Running → Completed / Cancelled / Failed, and back to Running on a DLQ retry) is in 12.3.
+  - **Verified:**
+    - all tests green (Api 65, Application 111, Infrastructure 154 + 28 skipped Redis/RabbitMQ, Domain 184);
+      format clean.
+    - Live, with the rebuilt API and worker: a 585-page TestSite tree crawl cancelled after 10 s. Viewer → 403, admin →
+      202 `{"status":"Cancelled"}`, again → 409 "already Cancelled". The crawl ended `Cancelled` with 48 succeeded,
+      337 skipped and 0 queued; TestSite's HIT count for the tree stayed at 48 afterwards. `GET /crawls?status=bogus` →
+      400 listing the valid names.

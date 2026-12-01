@@ -74,6 +74,15 @@ public sealed class AuthMatrixTests(PostgresDatabase database) : IClassFixture<P
         AssertReachedHandler(await SendAsync(factory, EndpointMatrix.Find(key), AdminToken));
     }
 
+    [PostgresTheory]
+    [MemberData(nameof(EndpointMatrix.ViewerOrAdmin), MemberType = typeof(EndpointMatrix))]
+    public async Task A_viewer_and_an_admin_may_call_a_viewer_endpoint(string key)
+    {
+        await using var factory = new ApiFactory(database.ConnectionString);
+        AssertReachedHandler(await SendAsync(factory, EndpointMatrix.Find(key), ViewerToken));
+        AssertReachedHandler(await SendAsync(factory, EndpointMatrix.Find(key), AdminToken));
+    }
+
     internal static string Token(UserRole role, JwtSettings settings, TimeProvider time) =>
         new TokenService(settings, time).Issue(User.Create(role == UserRole.Admin ? "admin" : "viewer", "hash", role)).AccessToken;
 

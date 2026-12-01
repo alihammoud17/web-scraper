@@ -22,8 +22,8 @@ forum=$(start '{"siteId":"jenkins-community","seeds":["https://community.jenkins
 info "jenkins-io job $docs, jenkins-community job $forum"
 count_docs() { sql "select count(distinct d.id) from crawl_tasks t join documents d on d.page_id = t.page_id where t.crawl_job_id = '$1'"; }
 wait_until "40 forum topics stored" 900 "[ \"\$(count_docs $forum)\" -ge 40 ]"
-# A cancelled job's remaining tasks are skipped without a request (ProcessCrawlTask); in-flight ones finish normally.
-sql "update crawl_jobs set status = 'Cancelled', finished_at = now() where id = '$forum' and status in ('Pending', 'Running')" >/dev/null
+# POST /crawls/{id}/cancel (admin): the remaining tasks are skipped without a request; in-flight ones finish normally.
+check "cancel the forum job" "$(api_curl -s -o /dev/null -w '%{http_code}' -X POST "localhost:8080/crawls/$forum/cancel")" "202"
 info "forum job cancelled after its sample (the full crawl is demo-live-sites.sh)"
 wait_for_job "$docs" 900
 

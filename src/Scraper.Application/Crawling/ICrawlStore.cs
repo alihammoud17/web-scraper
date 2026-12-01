@@ -48,6 +48,12 @@ public interface ICrawlStore
     /// </summary>
     Task<IReadOnlyList<Domain.Urls.NormalizedUrl>> GetKnownPageUrlsAsync(string siteId, int limit, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Cancels a pending or running job in one guarded update (sets <c>finished_at</c>). A job that already finished is
+    /// left as it is and reported with its status.
+    /// </summary>
+    Task<CancelCrawlResult> CancelJobAsync(Guid jobId, DateTimeOffset at, CancellationToken cancellationToken);
+
     /// <summary>Marks a running job completed when none of its tasks is queued, in progress or awaiting a retry.</summary>
     Task<bool> TryCompleteJobAsync(Guid jobId, CancellationToken cancellationToken);
 }
@@ -113,4 +119,7 @@ public abstract record RetryDeadLetterResult
     public sealed record NotFound : RetryDeadLetterResult;
 
     public sealed record NotDeadLettered(CrawlTaskStatus Status) : RetryDeadLetterResult;
+
+    /// <summary>The task's job was cancelled: a retry would be skipped at once, and must not restart the crawl.</summary>
+    public sealed record JobCancelled(Guid JobId) : RetryDeadLetterResult;
 }

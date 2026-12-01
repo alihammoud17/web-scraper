@@ -17,7 +17,7 @@ public static class CrawlerServiceCollectionExtensions
     /// <summary>
     /// The work queue and the crawl use cases that only enqueue or record (API and worker): RabbitMQ topology,
     /// confirmed publisher and queue length, the retry policy (<c>Queue__MaxAttempts</c>, <c>Queue__RetryDelays</c>),
-    /// site catalog, seen set, page budget, <see cref="StartCrawl"/>, <see cref="RetryDeadLetter"/> and
+    /// site catalog, seen set, page budget, <see cref="StartCrawl"/>, <see cref="CancelCrawl"/>, <see cref="RetryDeadLetter"/> and
     /// <see cref="RecordDeadLetter"/>. Needs <c>AddInfrastructure</c> (database, Redis, RabbitMQ connection factory).
     /// </summary>
     public static IServiceCollection AddCrawlQueue(this IServiceCollection services, IConfiguration configuration)
@@ -38,6 +38,7 @@ public static class CrawlerServiceCollectionExtensions
 
         services.TryAddScoped<StartCrawl>();
         services.TryAddScoped<RetryDeadLetter>();
+        services.TryAddScoped<CancelCrawl>();
         services.TryAddScoped<RecordDeadLetter>();
         return services;
     }
