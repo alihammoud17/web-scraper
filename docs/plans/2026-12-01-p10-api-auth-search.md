@@ -41,7 +41,7 @@ the read endpoints and search, and moves the retry to the brief's path.
 - [x] 3. `feat(api): require roles on every endpoint and move the retry to /dlq/{id}/retry`
 - [x] 4. `feat(crawl): list crawls, show progress and cancel a crawl`
 - [x] 5. `feat(api): add raw page and DLQ list endpoints`
-- [ ] 6. `feat(api): add document list, detail and version history endpoints`
+- [x] 6. `feat(api): add document list, detail and version history endpoints`
 - [ ] 7. `feat(search): add a weighted tsvector with a GIN index and GET /search`
 - [ ] 8. `docs: add ADR 0016, the .http walkthrough and update docs for P10`
 
@@ -538,3 +538,20 @@ without it they are skipped. Only the Api project is new: `dotnet test tests/Scr
   - **Verified:** Api.Tests 81/81. Live: `scripts/demo-dlq.sh` **PASS** (dead-lettered after 16 s, listed by `GET /dlq`,
     401 without a token, 202 as admin, then `Succeeded`, gone from the list); `GET /pages/{id}/raw` on the demo's page
     returned the fetch with its headers and HTML; a viewer on `GET /dlq` → 403.
+- **2026-12-01: step 6, document list, detail and version history.**
+  - **As planned:** the three endpoints, `DocumentSummary`, `DocumentResponse`, `BlockDto` (flat, with `type`),
+    `MetricsDto`, `DocumentVersionSummary`; `Queries/DocumentQueries` (documents ⋈ pages ⋈ current version; status
+    derived from `pages.removed_at`; `from`/`to` on the current version's `captured_at`; order `captured_at DESC, id`);
+    `siteFields` read as the stored jsonb text (`site_fields::text`), because the typed converter's options are internal
+    to Infrastructure.
+  - **Added:** `RouteHandlerOptions.ThrowOnBadRequest = false`. In Development (which `WebApplicationFactory` uses),
+    ASP.NET Core throws on a query value that doesn't parse, and the exception handler turned `from=yesterday` into a
+    500; Production already answered 400. Now it's a 400 ProblemDetails everywhere (tested).
+  - **Found on the way:** EF can't translate filters on a record created through its constructor in a query
+    (`select new Row(…)`); `Row` became a class with `init` properties (member initialization), which EF translates.
+  - **Tests (`DocumentTests`, one fixture written through the real `PostgresCrawlStore`):** order by change date;
+    every filter alone and combined (8 cases); bad status, `to ≤ from`, `pageSize=101` and an unparseable date → 400;
+    paging (page 2, past the end); the current version's blocks in order with heading level, table caption/header/cells,
+    code language, ordered list; `siteFields.site`; the latest metrics; a removed document stays readable;
+    the history `[2, 1]` with `isCurrent`, block counts and distinct hashes; both 404s.
+  - **Verified:** Api.Tests 111/111; format clean. (Live documents are checked with search in step 7.)

@@ -56,6 +56,15 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   first, paged: id, task, crawl, site, URL, last error, attempt count. `scripts/demo-dlq.sh` finds its entry through it
   and checks that a retry takes the entry off the list.
 - README Manual testing 12.4 (raw pages and the DLQ).
+- **Document endpoints** (viewer, P10 step 6):
+  - `GET /documents`: paged, most recently changed first; filters `site`, `status` (`active` or `removed`, both when
+    omitted) and `from`/`to` on the current version's capture time;
+  - `GET /documents/{id}`: the current version with its ordered blocks (heading, paragraph, list, code, table with cells),
+    concepts, the stored `site_fields` JSON and the latest metrics snapshot; removed documents stay readable;
+  - `GET /documents/{id}/versions`: every version newest first with its hash, capture time, block count and `isCurrent`.
+- A query value that doesn't parse (e.g. `from=yesterday`) is now a 400 ProblemDetails in every environment
+  (`RouteHandlerOptions.ThrowOnBadRequest = false`); Development used to throw (500).
+- README Manual testing 12.5 (documents and versions).
 - `scripts/demo-content.sh` cancels its forum sample through `POST /crawls/{id}/cancel` instead of an SQL update.
 - README Manual testing 12.3 (list, follow, stop a crawl) with a crawl-status diagram.
 - `scripts/lib.sh`: `api_token [admin|viewer]` and `api_curl` (curl with the admin's token); `ensure_stack` fetches the

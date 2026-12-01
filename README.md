@@ -857,6 +857,32 @@ curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/dlq -H "authorization: B
 - **`GET /dlq` lists only open entries:** a retried entry leaves the list; if the task fails again it is dead-lettered
   again and comes back with its new error.
 
+#### 12.5 Documents and their versions
+**Shows:** the stored documents as structured blocks (never only flat text), filtered by site, status and change date, and
+each document's version history. Run `scripts/demo-versioning.sh` or `scripts/demo-content.sh` first so there is content.
+```bash
+curl -s "localhost:8080/documents?site=jenkins-io&status=active&pageSize=3" -H "authorization: Bearer $VIEWER" | python3 -m json.tool
+# {"items":[{"id":"…","siteId":"jenkins-io","url":"…","kind":"Documentation","title":"…","status":"active",
+#            "currentVersion":1,"changedAt":"…","firstSeenAt":"…","removedAt":null},…],"page":1,"pageSize":3,"total":…}
+curl -s "localhost:8080/documents?status=removed" -H "authorization: Bearer $VIEWER"            # pages that answered 404/410
+curl -s "localhost:8080/documents?from=2026-12-01T00:00:00Z&to=2026-12-02T00:00:00Z" -H "authorization: Bearer $VIEWER"
+DOC=$(curl -s "localhost:8080/documents?pageSize=1" -H "authorization: Bearer $VIEWER" | python3 -c 'import sys,json; print(json.load(sys.stdin)["items"][0]["id"])')
+curl -s localhost:8080/documents/$DOC -H "authorization: Bearer $VIEWER" | python3 -m json.tool | head -40
+# … "title", "concepts":[…], "siteFields":{"site":"…",…}, "blocks":[{"ordinal":0,"type":"heading","text":"…","headingLevel":1},
+#   {"ordinal":3,"type":"table","caption":…,"header":[…],"rows":[[…]]}, {"type":"code","language":"groovy","text":"pipeline {…"}], "latestMetrics":…
+curl -s localhost:8080/documents/$DOC/versions -H "authorization: Bearer $VIEWER"
+# [{"id":"…","versionNumber":2,"contentHash":"…","capturedAt":"…","title":"…","blockCount":…,"isCurrent":true},{"versionNumber":1,…}]
+curl -s localhost:8080/pages/$(curl -s localhost:8080/documents/$DOC -H "authorization: Bearer $VIEWER" \
+     | python3 -c 'import sys,json; print(json.load(sys.stdin)["pageId"])')/raw -H "authorization: Bearer $VIEWER" | head -c 300
+```
+**Why:**
+- **`changedAt` is when the current version was captured,** i.e. when the content last changed; `from` (inclusive) and
+  `to` (exclusive) filter on it. A re-crawl that finds the same content changes nothing here (ADR 0009).
+- **`status` is derived from the page:** `removed` once the page answered 404/410 (`pages.removed_at`); its document and
+  versions stay readable. Omit `status` to get both.
+- **Blocks keep their type and order** (heading, paragraph, list, code, table with its cells), as Phase 2 (RAG) needs.
+- `siteFields` is the stored JSON as is; its `site` property says which shape it has (jenkins-io, forum topic, package).
+
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 
 ## Troubleshooting
