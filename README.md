@@ -42,7 +42,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 
 ## Architecture
 
-*Current as of **P9** (JS rendering and 500+ pages). This diagram is updated with every plan that changes a component.*
+*Current as of **P10** (authenticated API and full-text search). This diagram is updated with every plan that changes a component.*
 
 ### What runs (Docker Compose)
 ```mermaid
@@ -52,15 +52,15 @@ flowchart TB
     subgraph front["Entry points"]
         direction LR
         web["Web dashboard<br/>Blazor · :8081"]
-        api["API · :8080<br/>/health · POST /crawls ·<br/>dead-letter retry"]
-        migrator["migrator<br/>applies migrations once,<br/>then exits"]
+        api["API · :8080 · JWT roles<br/>/auth/token · /crawls · /documents ·<br/>/search · /pages · /dlq · /health"]
+        migrator["migrator<br/>applies migrations, seeds<br/>the users, then exits"]
     end
 
     subgraph state["Shared state"]
         direction LR
         mq[("RabbitMQ<br/>crawl.tasks · crawl.retry.* ·<br/>crawl.dead")]
         redis[("Redis<br/>rate limits · seen URLs ·<br/>budgets · robots.txt cache")]
-        pg[("PostgreSQL<br/>jobs · tasks · pages · documents ·<br/>versions · blocks · metrics")]
+        pg[("PostgreSQL<br/>jobs · tasks · pages · documents ·<br/>versions + search vector · blocks ·<br/>metrics · users")]
     end
 
     subgraph workers["Workers × N"]
@@ -83,7 +83,8 @@ flowchart TB
     web --> api
     api -->|"1 store job + seeds"| pg
     api -->|"2 publish seeds"| mq
-    migrator -->|schema + sites| pg
+    migrator -->|"schema, sites, users"| pg
+    api -.->|"reads: documents, search, DLQ"| pg
     mq -->|"3 deliver a task"| worker
     worker -->|"4 token · seen · budget"| redis
     worker -->|"5 fetch over HTTP"| jio
@@ -99,6 +100,8 @@ Redis (4), fetches the page (5), writes the results (6), and queues the links it
   number of workers can run, and any of them can die without losing work.
 - **The API never fetches pages:** it validates the request, stores the job and publishes the seeds. Only workers talk to
   the target sites, and only workers carry a browser.
+- **Every API call except `/health` needs a token** from `POST /auth/token`; reads (documents, search, crawl progress)
+  query PostgreSQL directly, and search uses its GIN-indexed `search_vector` (ADR 0016).
 
 ### How the code is organised (.NET projects)
 ```mermaid
@@ -205,7 +208,7 @@ service containers, and Chromium installed for the browser tests):
 | Variable | Tests | Local value (after `docker compose up -d postgres redis rabbitmq`) |
 |---|---|---|
 | `SCRAPER_TEST_REDIS` | rate limiter, seen set, page budget, robots.txt cache | `localhost:6381` |
-| `SCRAPER_TEST_POSTGRES` | crawl store (idempotent upserts), user seeding, `POST /auth/token`; each test class uses a throw-away database | `Host=localhost;Port=5434;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>;Database=<POSTGRES_DB>` |
+| `SCRAPER_TEST_POSTGRES` | crawl store (idempotent upserts), search vectors, user seeding, and the API tests that reach a handler (every endpoint, the allowed cells of the auth matrix, search); each test class uses a throw-away database | `Host=localhost;Port=5434;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>;Database=<POSTGRES_DB>` |
 | `SCRAPER_TEST_RABBITMQ` | topology, delay tiers, redelivery, delivery limit, graceful stop | `amqp://<RABBITMQ_USER>:<RABBITMQ_PASSWORD>@localhost:5673/` |
 | `SCRAPER_TEST_BROWSER` | the Playwright fetcher in a real headless Chromium, against TestSite's `/js` pages served in the test process | `1`, after installing the Chromium build of this Playwright version once: `pwsh tests/Scraper.Infrastructure.Browser.Tests/bin/Debug/net10.0/playwright.ps1 install chromium` (without PowerShell: `.playwright/node/<platform>/node .playwright/package/cli.js install chromium` in that folder) |
 
@@ -724,6 +727,23 @@ where j.site_id = 'jenkins-community' and t.status = 'Succeeded' group by 1, 2 o
 
 ### 12. Authenticated API (P10, in progress)
 
+How an API request is checked and answered:
+```mermaid
+sequenceDiagram
+    autonumber
+    actor You
+    participant API
+    participant PG as PostgreSQL
+    You->>API: POST /auth/token {username, password}
+    API->>PG: the user's PBKDF2 hash
+    API-->>You: 200 {accessToken (60 min), role} or 401
+    You->>API: GET /search?q=… with Authorization: Bearer token
+    API->>API: signature, issuer, audience, expiry valid? else 401
+    API->>API: role allowed by the endpoint's policy? else 403
+    API->>PG: websearch_to_tsquery @@ search_vector (GIN), ts_rank, ts_headline
+    API-->>You: 200 {items, page, pageSize, total}
+```
+
 #### 12.1 Users and tokens
 **Shows:** the API issues its own JWTs (ADR 0008). The migrator stores the users `admin` and `viewer` with **hashes** of
 `SEED_ADMIN_PASSWORD` and `SEED_VIEWER_PASSWORD`, never the passwords, and `POST /auth/token` exchanges a username and
@@ -882,6 +902,39 @@ curl -s localhost:8080/pages/$(curl -s localhost:8080/documents/$DOC -H "authori
   versions stay readable. Omit `status` to get both.
 - **Blocks keep their type and order** (heading, paragraph, list, code, table with its cells), as Phase 2 (RAG) needs.
 - `siteFields` is the stored JSON as is; its `site` property says which shape it has (jenkins-io, forum topic, package).
+
+#### 12.6 Full-text search
+**Shows:** search over every current document, ranked title > headings > body, **including code blocks** (Jenkinsfiles,
+YAML), with web-search syntax and highlighted snippets. Numbers below are from a `scripts/demo-content.sh` run (181
+versions).
+```bash
+curl -s "localhost:8080/search?q=withCredentials&pageSize=3" -H "authorization: Bearer $VIEWER" | python3 -m json.tool
+# {"items":[{"documentId":"…","siteId":"jenkins-io","url":"…","title":"Securing SCM credentials for Organization Folders",
+#   "kind":"Documentation","rank":0.016,"snippet":"… Misuse of <mark>withCredentials</mark> around Pipeline steps …",…},…],"total":4}
+curl -s "localhost:8080/search?q=docker%20agent&pageSize=3" -H "authorization: Bearer $VIEWER"
+# "Using Docker with Pipeline" first; "Pipeline Syntax" shows a code match: "<mark>agent</mark> { <mark>docker</mark> &#39;maven:3.9.3-…"
+curl -s "localhost:8080/search?q=%22declarative%20pipeline%22%20-scripted" -H "authorization: Bearer $VIEWER"  # an exact phrase, minus a word
+curl -s "localhost:8080/search?q=kubernetes&site=jenkins-community" -H "authorization: Bearer $VIEWER"          # one site only
+curl -s "localhost:8080/search?q=the" -H "authorization: Bearer $VIEWER"     # {"items":[],…,"total":0}: stop words only
+curl -s "localhost:8080/search?q=" -H "authorization: Bearer $VIEWER"        # 400: "q" is required
+```
+```sql
+select count(*) filter (where search_vector is null) as missing, count(*) as versions from document_versions;  -- 0 | 181
+-- The index really serves the search predicate (with few rows the planner would rather scan, so forbid that first):
+set enable_seqscan = off;
+explain select id from document_versions where search_vector @@ websearch_to_tsquery('english', 'pipeline');
+-- Bitmap Index Scan on ix_document_versions_search_vector
+```
+**Why** (ADR 0016):
+- **One `tsvector` per version,** weighted title (A), headings (B), body and code (C), with a GIN index. `websearch_to_tsquery`
+  understands quotes, `or` and `-word`; `ts_rank` orders the hits; `ts_headline` builds the snippet only for the
+  returned page. **No `LIKE '%…%'`.**
+- **It stays up to date by construction:** a version never changes, so the worker computes its vector once, in the same
+  transaction as its blocks (`document_search_vector`, a SQL function the migration created and also used to backfill
+  existing versions). A new current version needs no update, and removed pages are filtered out at query time.
+- **Code is split for searching:** `docker.image` and `tekton.dev/v1` would otherwise be single tokens, so `docker` or
+  `tekton` would miss them; the index turns `.` `/` `:` `=` in code into spaces.
+- **Snippets are safe HTML:** the text is HTML-encoded (`&#39;` above) and only matches are wrapped in `<mark>`.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 

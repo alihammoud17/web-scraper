@@ -65,12 +65,25 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - A query value that doesn't parse (e.g. `from=yesterday`) is now a 400 ProblemDetails in every environment
   (`RouteHandlerOptions.ThrowOnBadRequest = false`); Development used to throw (500).
 - README Manual testing 12.5 (documents and versions).
+- **Full-text search** (P10 step 7, ADR 0016): `GET /search?q=&site=` (viewer, paged) with `websearch_to_tsquery`,
+  `ts_rank` (length-normalized) and `ts_headline` snippets computed only for the returned page; snippets are HTML-encoded
+  with the matches in `<mark>`. Only current versions of pages that aren't removed are searched. No `LIKE`.
+- `PostgresCrawlStore` computes a new version's search vector in the same transaction as its blocks.
+- Tests: ranking title > heading > body, code-block terms (Jenkinsfile and YAML), phrase / `-word` / `or`, stop words,
+  site filter, removed pages and old versions excluded, snippet safety, paging, `EXPLAIN` uses the GIN index; the store
+  fills the vector once and the backfill function gives the same vector; the GIN index is in the model.
+- README Manual testing 12.6 (search), the architecture diagram current as of P10 (API endpoints and roles, users,
+  search vector) and an API request sequence diagram.
 - `scripts/demo-content.sh` cancels its forum sample through `POST /crawls/{id}/cancel` instead of an SQL update.
 - README Manual testing 12.3 (list, follow, stop a crawl) with a crawl-status diagram.
 - `scripts/lib.sh`: `api_token [admin|viewer]` and `api_curl` (curl with the admin's token); `ensure_stack` fetches the
   token. `start_crawl`, `demo-content.sh`, `demo-live-sites.sh` and `demo-dlq.sh` use them.
 
 ### Database
+- Migration `AddDocumentSearch` (P10 step 7): `document_versions.search_vector tsvector` with the GIN index
+  `ix_document_versions_search_vector`; SQL functions `document_heading_text`, `document_body_text(id, for_index)` (code
+  punctuation becomes spaces for the index) and `document_search_vector` (title A, headings B, body and code C); every
+  existing version is backfilled.
 - Migration `AddUsers`: table `users` (`id`, `username` unique, `password_hash`, `role`). Written only by the migrator.
 
 ### Removed

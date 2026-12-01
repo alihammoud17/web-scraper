@@ -338,6 +338,11 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
             {
                 await InsertBlockAsync(versionId, block, cancellationToken);
             }
+            // Full-text search (ADR 0016): a version never changes, so its vector is computed exactly once, here, in the
+            // same transaction as its blocks. A committed version therefore always has one.
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE document_versions SET search_vector = document_search_vector(id) WHERE id = {versionId}
+                """, cancellationToken);
         }
         else
         {

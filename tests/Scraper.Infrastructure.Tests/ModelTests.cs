@@ -51,6 +51,16 @@ public sealed class ModelTests : IDisposable
     }
 
     [Fact]
+    public void The_search_vector_has_a_gin_index()
+    {
+        var version = _context.Model.FindEntityType(typeof(DocumentVersion))!;
+        var index = version.GetIndexes().Single(i => i.Properties.Select(p => p.Name).SequenceEqual(["SearchVector"]));
+
+        Assert.Equal("gin", index.FindAnnotation("Npgsql:IndexMethod")?.Value);
+        Assert.Equal("search_vector", version.FindProperty("SearchVector")!.GetColumnName());
+    }
+
+    [Fact]
     public void No_foreign_key_cascades_deletes()
     {
         // Pages and content are never deleted (marked removed instead); RESTRICT makes an accidental delete fail.

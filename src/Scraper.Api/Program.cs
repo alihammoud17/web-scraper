@@ -42,6 +42,7 @@ builder.Services.AddScoped<CrawlQueries>();
 builder.Services.AddScoped<PageQueries>();
 builder.Services.AddScoped<DlqQueries>();
 builder.Services.AddScoped<DocumentQueries>();
+builder.Services.AddScoped<SearchQueries>();
 
 var app = builder.Build();
 
@@ -73,6 +74,7 @@ app.MapAuth();
 app.MapCrawls();
 app.MapPages();
 app.MapDocuments();
+app.MapSearch();
 app.MapDlq();
 
 await app.RunAsync();
