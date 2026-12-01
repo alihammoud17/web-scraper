@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Scraper.Api;
 using Scraper.Api.Auth;
+using Scraper.Api.OpenApi;
 using Scraper.Domain.Users;
 using Scraper.Infrastructure;
 using Scraper.Infrastructure.Crawling;
@@ -12,13 +14,27 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddCrawlQueue(builder.Configuration);
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+    options.AddOperationTransformer<BearerSecurityRequirementTransformer>();
+});
+// Every error, including the empty 401/403 from the auth middleware, is an application/problem+json body.
+builder.Services.AddProblemDetails();
 
 // Auth (ADR 0008): the API issues its own tokens; users are seeded by the migrator.
 builder.Services.AddSingleton(provider => JwtSettings.FromConfiguration(provider.GetRequiredService<IConfiguration>()));
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<UserSeeder>();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<JwtSettings>((options, jwt) =>
+    {
+        options.TokenValidationParameters = jwt.ValidationParameters();
+        options.MapInboundClaims = false; // keep "role" and "name" as issued
+    });
+builder.Services.AddAuthorization(Policies.Configure);
 
 var app = builder.Build();
 
@@ -35,13 +51,20 @@ if (args.Contains("--migrate-only"))
     return 0;
 }
 
-// Exposed in every environment so the API can be explored in the Docker demo (/openapi/v1.json, /scalar).
-app.MapOpenApi();
-app.MapScalarApiReference();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Exposed in every environment, without a token, so the API can be explored in the Docker demo (/openapi/v1.json,
+// /scalar): Scalar needs the document to offer its "Authorize" field for the bearer token.
+app.MapOpenApi().AllowAnonymous();
+app.MapScalarApiReference(options => options.AddPreferredSecuritySchemes([BearerSecuritySchemeTransformer.SchemeName])).AllowAnonymous();
 
 app.MapHealth();
 app.MapAuth();
 app.MapCrawls();
+app.MapDlq();
 
 await app.RunAsync();
 return 0;

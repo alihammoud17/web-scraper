@@ -126,13 +126,15 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async Task<RetryDeadLetterResult> ResetDeadLetterAsync(Guid taskId, DateTimeOffset at, CancellationToken cancellationToken)
+    public async Task<RetryDeadLetterResult> ResetDeadLetterAsync(Guid deadLetterId, DateTimeOffset at, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var rows = await db.Database.SqlQuery<ResetRow>($"""
-            SELECT t.status AS status, t.crawl_job_id AS job_id, j.site_id AS site_id, t.url AS url, t.depth AS depth
-            FROM crawl_tasks t JOIN crawl_jobs j ON j.id = t.crawl_job_id
-            WHERE t.id = {taskId}
+            SELECT t.id AS task_id, t.status AS status, t.crawl_job_id AS job_id, j.site_id AS site_id, t.url AS url, t.depth AS depth
+            FROM dead_letter_entries d
+            JOIN crawl_tasks t ON t.id = d.crawl_task_id
+            JOIN crawl_jobs j ON j.id = t.crawl_job_id
+            WHERE d.id = {deadLetterId}
             FOR UPDATE OF t
             """).ToListAsync(cancellationToken); // not composed: EF would wrap FOR UPDATE in a subquery
         var task = rows.SingleOrDefault();
@@ -140,6 +142,7 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
         {
             return new RetryDeadLetterResult.NotFound();
         }
+        var taskId = task.TaskId;
         var status = Enum.Parse<CrawlTaskStatus>(task.Status);
         if (status != CrawlTaskStatus.DeadLettered)
         {
@@ -375,5 +378,5 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
 
     private sealed record ChildRow(Guid TaskId, Guid JobId, string SiteId, string Url, int Depth);
 
-    private sealed record ResetRow(string Status, Guid JobId, string SiteId, string Url, int Depth);
+    private sealed record ResetRow(Guid TaskId, string Status, Guid JobId, string SiteId, string Url, int Depth);
 }

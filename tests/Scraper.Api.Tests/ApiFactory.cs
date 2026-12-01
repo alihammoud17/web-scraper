@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Scraper.Infrastructure.Tests;
 
 namespace Scraper.Api.Tests;
 
@@ -31,4 +32,16 @@ public sealed class ApiFactory(string? postgres = null, string signingKey = ApiF
 public sealed class FixedTime(DateTimeOffset now) : TimeProvider
 {
     public override DateTimeOffset GetUtcNow() => now;
+}
+
+/// <summary>A theory that needs a real PostgreSQL; skipped unless <c>SCRAPER_TEST_POSTGRES</c> is set.</summary>
+public sealed class PostgresTheoryAttribute : TheoryAttribute
+{
+    public PostgresTheoryAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(PostgresDatabase.AdminConnectionString))
+        {
+            Skip = $"Set {PostgresDatabase.Variable} to run Postgres-backed tests.";
+        }
+    }
 }

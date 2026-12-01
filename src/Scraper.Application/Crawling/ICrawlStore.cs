@@ -36,8 +36,11 @@ public interface ICrawlStore
     /// <summary>Upserts the dead-letter entry (one per task) and marks the task dead-lettered.</summary>
     Task RecordDeadLetterAsync(DeadLetterNotice notice, DateTimeOffset at, CancellationToken cancellationToken);
 
-    /// <summary>Re-queues a dead-lettered task from attempt 1 and reopens its job.</summary>
-    Task<RetryDeadLetterResult> ResetDeadLetterAsync(Guid taskId, DateTimeOffset at, CancellationToken cancellationToken);
+    /// <summary>
+    /// Re-queues the task of a dead-letter entry (by the entry's id, as <c>GET /dlq</c> lists it) from attempt 1 and
+    /// reopens its job.
+    /// </summary>
+    Task<RetryDeadLetterResult> ResetDeadLetterAsync(Guid deadLetterId, DateTimeOffset at, CancellationToken cancellationToken);
 
     /// <summary>
     /// The site's known page URLs, oldest first, at most <paramref name="limit"/>, including pages marked removed (an

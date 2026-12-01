@@ -1,16 +1,24 @@
+using Scraper.Api.Auth;
 using Scraper.Application.Crawling;
 using Scraper.Contracts;
 using Scraper.Domain.Crawling;
 
 namespace Scraper.Api;
 
-/// <summary>Crawl control (no auth yet; JWT roles arrive in P10).</summary>
+/// <summary>Crawl control. Starting a crawl needs the admin role.</summary>
 public static class CrawlEndpoints
 {
     public static IEndpointRouteBuilder MapCrawls(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/crawls", StartCrawlAsync).WithName("StartCrawl");
-        app.MapPost("/dead-letters/{taskId:guid}/retry", RetryDeadLetterAsync).WithName("RetryDeadLetter");
+        var crawls = app.MapGroup("/crawls").WithTags("Crawls");
+        crawls.MapPost("", StartCrawlAsync)
+            .RequireAuthorization(Policies.Admin)
+            .WithName("StartCrawl")
+            .WithSummary("Start a full or incremental crawl of a site (admin).")
+            .Produces<StartCrawlResponse>(StatusCodes.Status202Accepted)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         return app;
     }
 
@@ -40,14 +48,4 @@ public static class CrawlEndpoints
             _ => Results.Problem(statusCode: StatusCodes.Status500InternalServerError),
         };
     }
-
-    private static async Task<IResult> RetryDeadLetterAsync(Guid taskId, RetryDeadLetter useCase, CancellationToken cancellationToken) =>
-        await useCase.ExecuteAsync(taskId, cancellationToken) switch
-        {
-            RetryDeadLetterResult.Requeued => Results.Accepted(),
-            RetryDeadLetterResult.NotFound => Results.Problem($"No task {taskId}.", statusCode: StatusCodes.Status404NotFound),
-            RetryDeadLetterResult.NotDeadLettered notDead => Results.Problem(
-                $"Task {taskId} is {notDead.Status}, not dead-lettered.", statusCode: StatusCodes.Status409Conflict),
-            _ => Results.Problem(statusCode: StatusCodes.Status500InternalServerError),
-        };
 }

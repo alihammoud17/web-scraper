@@ -45,8 +45,10 @@ src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, 
                                     AddCrawlQueue() (API + worker), AddCrawler() (worker)
 src/Scraper.Infrastructure.Browser  Playwright: PlaywrightBrowser (one Chromium + context per worker), PlaywrightFetcher, BrowserChallenge; AddBrowserFetching() (worker)
 src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token*)
-src/Scraper.Api                     minimal API: /health (+queueLength), POST /auth/token, POST /crawls, POST /dead-letters/{taskId}/retry,
-                                    --migrate-only (migrations + user seeding); Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), AuthEndpoints
+src/Scraper.Api                     minimal API: /health (anonymous, +queueLength), POST /auth/token (anonymous), POST /crawls (admin),
+                                    POST /dlq/{id}/retry (admin); --migrate-only (migrations + user seeding); fallback policy = signed in
+                                    Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), Policies (viewer, admin), AuthEndpoints;
+                                    OpenApi/: Bearer scheme + per-operation requirement (Scalar authorizes)
 src/Scraper.Worker                  CrawlTaskConsumerService, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
 src/Scraper.Web                     Blazor dashboard; calls the API via named HttpClient "Api"
 tools/Scraper.TestSite              local site: robots.txt, /pages, /tree (585 pages), failure endpoints (/delay, /flaky, /hang, /fail), /editable,

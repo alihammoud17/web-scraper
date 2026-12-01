@@ -13,7 +13,7 @@ ensure_stack
 workers 2
 
 start() {
-  curl -sf -X POST localhost:8080/crawls -H 'content-type: application/json' -d "$1" \
+  api_curl -sf -X POST localhost:8080/crawls -H 'content-type: application/json' -d "$1" \
     | python3 -c 'import sys,json; print(json.load(sys.stdin)["jobId"])'
 }
 say "Start both crawls (live sites)"

@@ -9,10 +9,13 @@ x-dotnet-env: &dotnet-env
   RabbitMQ__Host: rabbitmq
   RabbitMQ__Username: ${RABBITMQ_USER:?missing}
   RabbitMQ__Password: ${RABBITMQ_PASSWORD:?missing}
+  Crawler__UserAgent: ${CRAWLER_USER_AGENT:?missing}
+
+# Auth secrets, only for the API and the migrator (which seeds the users); workers never see them.
+x-auth-env: &auth-env
   Jwt__SigningKey: ${JWT_SIGNING_KEY:?missing}
   Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:?missing}
   Seed__ViewerPassword: ${SEED_VIEWER_PASSWORD:?missing}
-  Crawler__UserAgent: ${CRAWLER_USER_AGENT:?missing}
 
 services:
   postgres:
@@ -61,14 +64,15 @@ services:
       retries: 10
       start_period: 20s
 
-  # Runs once: applies EF Core migrations with the API image, then exits 0.
+  # Runs once: applies EF Core migrations with the API image, seeds the users, then exits 0.
   migrator:
     image: scraper-api
     build:
       context: .
       dockerfile: src/Scraper.Api/Dockerfile
     command: ["--migrate-only"]
-    environment: *dotnet-env
+    environment:
+      <<: [*dotnet-env, *auth-env]
     depends_on:
       postgres:
         condition: service_healthy
@@ -78,7 +82,8 @@ services:
     build:
       context: .
       dockerfile: src/Scraper.Api/Dockerfile
-    environment: *dotnet-env
+    environment:
+      <<: [*dotnet-env, *auth-env]
     ports:
       - "8080:8080"
     depends_on: &app-deps

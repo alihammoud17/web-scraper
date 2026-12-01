@@ -130,8 +130,9 @@ public sealed class PostgresCrawlStoreTests(PostgresDatabase database) : IClassF
         var (job, task) = await NewJobAsync("http://testsite:8080/retry-me");
         await Store().RecordDeadLetterAsync(new DeadLetterNotice(Message(job, task) with { Attempt = 4 }, "HTTP 500"), Now, CancellationToken.None);
         await Store().TryCompleteJobAsync(job.Id, CancellationToken.None);
+        var entryId = await DeadLetterIdAsync(task.Id);
 
-        var result = await Store().ResetDeadLetterAsync(task.Id, Now.AddMinutes(5), CancellationToken.None);
+        var result = await Store().ResetDeadLetterAsync(entryId, Now.AddMinutes(5), CancellationToken.None);
 
         var requeued = Assert.IsType<RetryDeadLetterResult.Requeued>(result);
         Assert.Equal((task.Id, 1), (requeued.Message.TaskId, requeued.Message.Attempt));
@@ -142,8 +143,16 @@ public sealed class PostgresCrawlStoreTests(PostgresDatabase database) : IClassF
             Assert.Equal(Now.AddMinutes(5), (await db.DeadLetterEntries.SingleAsync(d => d.CrawlTaskId == task.Id)).RetriedAt);
             Assert.Equal(CrawlJobStatus.Running, (await db.CrawlJobs.SingleAsync(j => j.Id == job.Id)).Status);
         }
-        Assert.IsType<RetryDeadLetterResult.NotDeadLettered>(await Store().ResetDeadLetterAsync(task.Id, Now, CancellationToken.None));
+        Assert.IsType<RetryDeadLetterResult.NotDeadLettered>(await Store().ResetDeadLetterAsync(entryId, Now, CancellationToken.None));
         Assert.IsType<RetryDeadLetterResult.NotFound>(await Store().ResetDeadLetterAsync(Guid.CreateVersion7(), Now, CancellationToken.None));
+        // The task's id is not a dead-letter id: the retry goes by the entry's id, as GET /dlq lists it.
+        Assert.IsType<RetryDeadLetterResult.NotFound>(await Store().ResetDeadLetterAsync(task.Id, Now, CancellationToken.None));
+    }
+
+    private async Task<Guid> DeadLetterIdAsync(Guid taskId)
+    {
+        await using var db = database.CreateContext();
+        return await db.DeadLetterEntries.Where(d => d.CrawlTaskId == taskId).Select(d => d.Id).SingleAsync();
     }
 
     [PostgresFact]

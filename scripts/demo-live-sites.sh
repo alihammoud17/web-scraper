@@ -22,7 +22,7 @@ stats=$(mktemp)
   done ) &
 sampler=$!
 
-start() { curl -sf -X POST localhost:8080/crawls -H 'content-type: application/json' -d "{\"siteId\":\"$1\"}" | python3 -c 'import sys,json; print(json.load(sys.stdin)["jobId"])'; }
+start() { api_curl -sf -X POST localhost:8080/crawls -H 'content-type: application/json' -d "{\"siteId\":\"$1\"}" | python3 -c 'import sys,json; print(json.load(sys.stdin)["jobId"])'; }
 say "Start the three crawls (seeded seeds, scopes and budgets)"
 hub=$(start artifacthub); forum=$(start jenkins-community); docs=$(start jenkins-io)
 info "artifacthub $hub"

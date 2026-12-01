@@ -12,14 +12,14 @@ public class RetryDeadLetterTests
         var message = CrawlFakes.Message(attempt: 1);
         _fakes.Store.ResetResult = new RetryDeadLetterResult.Requeued(message);
 
-        var result = await new RetryDeadLetter(_fakes.Store, _fakes.Queue, TimeProvider.System).ExecuteAsync(message.TaskId, CancellationToken.None);
+        var result = await new RetryDeadLetter(_fakes.Store, _fakes.Queue, TimeProvider.System).ExecuteAsync(Guid.CreateVersion7(), CancellationToken.None);
 
         Assert.IsType<RetryDeadLetterResult.Requeued>(result);
         Assert.Equal([message], _fakes.Queue.Published);
     }
 
     [Fact]
-    public async Task Nothing_is_published_for_an_unknown_task()
+    public async Task Nothing_is_published_for_an_unknown_dead_letter()
     {
         var result = await new RetryDeadLetter(_fakes.Store, _fakes.Queue, TimeProvider.System).ExecuteAsync(Guid.CreateVersion7(), CancellationToken.None);
 
