@@ -609,3 +609,15 @@ in `SiteConfig`.
     - the unexplained pauses in one Artifact Hub-only run;
     - the jenkins.io developer guide's other layout (30 rejections per 300 pages);
     - the forum's duplicate listing URL forms (49 listings for 551 topics: the waste is small, so no normalization rule).
+- **2026-12-01: README diagrams (requested after the PR was opened).**
+  - Seven Mermaid diagrams added to the README: the architecture (Docker Compose services with a numbered task path, and
+    the .NET projects with the dependency rule) in a new "Architecture" section; the crawl sequence (replacing the ASCII
+    sketch), the database ER diagram (from the live schema's foreign keys and unique indexes), a task's life (statuses,
+    retry tiers, dead letter, manual retry), the forum's pagination-aware depth and the browser fetch path, in Manual
+    testing.
+  - A new CLAUDE.md "README diagrams rule": every plan updates the affected diagrams in the same commit and sets the
+    architecture's "current as of" line.
+  - Verified: every diagram parsed and rendered with Mermaid 11.4.1 in headless Chromium, and the renders were checked by
+    eye. The first architecture layout was replaced by a top-to-bottom one, because a line crossed Redis and its label
+    sat next to the wrong box.
+  - No CHANGELOG entry, at the user's request.

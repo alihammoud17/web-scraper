@@ -81,6 +81,18 @@ command), add or update the steps and their expected output in the same commit, 
 "current" milestone named at the top of the section, and remove steps that no longer apply. Also
 keep the README's intro sentence naming the current milestone up to date.
 
+## README diagrams rule
+`README.md` explains the system with **Mermaid** diagrams (rendered by GitHub; plain text, so they diff in PRs):
+- **Architecture** (section "Architecture"): what runs in Docker Compose, and the .NET projects with their dependency rule.
+  Its first line names the plan it's current as of (`*Current as of **Pn** …*`).
+- In Manual testing: the crawl sequence ("How a crawl works"), the database ER diagram (step 2), a task's life (step 8),
+  and the forum's depth and the browser fetch path (step 11).
+
+**Every plan that adds or changes a component, container, queue, table, relationship, site or flow updates the affected
+diagrams in the same commit**, sets the architecture's "current as of" line to that plan, and notes it in the plan's
+`## Changes`. Check that each diagram still renders (GitHub shows an error box for invalid Mermaid). Keep labels short,
+and say only what the code does.
+
 ## Plan changes rule
 While implementing a plan from `docs/plans/`, **record every change in that plan's `## Changes`
 section at the end of the file** (create the section if it's missing), as the P3 plan does. Add a
