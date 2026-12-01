@@ -3,7 +3,7 @@
 A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
 Redis state, results go into PostgreSQL, and a Blazor dashboard shows them.
 
-**Status:** Phase 1, P9 JS rendering and pagination (milestone M3, content pipeline): stateless workers consume a
+**Status:** Phase 1, P9 JS rendering and pagination done (milestone M3, content pipeline): stateless workers consume a
 RabbitMQ work queue, crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers,
 timeouts, 429s and failing URLs. All three sites are crawled: jenkins.io and the Jenkins community forum over plain HTTP,
 Artifact Hub in a headless Chromium (Playwright, worker only). Every page is cleaned, extracted with CSS selectors,
