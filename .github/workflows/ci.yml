@@ -97,6 +97,13 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # The web UI's API types must be generated from the committed openapi.json (which the .NET snapshot test keeps
+      # equal to the API): regenerate them and fail if the committed file differs.
+      - name: OpenAPI types up to date
+        run: |
+          pnpm gen:api
+          git diff --exit-code -- src/lib/api/schema.d.ts || { echo "::error::src/lib/api/schema.d.ts is out of date: run 'pnpm gen:api' in src/Scraper.Web and commit it."; exit 1; }
+
       - name: Lint
         run: pnpm lint
 

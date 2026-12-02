@@ -169,4 +169,5 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
 `dotnet build` · `dotnet test` · `dotnet format --verify-no-changes` ·
 `docker compose up --build` · `docker compose up -d --scale worker=4` · `docker compose down -v`
 Web (in `src/Scraper.Web`, Node 26 + pnpm 12.25.1): `pnpm install` · `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build`
+API contract → web types: `SCRAPER_UPDATE_OPENAPI=1 dotnet test --filter OpenApiSnapshot` (rewrites `src/Scraper.Api/openapi.json`), then `pnpm gen:api`; commit both
 Migrations: `dotnet ef migrations add <Name> --project src/Scraper.Infrastructure --startup-project src/Scraper.Infrastructure --output-dir Persistence/Migrations`
