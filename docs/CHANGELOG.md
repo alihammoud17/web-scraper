@@ -25,6 +25,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   (timed from the database's fetch timestamps, 5 interleaved runs each, a chart), one politeness run on `testsite`, and
   the sample-data export (100+ cleaned documents per site as JSON, with licence notices and licence URLs).
 
+- **Scaling benchmark runner and chart** (P12 step 3): `scripts/benchmark-scaling.sh [runs=5]` runs interleaved rounds
+  of 1, 2 and 4 workers on `testsite-bench`, then one politeness run (4 workers, `testsite`, fresh log) and
+  `tools/check-rate.sh`, sampling `docker stats` (tagged with the run in progress) throughout; it writes
+  `docs/benchmark/{environment.txt,results.csv,stats.csv,check-rate.txt}`. `scripts/benchmark-chart.py` (run with
+  `uv run`; matplotlib 3.11.2 pinned in its inline metadata) writes `summary.csv` (mean, sample SD, min–max, speedup,
+  efficiency, time per page per worker, CPU per service) and `scaling.png`.
+
 ### Changed
 - **`scripts/benchmark-tree.sh` times runs from the database** (P12 step 2), not with `date +%s` (whole seconds, ±10 %
   on a 10 s run): time = the job's last `fetched_at` − `crawl_jobs.started_at`, reported as pages/min, with
