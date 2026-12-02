@@ -1,0 +1,190 @@
+# P12: Scaling benchmark & sample data export
+
+- **Date:** 2026-12-02
+- **Milestone:** M5 Evaluation & delivery
+- **Branch:** `p12-benchmark-export` (from `main` at `69580f5`)
+- **Goal:** The benchmark results for the report (1/2/4 workers on `testsite-bench`, one politeness run on `testsite`,
+  a chart) and the sample-data deliverable (100+ cleaned documents per site as JSON, with licence notices).
+- **Status:** in-progress
+- **Approval:** confirmed via /save-plan (2026-12-02), including the two Decision 5 amendments (early licence count,
+  licence URLs)
+
+## Drift check (read 2026-12-02)
+| # | Drift | Effect on P12 |
+|---|---|---|
+| 1 | P11 is merged (PR #9, 2026-12-02) plus fix PR #10, but its items are still under CHANGELOG `Unreleased`, the index row has no PR number, and the P11 plan has no close-out entry | Step 1 closes out P11 (as P11 did for P10) |
+| 2 | `benchmark-tree.sh` times runs with `date +%s` (whole seconds; P6 noted ±1 s on a 10 s run = 53–65 pages/s) | Metrics move to database timestamps (step 2) |
+| 3 | `fetched_at` is taken **after** the response arrives (`ProcessCrawlTask.cs:72`); `crawl_jobs.started_at` is set at `POST /crawls` (`StartCrawl.cs:45-46`) | Total time = last `fetched_at` − `started_at`; cross-check `finished_at − started_at` |
+| 4 | A worker processes one task at a time: prefetch 1 (`RabbitMqConsumer.cs:35`) | Throughput ≈ N / (latency + overhead per task): the basis of the scaling and flattening explanation |
+| 5 | P6 baseline: 15.0–15.4 pages/s with 1 worker, 58.5 with 4 (≈ 3.9×), 50 ms latency | Reference point; 50 ms kept (decision 2) |
+| 6 | The API exposes **no links** (`DocumentResponse` has no links field) | The export reads Postgres directly (read-only), not the API |
+| 7 | The stack is down and there is **no `pgdata` volume**: no crawled data locally | A fresh live crawl (`demo-live-sites.sh`, ≈ 48 min) and a forum re-crawl are needed before the export |
+| 8 | **The repository is public** | The export is a publication: licence obligations are real, especially for Artifact Hub packages without a licence (decision 5) |
+| 9 | `sites.md`: "TODO: verify that the LF terms cover community.jenkins.io" | The notice says CC BY 3.0 "as stated by the LF Terms" and credits every handle either way; the TODO stays open and is reported |
+| 10 | `ForumTopicFields` holds only the first poster's handle; every post's handle is in its heading block (`#N · handle · date`) | Forum attribution is parsed from the post headings |
+| 11 | matplotlib isn't installed; `uv` is. Machine: Apple M5, 10 cores, 32 GB | Chart script with PEP 723 inline metadata (matplotlib pinned), run with `uv run`; the Docker VM's CPU/RAM are recorded |
+| 12 | `Claude outputs/` is untracked | Not touched |
+
+## Steps (one commit each; every commit updates `docs/CHANGELOG.md`)
+- [x] 1. `docs: close out P11 and add the P12 plan`
+  - CHANGELOG `Unreleased` → `[P11 · M4] Web UI in Next.js: 2026-12-02 (PR #9, fix PR #10)`, plus a new empty
+    `Unreleased`.
+  - Plan index: P11 ✅ (PR #9), P12 🔄 with a link to this file. P11 plan: close-out entry. This plan file is added.
+- [ ] 2. `feat(scripts): measure benchmark runs from fetch timestamps` (`scripts/benchmark-tree.sh`)
+  - An unmeasured **warm-up crawl** of `/tree/<key>w?depth=1` (9 pages) after the workers are recreated (JIT, connection pools).
+  - Metrics from the database:
+    - `span_s` = max(`fetched_at`) − `crawl_jobs.started_at`;
+    - `pages_per_min` = 60 × 585 / `span_s`;
+    - `job_s` = `finished_at − started_at` (cross-check);
+    - `post_fetch_ms_p50` = median(`completed_at − fetched_at`): extraction plus the DB commit. If it grows with
+      workers, the database is the bottleneck.
+  - `BENCH_OUT=<csv>` appends one CSV row per run: utc, profile, workers, run, job, pages, the metrics, `passed`, tasks
+    per worker.
+  - The existing PASS checks are unchanged.
+- [ ] 3. `feat(scripts): add the scaling benchmark runner and chart`
+  - `scripts/benchmark-scaling.sh [runs=5]`:
+    - writes `environment.txt` (macOS, CPU, `docker info` CPUs and memory, image ids, commit);
+    - **5 interleaved rounds** of 1, 2 and 4 workers on `bench`;
+    - recreates `testsite` (clean log), then **one politeness run** `benchmark-tree.sh 4 testsite` and `tools/check-rate.sh`;
+    - samples `docker stats` every 2 s into `stats.csv`;
+    - then runs the chart script.
+  - `scripts/benchmark-chart.py` (uv, matplotlib pinned) writes:
+    - `summary.csv`: per configuration, the mean, sample SD, min–max, speedup and efficiency;
+    - `scaling.png`: two panels against worker count: total time with min–max bars, and pages/min with an
+      ideal-linear line, the politeness point and the 300 pages/min (5 req/s) line.
+- [ ] 4. `docs(benchmark): add scaling results, chart and analysis`
+  - Run step 3, commit `docs/benchmark/{results.csv,summary.csv,stats.csv,environment.txt,scaling.png,README.md}`.
+  - The README covers the method, a results table, and **where the speedup flattens and why**:
+    - **rate limit:** the politeness run stays at about 290 pages/min whatever the worker count; the bench cap
+      (12,000 pages/min) is far away;
+    - **DB writes:** the trend in `post_fetch_ms_p50` and the Postgres CPU in `stats.csv`;
+    - **the Mac's CPU:** the crawler, Postgres, RabbitMQ, Redis and TestSite share one Docker VM;
+    - **Playwright's cost:** not benchmarked (the benchmark is HTTP only). Argued from P9's measurements: about
+      280 MiB per worker, 13–33 requests per navigation, the 0.2 req/s site limit.
+- [ ] 5. `feat(scripts): add the sample data export`
+  - `scripts/export-sample.sh` + `scripts/export-sample.sql` (psql, read-only, `jsonb_build_object`, ordered by URL
+    so output is deterministic).
+  - Writes `data/sample/<site>.json`: site, licence notice, export time, `documents[]`.
+  - Per document:
+    - id, url, kind, title, status, first seen / removed, concepts, current `siteFields`;
+    - `attribution`, including a **licence URL** (SPDX licence URL for Artifact Hub packages, the CC BY-SA 4.0 deed
+      for jenkins.io, the CC BY 3.0 deed for forum posts);
+    - `links[]` (url, text);
+    - `versions[]`: number, hash, capturedAt, title, publishedAt, siteFields, ordered `blocks[]` (tables and code included);
+    - `metrics[]`: every snapshot.
+  - Artifact Hub packages whose publisher states no licence are exported as **metadata and link only** (no README blocks).
+  - Built-in **PASS/FAIL checks:**
+    - valid JSON;
+    - ≥ 100 full documents per live site (for Artifact Hub, only packages with a licence count);
+    - the required arrays on every document;
+    - a licence block in every file;
+    - ≥ 1 document with ≥ 2 versions.
+- [ ] 6. `data: add the sample export with licence notices`
+  - Check the Artifact Hub maintenance banner, then run `demo-live-sites.sh`.
+  - **Right after the live crawl, before any export, count Artifact Hub packages with a licence.** If fewer than 100,
+    top up by crawling more search pages at 0.2 req/s.
+  - `demo-versioning.sh`: the guaranteed multi-version document (TestSite `/editable`, 3 versions, removed and
+    restored), exported as `testsite-versions.json`.
+  - **At least 12 h later:** an incremental forum re-crawl (600 pages, ≈ 20 min at 0.5 req/s). Topics with new
+    replies get version 2, and every topic gets a second metrics snapshot.
+  - Export. `data/sample/README.md` holds the counts, the schema, the multi-version documents (URL and source) and
+    the licence notice:
+    - jenkins.io: CC BY-SA 4.0, © Jenkins project, a source URL per document, the deed URL. ShareAlike:
+      `jenkins-io.json` itself is released under CC BY-SA 4.0;
+    - forum: CC BY 3.0 under the LF Terms, the deed URL, each document's post-author handles plus the topic URL;
+    - Artifact Hub: each package's publisher, repository, licence (SPDX id and licence URL) and package URL; packages
+      without a stated licence are listed as metadata only.
+- [ ] 7. `docs: update README, CLAUDE.md and changelog for P12`
+  - README: status line; a "Reproducing the results" section (the commands from steps 3 and 6; prerequisites: uv, a
+    quiet Mac on mains power); Manual testing current = P12; step 8 rows from the new numbers; new step 14 (export checks).
+  - CLAUDE.md: P12 ticked; layout adds `docs/benchmark/` and `data/sample/`; benchmark and export commands.
+  - Diagrams: **no change** (P12 adds no component, container, queue, table or flow). Noted in Changes; the
+    "current as of" line stays P11.
+  - This plan's Changes entry; index ✅.
+
+## Tests
+No new .NET, unit, integration or E2E tests are planned (P12 changes no .NET code). The approved plan verifies with
+script checks (PASS/FAIL, like the other demo scripts):
+- **Step 2/3/4, `scripts/benchmark-tree.sh` checks (per run):** job Completed, 585 tasks, 585 succeeded, 0 duplicate
+  URLs, 585 fetch rows. Run by `scripts/benchmark-scaling.sh` (15 bench runs + 1 politeness run).
+- **Step 3/4, rate proof:** `tools/check-rate.sh` PASS after the politeness run; politeness pages/min ≤ 300 (+2 %).
+- **Step 5/6, `scripts/export-sample.sh` checks:** valid JSON; ≥ 100 full documents per live site (licensed packages
+  only for Artifact Hub); required arrays on every document; licence block in every file; ≥ 1 document with ≥ 2 versions.
+- **Every step:** existing suites unaffected; CI green (`dotnet build`, `dotnet test`, `dotnet format --verify-no-changes`, web jobs).
+
+## Method
+- Workload: the same 585-page tree (branch 8, depth 3); a new key per run → new job, new URLs, fresh seen set and budget.
+- Profile `testsite-bench` (200 req/s) with `/delay/50/` on every page.
+- 5 measured runs per configuration (more than the minimum of 3; ≈ 40 s each), interleaved, each after a warm-up crawl.
+- Reported: mean ± SD, min–max, speedup = mean time(1) / mean time(N), efficiency = speedup / N.
+
+## Threats to validity
+- One machine: target site, broker, database and workers compete for the same CPUs in one Docker VM; not a real cluster.
+- Constant 50 ms latency, no jitter or bandwidth limit; a higher real latency makes the speedup *more* linear (the fixed
+  overhead is a smaller share).
+- n = 5: spread is reported, not significance claims.
+- The database grows across runs; the interleaved order spreads that effect.
+- macOS background load and thermal throttling: other apps closed, mains power, environment recorded.
+- Tree ramp-up (1 page, then 8) leaves workers idle at the start.
+- The timing definition leaves out the last commit and ack (minor; `job_s` cross-checks it).
+- HTTP only: Playwright's cost is argued from P9's numbers, not measured here.
+
+## Files touched
+- **New:** `scripts/benchmark-scaling.sh`, `scripts/benchmark-chart.py`, `scripts/export-sample.sh`,
+  `scripts/export-sample.sql`, `docs/benchmark/{results.csv,summary.csv,stats.csv,environment.txt,scaling.png,README.md}`,
+  `data/sample/{jenkins-io,artifacthub,jenkins-community,testsite-versions}.json`, `data/sample/README.md`, this plan
+- **Edited:** `scripts/benchmark-tree.sh`, `README.md`, `CLAUDE.md`, `docs/CHANGELOG.md`, `docs/plans/README.md`,
+  `docs/plans/2026-12-01-p11-web-ui.md` (close-out)
+- **No .NET code, migrations or settings change.**
+
+## Done criteria
+- 15 bench runs PASS (585/585, 0 duplicates, 585 fetch rows each).
+- The politeness run PASSes, stays ≤ 300 pages/min (+2 %), and `check-rate.sh` PASSes.
+- `docs/benchmark/*` committed, including `scaling.png` and the flattening analysis.
+- `export-sample.sh` PASS: ≥ 100 full documents each for jenkins.io, Artifact Hub (licensed packages) and the forum;
+  ≥ 1 multi-version document named with its source; licence notices with licence URLs.
+- README, CLAUDE.md, CHANGELOG and the plan index updated; CI green; status → done.
+
+## Decisions & trade-offs
+1. **Export straight from Postgres with SQL:** the API has no links, and a new .NET tool is more code for a one-off.
+2. **Keep 50 ms of latency:** comparable with P6's numbers.
+3. **Total time from database timestamps:** microsecond resolution, independent of the script's polling.
+4. **Multi-version documents from both sources:** TestSite guarantees one; the forum re-crawl shows real changes.
+5. **Artifact Hub packages without a licence: metadata and link only, no README blocks.** The repo is public, and a
+   README without a licence can't be redistributed. Amended on approval:
+   - only packages with a licence count toward the 100; their number is checked right after the live crawl, before
+     the export, and topped up with more search pages if needed;
+   - every attribution carries a licence URL (SPDX licence URL; CC deed URLs), because Apache-2.0, MIT and CC BY
+     require passing on the licence text or a link to it, not just an id.
+   Known limitation: `ArtifactHubExtractor.License()` reads only the page's "License" entry, so a package whose
+   repository has a `LICENSE` file but no metadata licence is treated as unlicensed (safe, but shrinks the export;
+   mentioned in the report).
+
+## Alternatives considered
+- **Export through the API:** rejected, no links in `DocumentResponse`.
+- **A .NET export tool:** rejected, more code than a read-only SQL query for a one-off deliverable.
+- **Wall-clock timing (`date +%s`):** rejected, whole-second resolution (±10 % on a 10 s run).
+- **Export every Artifact Hub README, licensed or not:** rejected, republishes unlicensed text in a public repo and
+  contradicts our own compliance notes.
+
+## Out of scope
+- Benchmarking the browser (Playwright) path; more than 4 workers.
+- Changing extractors (e.g. reading licences from repositories) or any .NET code.
+- Resolving the `sites.md` LF-terms TODO for the forum (reported, stays open).
+- Diagram changes (no new component, container, queue, table or flow).
+
+## Risks
+- **Bot challenge or Artifact Hub maintenance during the live crawl:** stop and retry later; never bypass.
+- **Fewer than 100 licensed Artifact Hub packages:** topped up with more search pages; if that isn't enough, stop and ask.
+- **No forum topic changes between crawls:** the TestSite document still meets the requirement; reported.
+- **Export size:** about 550 forum topics; if a file exceeds about 20 MB, record it in Changes and ask before splitting
+  or capping.
+- **A small speedup or noisy results:** the real numbers are reported with the bottleneck evidence.
+- **No `uv` on another machine:** the README gives a pinned `pip install` fallback.
+
+## Changes
+- **2026-12-02: step 1, P11 closed out and this plan committed.**
+  - As planned: CHANGELOG heading `[P11 · M4] Web UI in Next.js: 2026-12-02 (PR #9, fix PR #10)` with a new
+    `Unreleased`; index P11 ✅ (PR #9), P12 🔄; the P11 plan's status names both PRs and has a close-out entry.
+  - Verified: `git diff` touches only the CHANGELOG heading block, the two index rows, the P11 plan's status and its new
+    entry (docs only, no build needed).
