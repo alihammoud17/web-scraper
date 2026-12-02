@@ -125,6 +125,14 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - CI job `web` (P11 step 3): Node and pnpm from the pinned versions, `pnpm install --frozen-lockfile`, lint, typecheck,
   unit tests, build.
 
+### Fixed
+- **Reading Artifact Hub document versions failed** (`GET /documents?site=artifacthub` and the documents page returned
+  500): jsonb sorts keys by length and then bytewise, so `site_fields` came back as `{"kind": …, "site": "artifacthub",
+  …}`, and System.Text.Json requires the `site` discriminator to be first by default. `SiteFieldsJsonConverter` now sets
+  `AllowOutOfOrderMetadataProperties`. Stored data was already correct (no migration). Regression tests: the converter
+  reads a jsonb-ordered Artifact Hub row (`ModelTests`), and every `*Fields` record survives a real jsonb round trip
+  (`SiteFieldsJsonbTests`, Postgres).
+
 ### Removed
 - **The Blazor project** (`src/Scraper.Web` as a .NET project, P11 step 3): it was still the unmodified template
   (Counter, Weather) and is replaced by the Next.js app; removed from `DistributedScraper.slnx`.
