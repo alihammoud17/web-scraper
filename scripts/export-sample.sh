@@ -3,8 +3,9 @@
 # testsite-versions from the database (read-only; scripts/export-sample.sql), then checks the files.
 # Usage:
 #   scripts/export-sample.sh            export and check
-#   scripts/export-sample.sh licences   only count Artifact Hub packages with and without a stated licence
-#                                       (run right after the live crawl: only licensed packages count toward 100)
+#   scripts/export-sample.sh licences   only count Artifact Hub packages by licence: their own, their source
+#                                       repository's (docs/compliance/artifacthub-repository-licences.csv), or
+#                                       neither (run right after the live crawl: only licensed packages count toward 100)
 # Needs the stack running with crawled data: scripts/demo-live-sites.sh, scripts/demo-versioning.sh and, at least 12 h
 # later, an incremental forum re-crawl (README "Reproducing the results").
 # Expected: valid JSON; at least 100 full documents per live site (Artifact Hub: packages with a licence); every
@@ -12,11 +13,30 @@
 # document with two or more versions.
 source "$(dirname "$0")/lib.sh"
 
+# The hand-checked licences of Artifact Hub packages' source repositories, as SQL that loads the temporary table
+# repo_licences (used when a package states no licence itself).
+repo_licences_sql() {
+  python3 - docs/compliance/artifacthub-repository-licences.csv <<'EOF'
+import csv, sys
+quote = lambda v: "'" + v.replace("'", "''") + "'"
+rows = list(csv.DictReader(open(sys.argv[1], newline="")))
+columns = ["artifacthub_repository", "package", "source_repository", "license", "license_file", "checked"]
+print("create temp table repo_licences (" + ", ".join(f"{c} text" for c in columns) + ");")
+print("insert into repo_licences values " + ",\n  ".join("(" + ", ".join(quote(r[c]) for c in columns) + ")" for r in rows) + ";")
+EOF
+}
+
 licences() {
-  sql "select count(*) filter (where nullif(v.site_fields ->> 'license', '') is not null) || ' with a licence, ' ||
-              count(*) filter (where nullif(v.site_fields ->> 'license', '') is null) || ' without'
-       from documents d join pages p on p.id = d.page_id join document_versions v on v.id = d.current_version_id
-       where p.site_id = 'artifacthub'"
+  { repo_licences_sql; echo "
+    select count(*) filter (where pkg is not null) || ' with their own licence, ' ||
+           count(*) filter (where pkg is null and repo) || ' with their source repository''s licence, ' ||
+           count(*) filter (where pkg is null and not repo) || ' with neither (metadata only)'
+    from (select nullif(v.site_fields ->> 'license', '') as pkg,
+                 exists (select 1 from repo_licences r where r.artifacthub_repository = v.site_fields ->> 'repository'
+                         and r.package in ('*', split_part(p.url, '/', 7))) as repo
+          from documents d join pages p on p.id = d.page_id join document_versions v on v.id = d.current_version_id
+          where p.site_id = 'artifacthub') x;"; } \
+    | docker compose exec -T postgres psql -U "$PG_USER" -d "$PG_DB" -tA -q -f -
 }
 
 if [ "${1:-}" = licences ]; then
@@ -30,8 +50,8 @@ mkdir -p "$out"
 exported_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 say "Export ($exported_at)"
 for site in jenkins-io artifacthub jenkins-community testsite-versions; do
-  docker compose exec -T postgres psql -U "$PG_USER" -d "$PG_DB" -v site="$site" -v exported_at="$exported_at" -tA -q -f - \
-    < scripts/export-sample.sql \
+  { repo_licences_sql; cat scripts/export-sample.sql; } \
+    | docker compose exec -T postgres psql -U "$PG_USER" -d "$PG_DB" -v site="$site" -v exported_at="$exported_at" -tA -q -f - \
     | python3 -c 'import json, sys; json.dump(json.load(sys.stdin), sys.stdout, indent=2, ensure_ascii=False); print()' > "$out/$site.json"
   info "$out/$site.json  $(du -h "$out/$site.json" | cut -f1)"
 done

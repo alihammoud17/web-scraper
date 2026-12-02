@@ -156,6 +156,10 @@ script checks (PASS/FAIL, like the other demo scripts):
      the export, and topped up with more search pages if needed;
    - every attribution carries a licence URL (SPDX licence URL; CC deed URLs), because Apache-2.0, MIT and CC BY
      require passing on the licence text or a link to it, not just an id.
+   **Amended 2026-12-02 (user, after the live crawl; see Changes): repository licence as a fallback.** Only 8 of 136
+   packages state a licence, so a package without one takes its source repository's `LICENSE`, checked by hand per
+   repository and recorded in `docs/compliance/artifacthub-repository-licences.csv` (`licenseSource: "repository"`).
+   Packages with neither stay metadata and link only.
    Known limitation: `ArtifactHubExtractor.License()` reads only the page's "License" entry, so a package whose
    repository has a `LICENSE` file but no metadata licence is treated as unlicensed (safe, but shrinks the export;
    mentioned in the report).
@@ -236,3 +240,54 @@ script checks (PASS/FAIL, like the other demo scripts):
   - Verified on the TestSite data: after `scripts/demo-versioning.sh` (PASS, 3 versions) the export wrote valid JSON
     for all four sites; the multi-version check found the `/editable` document with 3 versions; the three live-site
     checks FAILed as expected (no live data yet). The trial files were deleted; step 6 exports the real data.
+- **2026-12-02: step 6 (most of it), live crawl, licence fallback and export; the forum re-crawl is still to come.**
+  - **Artifact Hub check:** a web fetch of artifacthub.io returned only the app shell, with no maintenance text. The
+    only announced window (30 Nov) had passed.
+  - **`scripts/demo-live-sites.sh`:** 36.5 min, 4 workers.
+    - Artifact Hub: 136 documents, 3 rejections (no README). Forum: 600 pages (48 listings, 552 topics).
+      jenkins.io: 300 pages.
+    - 0 dead letters, 0 challenges, 0 `/u/` pages; Artifact Hub table blocks present.
+    - **One FAIL: 3 packages without a stars snapshot** (`test-kaniko/kaniko`, `shortbrain-tekton-tasks/go-crane-image`,
+      `redhat-tekton-experimental-tasks/go-ko-image`). Their stored pages have no "Star package" control, so the
+      extractor stored a snapshot without stars. These aren't the rejected packages. This is P9's render-readiness
+      area, not P12's: recorded as a known issue in `data/sample/README.md`, not fixed here (no .NET changes in P12).
+  - **Plan stop condition hit: 8 of 136 packages with a licence** (`export-sample.sh licences`).
+    - Not an extractor miss: only 15 stored fetches contain a "License" label at all.
+    - 97 packages come from `tektoncd-legacy/tekton-catalog-tasks` (the Tekton catalog), whose metadata names no
+      licence. More search pages couldn't fix a 6 % rate.
+    - Stopped and asked. The user chose **option 1, the source repository's licence**, after asking about its risks
+      (wrong repository mapping, licences per file or per version, Apache-2.0 duties, marking, a stale list).
+  - **How each repository was checked** (2026-12-02, via the GitHub API, read-only):
+    - **The mapping comes from evidence, not names.** Every package page links its source manifest on GitHub, and a
+      query confirmed that every package of each wildcard repository links the repository assigned to it (Tekton
+      catalog 97/97).
+    - **Licences:**
+      - Apache-2.0: `tektoncd/catalog`, `conforma/cli`, `kubevirt/kubevirt-tekton-tasks` (also at tag v0.26.0, the
+        tag the manifests use), `shortbrain/tektoncd-catalog`, `robertjr14/tektoncd-catalog`.
+      - GPL-3.0: `startxfr/tekton-catalog`, on the `stable` branch the manifests use.
+      - None: `QuanZhang-William/my-kaniko`.
+    - **Red Hat:** its catalog's `p` branch (the published catalog) has no `LICENSE`. So every one of its 21 packages
+      was traced through the manifest's `tekton.dev/source` instead:
+      - 13 come from `openshift-pipelines/task-containers`, `task-git`, `task-buildpacks`, `task-openshift` and
+        `shortbrain/golang-tasks`, all Apache-2.0;
+      - 8 come from `openshift-virtualization/openshift-virtualization-pipelines-tasks`, which shows no licence
+        through the API. Those stay metadata-only. The mapping is therefore per package where needed (a `package`
+        column; `*` = the whole repository).
+    - No repository has a `NOTICE` file. A search of the unlicensed READMEs for licence or copyright notices found
+      only a Microsoft EULA mention (about running Windows), not a notice on the README text.
+  - **Export changes:**
+    - The list lives in `docs/compliance/artifacthub-repository-licences.csv`. `export-sample.sh` loads it into a
+      temporary table, and the SQL falls back to it.
+    - Attribution adds `licenseSource`, `sourceRepository`, `licenseFile` and `licenseCheckedAt`.
+    - The `licences` mode counts the three groups: 8 with their own licence, 119 via their repository, 9 with neither.
+    - `sites.md` describes the rule.
+  - **Verified:** `scripts/export-sample.sh` → PASS.
+    - Full documents: 182 jenkins.io, 127 Artifact Hub, 552 forum, plus the 3-version TestSite document.
+    - 0 documents missing a field. Files: 6.8 + 1.5 + 6.6 MB (under the 20 MB threshold).
+    - Spot checks: a repository-licensed package (Apache-2.0, LICENSE URL, check date, 33 blocks, a stars snapshot);
+      a forum topic crediting 6+ handles with likes and replies; 277 tables and 676 code blocks on jenkins.io.
+  - **jenkins.io gave 182 documents** (P9: 219) from the same 300-page budget. More of the budget went to pages that
+    produce no document (redirects); not investigated further, as it's above 100.
+  - **Still open in step 6:** the incremental forum re-crawl at least 12 h after the live crawl (that is, from
+    2026-12-03 04:20 UTC), then re-export. The box stays unticked until then.
+
