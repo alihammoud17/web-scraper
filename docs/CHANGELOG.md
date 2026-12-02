@@ -48,6 +48,14 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   - placeholder console, crawls and DLQ pages until steps 6–7;
   - unit tests for sealing, expiry, cookie attributes, every route decision, `safeNext`, the role navigation and the
     login form.
+- **Web UI states and hardening** (P11 step 10): table- and document-shaped loading skeletons per segment, error
+  boundaries (what failed, Try again, the server log's digest; never the message or stack), a global error page, not-found
+  pages inside and outside the console; **security headers from `proxy.ts`** on every response: a CSP with a per-request
+  nonce and `'strict-dynamic'` (no inline scripts), `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`,
+  `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, a `Permissions-Policy`; every page renders per
+  request so it carries the nonce (next-themes gets it too); `pnpm check:bundle` (`scripts/check-client-bundle.mjs`)
+  fails the build when setting names, the token's field, the session library or the session secret's value reach a
+  browser chunk; CI runs it after the build.
 - **Document pages in the web UI** (P11 step 9):
   - `/documents` (site, status active/removed/both, change-date range by day, paging; a **Removed** badge);
   - `/documents/[id]`: the current version's blocks (headings one level below the title, paragraphs, lists, tables
