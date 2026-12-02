@@ -19,7 +19,7 @@ cite source and licence, never bypass a bot challenge, never crawl Artifact Hub 
 including the **Phase 2 compliance gate**.
 
 Stack: .NET 10 / C# 14, ASP.NET Core minimal API, Worker Service; web UI in Next.js 16 (TypeScript, Node 26, pnpm;
-P11, replacing the never-built Blazor app; ADR 0017 in step 12), RabbitMQ 4 (quorum queues + DLX) via raw `RabbitMQ.Client` 7 (no MassTransit), Redis,
+P11, replacing the never-built Blazor app the brief prefers; ADR 0017 supersedes ADR 0006), RabbitMQ 4 (quorum queues + DLX) via raw `RabbitMQ.Client` 7 (no MassTransit), Redis,
 PostgreSQL 17 + EF Core (Npgsql), Microsoft.Playwright (worker only), AngleSharp, xUnit (plain
 asserts, **no FluentAssertions**), GitHub Actions. Auth (P10, ADR 0008): API-issued JWT with `admin` /
 `viewer` roles, users seeded (PBKDF2 hashes) by the migrator from env vars. Search (P10, ADR 0016): PostgreSQL `tsvector`
@@ -55,8 +55,11 @@ src/Scraper.Api                     minimal API: /health (anonymous, +queueLengt
                                     Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), Policies (viewer, admin), AuthEndpoints;
                                     OpenApi/: Bearer scheme + per-operation requirement (Scalar authorizes)
 src/Scraper.Worker                  CrawlTaskConsumerService, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
-src/Scraper.Web                     Next.js app (not a .NET project; own package.json, pnpm, Node 26): App Router, BFF session,
-                                    calls the API server-side only (API_BASE_URL); P11 in progress
+src/Scraper.Web                     Next.js app (not a .NET project; own package.json, pnpm, Node 26): App Router, BFF session
+                                    (iron-session cookie holds the JWT), calls the API server-side only (API_BASE_URL); proxy.ts
+                                    (route guard + CSP nonce/security headers); Server Actions for mutations, GET /bff/* for
+                                    polling (TanStack Query, 5 s); server-side Shiki and snippet sanitising; types generated from
+                                    openapi.json; Vitest (src/**/*.test.tsx), Playwright E2E (e2e/, against compose + TestSite)
 tools/Scraper.TestSite              local site: robots.txt, /pages, /tree (585 pages), failure endpoints (/delay, /flaky, /hang, /fail), /editable,
                                     /js pages (links added by script; JsPages.cs), HIT log (with host). Four sites in one container: testsite:8080
                                     (5 req/s) and the compose aliases testsite-bench:8080 (200 req/s, benchmark), testsite-versions:8080 (/editable
@@ -68,7 +71,8 @@ scripts/                            fault-tolerance demos (worker kill, timeout,
 tests/*                             xUnit test projects; tests/Scraper.Api.Tests = the API in memory (auth × role matrix + coverage guard,
                                     OpenAPI, every endpoint, search); its fakes replace RabbitMQ and Redis
 scraper.http                        API walkthrough for the video (VS Code REST Client; passwords via {{$dotenv}})
-docs/decisions                      ADRs 0001–0016
+docs/decisions                      ADRs 0001–0017
+docs/screenshots                    web UI views (light/dark, 1440/390 px), written by SCREENSHOTS=1 pnpm e2e screenshots
 docs/plans                          approved step plans (saved with /save-plan); index + numbering in docs/plans/README.md
 docs/compliance/sites.md            robots.txt / terms / rate limits per site
 docs/CHANGELOG.md                   every notable change, newest first
@@ -158,7 +162,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P9: JS rendering (Playwright fetcher for Artifact Hub, browser sites in `POST /crawls`) and pagination-aware depth for the forum (500+ pages)
 - **M4 Serving**
   - [x] P10: API: JWT roles, the brief's endpoints with their exact paths, full-text search
-  - [ ] P11: Web UI in Next.js (login, dashboard, search, document pages; BFF session; replaces the Blazor template)
+  - [x] P11: Web UI in Next.js (login, dashboard, search, document pages; BFF session; replaces the Blazor template)
 - **M5 Evaluation & delivery**
   - [ ] P12: Benchmark (1/2/4 workers) and sample data export
   - [ ] P13: Report and video
@@ -168,6 +172,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
 ## Commands
 `dotnet build` · `dotnet test` · `dotnet format --verify-no-changes` ·
 `docker compose up --build` · `docker compose up -d --scale worker=4` · `docker compose down -v`
-Web (in `src/Scraper.Web`, Node 26 + pnpm 12.25.1): `pnpm install` · `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build`
+Web (in `src/Scraper.Web`, Node 26 + pnpm 12.25.1): `pnpm install` · `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build` ·
+`pnpm check:bundle` (after build) · `pnpm e2e` (stack running; `pnpm exec playwright install chromium` once) · `SCREENSHOTS=1 pnpm e2e screenshots`
 API contract → web types: `SCRAPER_UPDATE_OPENAPI=1 dotnet test --filter OpenApiSnapshot` (rewrites `src/Scraper.Api/openapi.json`), then `pnpm gen:api`; commit both
 Migrations: `dotnet ef migrations add <Name> --project src/Scraper.Infrastructure --startup-project src/Scraper.Infrastructure --output-dir Persistence/Migrations`

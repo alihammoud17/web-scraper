@@ -16,7 +16,7 @@ export function Hit({ hit, siteName, now }: { readonly hit: SearchHit; readonly 
           <span>{hit.kind}</span>
         </span>
       </div>
-      <p className="truncate font-mono text-xs text-muted-foreground" title={hit.url}>{hit.url}</p>
+      <p translate="no" className="truncate font-mono text-xs text-muted-foreground" title={hit.url}>{hit.url}</p>
       <Snippet html={hit.snippet} />
       <p className="text-xs text-muted-foreground">Changed <Ago iso={hit.changedAt} now={now} /></p>
     </li>

@@ -10,6 +10,7 @@ import type { DocumentSummary, SiteSummary } from "@/lib/api/types";
 import { apiFor, ok } from "@/lib/server/api";
 import { ApiError } from "@/lib/server/api-errors";
 import { requireSession, rethrowUnlessExpired } from "@/lib/server/session";
+import { nativeControl } from "@/lib/native-control";
 
 export const metadata: Metadata = { title: "Documents" };
 
@@ -64,24 +65,24 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/docume
       <form className="mb-4 flex flex-wrap items-end gap-3 text-sm" aria-label="Filter documents">
         <label className="grid gap-1">
           <span className="font-medium">Site</span>
-          <select name="site" defaultValue={site} className="h-9 rounded-md border bg-card px-2">
+          <select name="site" defaultValue={site} className={`h-9 ${nativeControl}`}>
             <option value="">All sites</option>
             {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
         <label className="grid gap-1">
           <span className="font-medium">Status</span>
-          <select name="status" defaultValue={status} className="h-9 rounded-md border bg-card px-2">
+          <select name="status" defaultValue={status} className={`h-9 ${nativeControl}`}>
             {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
         </label>
         <label className="grid gap-1">
           <span className="font-medium">Changed from</span>
-          <input type="date" name="from" defaultValue={from} className="h-9 rounded-md border bg-card px-2" />
+          <input type="date" name="from" defaultValue={from} className={`h-9 ${nativeControl}`} />
         </label>
         <label className="grid gap-1">
           <span className="font-medium">to</span>
-          <input type="date" name="to" defaultValue={to} className="h-9 rounded-md border bg-card px-2" />
+          <input type="date" name="to" defaultValue={to} className={`h-9 ${nativeControl}`} />
         </label>
         <Button type="submit" variant="outline">Filter</Button>
       </form>

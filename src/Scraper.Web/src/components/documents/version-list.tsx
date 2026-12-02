@@ -1,6 +1,7 @@
 import { Ago } from "@/components/common/ago";
 import { Button } from "@/components/ui/button";
 import type { DocumentVersionSummary } from "@/lib/api/types";
+import { nativeControl } from "@/lib/native-control";
 
 /** One version per distinct content hash, newest first; pick two to compare. */
 export function VersionList({ documentId, versions, now }: {
@@ -30,7 +31,7 @@ export function VersionList({ documentId, versions, now }: {
             {(["from", "to"] as const).map((name) => (
               <label key={name} className="grid gap-1">
                 <span className="text-muted-foreground">{name === "from" ? "Older" : "Newer"}</span>
-                <select name={name} defaultValue={(name === "from" ? previous : current).versionNumber} className="h-8 rounded-sm border bg-card px-2">
+                <select name={name} defaultValue={(name === "from" ? previous : current).versionNumber} className={`h-8 ${nativeControl}`}>
                   {versions.map((v) => <option key={v.id} value={v.versionNumber}>Version {v.versionNumber}</option>)}
                 </select>
               </label>

@@ -8,6 +8,7 @@ import type { SearchHit, SiteSummary } from "@/lib/api/types";
 import { apiFor, ok } from "@/lib/server/api";
 import { ApiError } from "@/lib/server/api-errors";
 import { requireSession, rethrowUnlessExpired } from "@/lib/server/session";
+import { nativeControl } from "@/lib/native-control";
 
 export const metadata: Metadata = { title: "Search" };
 
@@ -48,11 +49,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       <form role="search" aria-label="Search documents" className="mb-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:items-end">
         <label className="grid gap-1.5 text-sm">
           <span className="font-medium">Words to find</span>
-          <Input name="q" type="search" defaultValue={q} placeholder='withCredentials, "declarative pipeline" -scripted' autoComplete="off" spellCheck={false} />
+          <Input name="q" type="search" defaultValue={q} placeholder='withCredentials or "declarative pipeline"…' autoComplete="off" spellCheck={false} />
         </label>
         <label className="grid gap-1.5 text-sm">
           <span className="font-medium">Site</span>
-          <select name="site" defaultValue={site} className="h-9 rounded-md border bg-card px-2">
+          <select name="site" defaultValue={site} className={`h-9 ${nativeControl}`}>
             <option value="">All sites</option>
             {sites?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>

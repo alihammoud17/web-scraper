@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Archivo, JetBrains_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
@@ -11,6 +11,14 @@ import "./globals.css";
 // Self-hosted at build time by next/font: no request to Google from the browser.
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono", display: "swap" });
+
+/** The browser bar matches the canvas of each theme. */
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f2f4f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#11161d" },
+  ],
+};
 
 export const metadata: Metadata = {
   title: { default: "Scraper console", template: "%s · Scraper console" },

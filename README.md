@@ -1,9 +1,9 @@
 # Distributed Web Scraper
 
 A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
-Redis state, results go into PostgreSQL, and a Next.js web UI (being built in P11) shows them.
+Redis state, results go into PostgreSQL, and a Next.js web UI shows them.
 
-**Status:** Phase 1, P10 authenticated API and full-text search done (milestone M4, serving): stateless workers consume a
+**Status:** Phase 1, P11 web UI done (milestone M4, serving): stateless workers consume a
 RabbitMQ work queue, crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers,
 timeouts, 429s and failing URLs. All three sites are crawled: jenkins.io and the Jenkins community forum over plain HTTP,
 Artifact Hub in a headless Chromium (Playwright, worker only). Every page is cleaned, extracted with CSS selectors,
@@ -11,7 +11,10 @@ validated and stored as a versioned document with structured blocks and shared c
 metrics snapshots. The forum's listing pages don't count as depth, so a crawl reaches 500+ pages. The API serves the
 brief's endpoints at their exact paths behind JWT roles (`admin`, `viewer`; only `/health` is public): crawls (start,
 list, follow, stop), raw pages, documents and their versions, the dead-letter queue, and weighted PostgreSQL full-text
-search with snippets (ADRs 0008, 0016). The web UI (P11) comes next. Plans and milestones:
+search with snippets (ADRs 0008, 0016). The web UI (Next.js, ADR 0017) signs users in through its own server, which
+keeps the API token in an encrypted cookie: a live dashboard (crawls, queue, health, dead letters, start/stop for
+admins), search with highlighted snippets, and document pages with highlighted code, tables, metrics and a block diff
+between versions. Next: the benchmark (P12). Plans and milestones:
 [`docs/plans/README.md`](docs/plans/README.md).
 
 ## Contents
@@ -44,7 +47,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 
 ## Architecture
 
-*Current as of **P10** (authenticated API and full-text search). This diagram is updated with every plan that changes a component.*
+*Current as of **P11** (web UI in Next.js). This diagram is updated with every plan that changes a component.*
 
 ### What runs (Docker Compose)
 ```mermaid
@@ -53,7 +56,7 @@ flowchart TB
 
     subgraph front["Entry points"]
         direction LR
-        web["Web UI · :8081<br/>Next.js, server-side<br/>API calls only"]
+        web["Web UI · :8081 · Next.js<br/>session cookie (BFF),<br/>calls the API server-side"]
         api["API · :8080 · JWT roles<br/>/auth/token · /crawls · /documents ·<br/>/search · /pages · /dlq · /health"]
         migrator["migrator<br/>applies migrations, seeds<br/>the users, then exits"]
     end
@@ -80,9 +83,9 @@ flowchart TB
         testsite["TestSite (local)<br/>demos and benchmark"]
     end
 
-    user --> web
+    user -->|browser| web
     user --> api
-    web --> api
+    web -->|"JWT, server-side only"| api
     api -->|"1 store job + seeds"| pg
     api -->|"2 publish seeds"| mq
     migrator -->|"schema, sites, users"| pg
@@ -123,10 +126,16 @@ flowchart BT
     apihost --> contracts
     workerhost --> infra
     workerhost --> browser
+
+    webui["Scraper.Web<br/>Next.js (TypeScript), not .NET"]
+    openapi[["openapi.json<br/>committed API contract"]]
+    apihost -. "snapshot test" .-> openapi
+    webui -. "generated types" .-> openapi
 ```
 Arrows point to what a project depends on. **Domain and Application never reference a database, queue, browser or web
 framework.** The web UI (`src/Scraper.Web`) is not a .NET project: it's a Next.js app that talks to the API over HTTP and
-gets its types from the API's OpenAPI document (P11). Only the Worker references the browser project, which keeps Playwright out of the API image. An
+gets its types from the API's OpenAPI document (dotted arrows). **The brief prefers Blazor; the UI is Next.js instead**,
+which keeps the API token on the server and has a far larger UI and testing ecosystem (ADR 0017 supersedes ADR 0006). Only the Worker references the browser project, which keeps Playwright out of the API image. An
 architecture test (`ArchitectureTests.cs`) enforces these rules.
 
 ## Prerequisites
@@ -170,7 +179,7 @@ architecture test (`ArchitectureTests.cs`) enforces these rules.
 | API health | http://localhost:8080/health |
 | API reference (Scalar) | http://localhost:8080/scalar |
 | OpenAPI document | http://localhost:8080/openapi/v1.json |
-| Web UI (Next.js; being built in P11) | http://localhost:8081 |
+| Web UI (Next.js; sign in as `admin` or `viewer` with the `SEED_*_PASSWORD` from `.env`) | http://localhost:8081 |
 | RabbitMQ management | http://localhost:15672 (credentials from `.env`) |
 | PostgreSQL (from the host) | `localhost:5434` (database, user and password from `.env`) |
 | Redis (from the host) | `localhost:6381` |
@@ -206,6 +215,11 @@ dotnet format --verify-no-changes    # no output = OK
 # Web UI (Node 26, pnpm 12.25.1), in src/Scraper.Web:
 pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 pnpm gen:api                         # regenerate src/lib/api/schema.d.ts after the API's openapi.json changed
+pnpm check:bundle                    # after pnpm build: no server-only code or setting names in the browser files
+pnpm exec playwright install chromium   # once, for the end-to-end tests
+pnpm e2e                             # end-to-end, against a running stack (docker compose up -d); data from TestSite only
+SCREENSHOTS=1 pnpm e2e screenshots   # rewrites docs/screenshots (every view, light and dark, 1440 and 390 px)
+pnpm dev                             # the UI on :3000 with hot reload, against the API on :8080 (src/Scraper.Web/.env.local.example)
 ```
 After an intended API change: `SCRAPER_UPDATE_OPENAPI=1 dotnet test --filter OpenApiSnapshot` rewrites
 `src/Scraper.Api/openapi.json`, then `pnpm gen:api` regenerates the web UI's types; commit both (CI fails if either is
@@ -221,11 +235,13 @@ service containers, and Chromium installed for the browser tests):
 | `SCRAPER_TEST_RABBITMQ` | topology, delay tiers, redelivery, delivery limit, graceful stop | `amqp://<RABBITMQ_USER>:<RABBITMQ_PASSWORD>@localhost:5673/` |
 | `SCRAPER_TEST_BROWSER` | the Playwright fetcher in a real headless Chromium, against TestSite's `/js` pages served in the test process | `1`, after installing the Chromium build of this Playwright version once: `pwsh tests/Scraper.Infrastructure.Browser.Tests/bin/Debug/net10.0/playwright.ps1 install chromium` (without PowerShell: `.playwright/node/<platform>/node .playwright/package/cli.js install chromium` in that folder) |
 
-CI (GitHub Actions) runs the format check, build and all tests on every push, and builds the Docker images.
+CI (GitHub Actions) runs on pushes to `main` and on pull requests: the format check, build and all .NET tests; the web UI's
+lint, typecheck, unit tests, build, bundle check and generated types; the end-to-end tests against the whole compose
+stack; and the Docker image builds.
 
 ## Manual testing
 
-These are the hands-on checks for everything built so far (current: **P10, authenticated API and full-text search**). Each step says
+These are the hands-on checks for everything built so far (current: **P11, web UI**). Each step says
 **what it shows**, the **commands**, **what you should see**, and **why** it works that way. That way you can follow what's
 happening, not just copy commands. Start with a running stack ([Getting started](#getting-started)) and the
 [automated tests](#tests) passing. SQL runs in the shell from [Everyday commands](#everyday-commands)
@@ -957,7 +973,7 @@ passwords come from `.env` (`{{$dotenv …}}`) and each id is taken from an earl
 **You should see:** 200, 200, 403, 200, 202, 200, 200, 200, 200, 200, 200, 200, 200, 200, 202 (404 when the DLQ is empty),
 403, 202, 409, 200 and 401.
 
-### 13. Web UI (P11, in progress)
+### 13. Web UI (P11)
 
 #### 13.1 Sign in, roles and the session cookie
 **Shows:** the web UI is a back end for the front end: it signs in to the API **server-side** and keeps the API's token
@@ -1056,6 +1072,28 @@ fields, counters and versions, and a block-by-block comparison of two versions.
   coloured markup, no highlighter, and the output is React elements, not an HTML string.
 - **The comparison works on the stored blocks**, not on flattened text: a changed table cell shows up as a changed table,
   and a paragraph's changed words are marked.
+
+#### 13.5 Loading, errors, security headers and the end-to-end tests
+**Shows:** what the UI does when data is slow or missing, the headers that limit what a page may do, and the automated
+browser tests that walk the flows above.
+1. `curl -sI localhost:8081/login`: `content-security-policy` with a `'nonce-…'` that changes on every request, plus
+   `referrer-policy: no-referrer`, `x-content-type-options: nosniff` and `permissions-policy`.
+2. Open http://localhost:8081/no-such-page: "Nothing here" (HTTP 404). Stop the API (`docker compose stop api`) and
+   reload a document: "This document couldn't be loaded" with **Try again**; `docker compose start api`, then Try again.
+3. In `src/Scraper.Web`: `pnpm exec playwright install chromium` once, then `pnpm e2e`: about 20 tests in under a minute,
+   all `passed` (screenshots are skipped unless `SCREENSHOTS=1`). The setup makes its own pages on TestSite (a page with
+   two versions, a removed page, a page with a table and a Jenkinsfile, 21 pages for paging) and never crawls a live site.
+
+**Why:** scripts run only with that request's nonce, so a script injected into a page can't run; and the API token never
+reaches the browser at all (the tests check the cookie flags, the HTML and every loaded script).
+
+**Screenshots** (from `SCREENSHOTS=1 pnpm e2e screenshots`):
+
+| Dashboard (admin) | Document with highlighted code |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard-light-1440.png) | ![Document](docs/screenshots/document-dark-1440.png) |
+| **Search** | **Version comparison** |
+| ![Search](docs/screenshots/search-light-1440.png) | ![Compare](docs/screenshots/compare-dark-1440.png) |
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { apiFor, ok } from "@/lib/server/api";
 import { requireSession, rethrowUnlessExpired } from "@/lib/server/session";
 import { isActiveJob } from "@/lib/status";
+import { nativeControl } from "@/lib/native-control";
 
 export const metadata: Metadata = { title: "Crawls" };
 
@@ -42,14 +43,14 @@ export default async function CrawlsPage({ searchParams }: PageProps<"/crawls">)
       <form className="mb-4 flex flex-wrap items-end gap-3" role="search" aria-label="Filter crawls">
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Site</span>
-          <select name="site" defaultValue={site ?? ""} className="h-9 rounded-sm border bg-card px-2">
+          <select name="site" defaultValue={site ?? ""} className={`h-9 ${nativeControl}`}>
             <option value="">All sites</option>
             {data.sites.map((s) => <option key={s.id} value={s.id}>{s.id}</option>)}
           </select>
         </label>
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Status</span>
-          <select name="status" defaultValue={status ?? ""} className="h-9 rounded-sm border bg-card px-2">
+          <select name="status" defaultValue={status ?? ""} className={`h-9 ${nativeControl}`}>
             <option value="">Any status</option>
             {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>

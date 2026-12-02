@@ -51,7 +51,7 @@ export default async function DocumentPage({ params }: PageProps<"/documents/[id
       <header className="grid grid-cols-[minmax(0,1fr)] gap-2 border-b pb-4">
         <p className="text-sm"><Link href="/documents" className="text-primary underline-offset-2 hover:underline">Documents</Link></p>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{doc.title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-balance break-words">{doc.title}</h1>
           {doc.removedAt && <RemovedBadge removedAt={doc.removedAt} />}
         </div>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -61,7 +61,7 @@ export default async function DocumentPage({ params }: PageProps<"/documents/[id
           {doc.publishedAt && <span>Published <Ago iso={doc.publishedAt} now={now} /></span>}
         </p>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <a href={doc.url} target="_blank" rel="noreferrer noopener" className="max-w-full truncate font-mono text-xs text-primary underline-offset-2 hover:underline">
+          <a href={doc.url} target="_blank" rel="noreferrer noopener" translate="no" className="max-w-full truncate font-mono text-xs text-primary underline-offset-2 hover:underline">
             {doc.url}
           </a>
           <Link href={`/pages/${doc.pageId}` as never} className="text-primary underline-offset-2 hover:underline">Raw fetch</Link>
@@ -81,7 +81,7 @@ export default async function DocumentPage({ params }: PageProps<"/documents/[id
               <p className="text-sm text-muted-foreground">None found.</p>
             ) : (
               <ul className="flex flex-wrap gap-1.5">
-                {doc.concepts.map((c) => <li key={c} className="rounded-sm border bg-muted/50 px-1.5 py-px font-mono text-xs">{c}</li>)}
+                {doc.concepts.map((c) => <li key={c} translate="no" className="rounded-sm border bg-muted/50 px-1.5 py-px font-mono text-xs">{c}</li>)}
               </ul>
             )}
           </Aside>

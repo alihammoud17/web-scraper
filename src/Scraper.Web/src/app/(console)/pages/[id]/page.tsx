@@ -53,7 +53,7 @@ export default async function RawPage({ params }: PageProps<"/pages/[id]">) {
         <section className="grid gap-2" aria-labelledby="raw-html">
           <h2 id="raw-html" className="text-lg font-semibold">HTML</h2>
           {raw.rawHtml ? (
-            <pre tabIndex={0} className="max-h-[32rem] overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap break-all">
+            <pre translate="no" tabIndex={0} className="max-h-[32rem] overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap break-all">
               {raw.rawHtml}
             </pre>
           ) : (

@@ -48,6 +48,16 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   - placeholder console, crawls and DLQ pages until steps 6–7;
   - unit tests for sealing, expiry, cookie attributes, every route decision, `safeNext`, the role navigation and the
     login form.
+- **ADR 0017 "Next.js for the web UI"** (P11 step 12), superseding ADR 0006 (Blazor); dated notes on ADRs 0001 (one
+  *backend* language), 0007 (Web is not a .NET project; contracts reach it through OpenAPI) and 0008 (the BFF holds the
+  JWT). README (status, architecture diagram with the web UI and the OpenAPI contract, running and testing the UI,
+  screenshots, Manual testing 13.5) and CLAUDE.md updated; P11 done.
+- **Web Interface Guidelines review fixes** (P11 step 12): native selects and date inputs get explicit colours and the
+  Input focus ring; a `theme-color` per theme; headings balance their lines; absolute times via `Intl.DateTimeFormat`;
+  code, URLs and concepts marked `translate="no"`; `touch-action: manipulation` on controls; the search placeholder ends
+  with an ellipsis.
+- **Fixed:** an error page's **Try again** now refreshes the server data as well (`router.refresh()` with `reset()`); before,
+  a page whose API call had failed failed again after the API was back.
 - **End-to-end tests for the web UI** (P11 step 11): `@playwright/test` 1.65.1 in `src/Scraper.Web/e2e` (`pnpm e2e`,
   against the compose stack; data from TestSite only, built by `global-setup.ts`): sign-in, roles and 403s, the session
   cookie's flags, no token in the HTML or loaded scripts, expired and API-refused sessions, sign-out, starting a crawl
