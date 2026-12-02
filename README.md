@@ -969,11 +969,13 @@ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' localhost:8081/   # 307
 ```
 In a browser, open http://localhost:8081:
 1. You land on `/login`. A wrong password shows "Invalid username or password."
-2. Sign in as `viewer` (password `SEED_VIEWER_PASSWORD` from `.env`): the header shows `viewer viewer` and Sign out.
-3. Open http://localhost:8081/crawls: "You don't have access to this page" (HTTP **403**). The same for `/dlq`.
+2. Sign in as `viewer` (password `SEED_VIEWER_PASSWORD` from `.env`): the navy sidebar has Dashboard, Search and
+   Documents; the top bar shows `viewer`, a **Viewer** badge, the theme menu (Light / Dark / System) and Sign out.
+3. Open http://localhost:8081/crawls: "This page is for admins" inside the console (HTTP **403**). The same for `/dlq`.
 4. DevTools → Application → Cookies: `scraper_session` is **HttpOnly**, **Secure**, **SameSite=Lax**, and its value is
    an unreadable seal (no `eyJ…` token inside). In the console, `document.cookie` is `""`.
-5. Sign out → back on `/login`; `/` redirects there again. Sign in as `admin`: `/crawls` opens.
+5. Sign out → back on `/login`; `/` redirects there again. Sign in as `admin`: an **Admin** group (Crawls, Dead
+   letters) appears in the sidebar and `/crawls` opens. Below 768 px the sidebar becomes a menu button.
 
 **Why:**
 - **The token stays on the server:** the login form posts to a Server Action, which calls `POST /auth/token` from the web

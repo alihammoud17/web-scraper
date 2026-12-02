@@ -1,24 +1,25 @@
 import type { ReactNode } from "react";
+import { Sidebar } from "@/components/shell/sidebar";
+import { Topbar } from "@/components/shell/topbar";
+import { navFor } from "@/lib/auth/routes";
 import { requireSession } from "@/lib/server/session";
-import { logout } from "@/app/session-actions";
 
-/** Everything behind the login. A temporary header until the console shell (P11 step 6). */
+/** Everything behind the login: the navy sidebar, the top bar, and the page. */
 export default async function ConsoleLayout({ children }: Readonly<{ children: ReactNode }>) {
   const session = await requireSession();
+  const items = navFor(session.role);
   return (
-    <>
-      <header className="flex items-center justify-between gap-4 border-b px-4 py-2 text-sm">
-        <span className="font-semibold">Scraper console</span>
-        <span className="flex items-center gap-3">
-          <span>
-            {session.username} <span className="rounded border px-1.5 py-0.5 text-xs">{session.role}</span>
-          </span>
-          <form action={logout}>
-            <button type="submit" className="underline">Sign out</button>
-          </form>
-        </span>
-      </header>
-      {children}
-    </>
+    <div className="flex min-h-dvh">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-sm focus:bg-card focus:px-3 focus:py-2 focus:shadow-lg">
+        Skip to content
+      </a>
+      <Sidebar items={items} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar session={session} items={items} />
+        <main id="main" className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 md:px-6">
+          {children}
+        </main>
+      </div>
+    </div>
   );
 }

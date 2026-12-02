@@ -1,14 +1,20 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 /** Shown to a viewer who opens an admin page (proxy.ts answers 403 with it; the admin layout is the second check). */
 export function ForbiddenView() {
   return (
-    <main className="mx-auto grid max-w-prose gap-3 p-8">
-      <h1 className="text-2xl font-semibold">You don&apos;t have access to this page</h1>
-      <p>Crawl control and the dead-letter queue are for admins. You&apos;re signed in as a viewer.</p>
-      <p>
-        <Link href="/" className="underline">Back to the dashboard</Link>
+    <section className="grid max-w-[64ch] gap-3 py-4" aria-labelledby="forbidden-title">
+      <h1 id="forbidden-title" className="text-2xl font-semibold tracking-tight">This page is for admins</h1>
+      <p className="text-muted-foreground">
+        Starting and stopping crawls and retrying dead letters need the admin role. You&apos;re signed in as a viewer, so
+        you can follow crawls on the dashboard, search, and read documents.
       </p>
-    </main>
+      <div>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/">Back to the dashboard</Link>
+        </Button>
+      </div>
+    </section>
   );
 }
