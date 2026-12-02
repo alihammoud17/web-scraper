@@ -46,7 +46,6 @@ public sealed class PlaywrightFetcher(PlaywrightBrowser browser, ISiteCatalog si
         }
 
         await limiter.AcquireAsync(url.Authority, site.RateLimit, cancellationToken); // one token per navigation
-        var stopwatch = Stopwatch.StartNew();
         var context = await NewContextAsync(cancellationToken);
         IPage page;
         try
@@ -57,6 +56,11 @@ public sealed class PlaywrightFetcher(PlaywrightBrowser browser, ISiteCatalog si
         {
             throw new HttpRequestException($"The browser could not open a page for {url}: {exception.Message}", exception);
         }
+
+        // The deadline covers the navigation only. The first fetch also starts the browser (Playwright driver, Chromium,
+        // context), which takes seconds on a busy machine and is bounded by Playwright's own launch timeout; counting it
+        // here left the first navigation a fraction of its deadline.
+        var stopwatch = Stopwatch.StartNew();
 
         // Playwright calls take no cancellation token: closing the page aborts whatever it is waiting for.
         await using var abort = cancellationToken.Register(() => _ = page.CloseAsync());

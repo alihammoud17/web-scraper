@@ -11,6 +11,15 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Fixed
+- **The browser fetcher's first navigation no longer loses its deadline to the browser start-up.** The per-navigation
+  deadline (`Crawler__AttemptTimeoutSeconds`) started before the browser context was fetched, so the first fetch in a
+  worker counted the start of the Playwright driver, Chromium and the context against it. On a busy CI runner that left
+  210 ms of a 5 s test deadline, and `PlaywrightFetcherTests.Every_navigation_takes_exactly_one_rate_limit_token` failed
+  intermittently on `main`. The deadline now starts once the page is open (start-up stays bounded by Playwright's launch
+  timeout). Regression test `A_cold_browser_start_does_not_count_against_the_navigation_deadline` (fails without the
+  fix: about 1,100 of 1,105 ms counted).
+
 ### Added
 - P11 plan (`docs/plans/2026-12-01-p11-web-ui.md`): a Next.js web UI (login, dashboard, search, document pages) that
   replaces the Blazor template, with a BFF session cookie, types generated from the API's OpenAPI document, polling, and

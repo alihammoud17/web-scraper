@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Scraper.Application.Crawling;
 
@@ -119,6 +120,25 @@ public sealed partial class PlaywrightFetcherTests : IAsyncLifetime
         await _site.Fetcher(_browser).FetchAsync(new FetchRequest(_site.Url("/js/1")), CancellationToken.None);
 
         Assert.True(_browser.IsStarted);
+    }
+
+    [BrowserFact]
+    public async Task A_cold_browser_start_does_not_count_against_the_navigation_deadline()
+    {
+        // The deadline and FetchResult.Elapsed share one stopwatch. On the first fetch the browser starts (Playwright
+        // driver, Chromium, context: hundreds of ms, seconds on a busy CI runner); that time must not be part of it, or
+        // a slow start eats the navigation's deadline (CI: "took longer than 5 s: Timeout 210ms exceeded" on /js/1).
+        var fetcher = _site.Fetcher(_browser);
+        Assert.False(_browser.IsStarted);
+
+        var wall = Stopwatch.StartNew();
+        var cold = await fetcher.FetchAsync(new FetchRequest(_site.Url("/js/1")), CancellationToken.None);
+        var startUp = wall.Elapsed - cold.Elapsed; // what the fetch spent outside its deadline
+
+        Assert.True(_browser.IsStarted);
+        Assert.Equal(200, cold.StatusCode);
+        Assert.True(startUp >= TimeSpan.FromMilliseconds(50),
+            $"the first fetch took {wall.Elapsed.TotalMilliseconds:0} ms, {cold.Elapsed.TotalMilliseconds:0} ms of it inside the deadline: browser start-up counted against it");
     }
 
     [GeneratedRegex("""<a href="(/js/\d+)">""")]
