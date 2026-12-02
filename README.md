@@ -992,6 +992,35 @@ In a browser, open http://localhost:8081:
   Docker. Opened through another host name or a LAN IP over plain HTTP, the browser drops it and login loops; use
   `localhost` (or HTTPS).
 
+#### 13.2 The live dashboard, crawls and dead letters
+**Shows:** the dashboard renders on the server, then keeps itself current by polling every 5 s, only while the tab is
+visible. Admins also start and stop crawls and retry dead letters; viewers only watch.
+```bash
+docker compose up -d worker testsite      # something to crawl, and a worker to do it
+```
+1. Sign in as `admin`. The dashboard shows a health line (PostgreSQL, Redis, RabbitMQ, tasks waiting, workers), the
+   latest crawl as a strip and six status cells (queued, in progress, succeeded, skipped, failed and retrying,
+   dead-lettered), recent errors, recent crawls, **Start a crawl** and **Dead letters**.
+2. Start a crawl: Site **Scraper Test Site**, Mode **Full**, **Start crawl** → "Started a full crawl of testsite with 1
+   seed. Follow it live". Within seconds the strip and the counts move **without reloading the page**. (The site
+   select starts empty on purpose: no accidental crawl of a live site.)
+3. Switch to another tab for a while and come back: the counts catch up at once. DevTools → Network shows
+   `/bff/dashboard` about every 5 s while the tab is visible, and nothing while it is hidden. The browser never calls
+   `:8080`.
+4. **Crawls** lists every crawl (filters for site and status). Open the running one (its page polls too) and press
+   **Stop** → confirm → toast "Crawl stopped. Its remaining tasks are skipped without a request." → status Cancelled.
+5. **Dead letters** lists pages that failed for good (`scripts/demo-dlq.sh` makes one). **Retry** → confirm → "Requeued
+   from attempt 1. Its crawl is running again."
+6. Sign in as `viewer`: the same live panels, without Start a crawl, Dead letters or links to crawl pages.
+
+**Why:**
+- **Server first, then polling:** the page arrives complete (no spinner), and TanStack Query refetches the same data from
+  a GET route handler (`/bff/dashboard`) every 5 s; `refetchIntervalInBackground: false` stops it in a hidden tab.
+  Polling rather than server-sent events: counts change about once a second, and a 5 s poll needs no streaming
+  endpoint.
+- **Actions are Server Actions:** Start, Stop and Retry post to the web server, which checks the admin role and calls the
+  API with the session's token. A 401 from the API sends the browser through `/session-expired` to the login page.
+
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 
 ## Troubleshooting

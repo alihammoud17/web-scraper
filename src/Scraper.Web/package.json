@@ -17,6 +17,7 @@
     "gen:api": "openapi-typescript ../Scraper.Api/openapi.json --output src/lib/api/schema.d.ts"
   },
   "dependencies": {
+    "@tanstack/react-query": "5.108.4",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "iron-session": "9.1.1",
