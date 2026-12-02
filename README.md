@@ -1,7 +1,7 @@
 # Distributed Web Scraper
 
 A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
-Redis state, results go into PostgreSQL, and a Blazor dashboard shows them.
+Redis state, results go into PostgreSQL, and a Next.js web UI (being built in P11) shows them.
 
 **Status:** Phase 1, P10 authenticated API and full-text search done (milestone M4, serving): stateless workers consume a
 RabbitMQ work queue, crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers,
@@ -53,7 +53,7 @@ flowchart TB
 
     subgraph front["Entry points"]
         direction LR
-        web["Web dashboard<br/>Blazor · :8081"]
+        web["Web UI · :8081<br/>Next.js, server-side<br/>API calls only"]
         api["API · :8080 · JWT roles<br/>/auth/token · /crawls · /documents ·<br/>/search · /pages · /dlq · /health"]
         migrator["migrator<br/>applies migrations, seeds<br/>the users, then exits"]
     end
@@ -115,7 +115,6 @@ flowchart BT
     contracts["Scraper.Contracts<br/>API DTOs only"]
     apihost["Scraper.Api"]
     workerhost["Scraper.Worker"]
-    webhost["Scraper.Web"]
 
     app --> domain
     infra --> app
@@ -124,10 +123,10 @@ flowchart BT
     apihost --> contracts
     workerhost --> infra
     workerhost --> browser
-    webhost --> contracts
 ```
 Arrows point to what a project depends on. **Domain and Application never reference a database, queue, browser or web
-framework.** Only the Worker references the browser project, which keeps Playwright out of the API image. An
+framework.** The web UI (`src/Scraper.Web`) is not a .NET project: it's a Next.js app that talks to the API over HTTP and
+gets its types from the API's OpenAPI document (P11). Only the Worker references the browser project, which keeps Playwright out of the API image. An
 architecture test (`ArchitectureTests.cs`) enforces these rules.
 
 ## Prerequisites
@@ -146,6 +145,7 @@ architecture test (`ArchitectureTests.cs`) enforces these rules.
    | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database |
    | `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | Queue |
    | `JWT_SIGNING_KEY` (32+ characters), `SEED_ADMIN_PASSWORD`, `SEED_VIEWER_PASSWORD` | Auth: the migrator stores users `admin` and `viewer` with hashes of these passwords; the API signs its tokens with the key |
+   | `SESSION_SECRET` (32+ characters) | Web UI: seals the session cookie that holds the API token |
    | `CRAWLER_USER_AGENT` | The bot's name plus a real contact address; every site sees it |
    | `CRAWLER_PROBE_URL` | Optional; leave empty (see [Manual testing, step 9](#9-shared-rate-limit-8-workers-one-site-budget)) |
    | `QUEUE_MAX_ATTEMPTS`, `QUEUE_RETRY_DELAYS`, `CRAWLER_ATTEMPT_TIMEOUT_SECONDS` | Optional retry tuning (defaults 5 attempts; 5 s, 30 s, 2 min, 10 min; 30 s). The demo scripts set short values themselves |
@@ -170,7 +170,7 @@ architecture test (`ArchitectureTests.cs`) enforces these rules.
 | API health | http://localhost:8080/health |
 | API reference (Scalar) | http://localhost:8080/scalar |
 | OpenAPI document | http://localhost:8080/openapi/v1.json |
-| Web dashboard | http://localhost:8081 |
+| Web UI (Next.js; being built in P11) | http://localhost:8081 |
 | RabbitMQ management | http://localhost:15672 (credentials from `.env`) |
 | PostgreSQL (from the host) | `localhost:5434` (database, user and password from `.env`) |
 | Redis (from the host) | `localhost:6381` |

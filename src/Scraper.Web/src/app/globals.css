@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* Design tokens arrive in P11 step 6 (frontend-design). Until then: system colours, light and dark. */
+:root {
+  color-scheme: light dark;
+}

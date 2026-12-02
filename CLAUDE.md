@@ -18,8 +18,8 @@ Compliance notes per site: `docs/compliance/sites.md` (never crawl the forum's u
 cite source and licence, never bypass a bot challenge, never crawl Artifact Hub during an announced maintenance window),
 including the **Phase 2 compliance gate**.
 
-Stack: .NET 10 / C# 14, ASP.NET Core minimal API, Worker Service, Blazor Web App (Interactive
-Server), RabbitMQ 4 (quorum queues + DLX) via raw `RabbitMQ.Client` 7 (no MassTransit), Redis,
+Stack: .NET 10 / C# 14, ASP.NET Core minimal API, Worker Service; web UI in Next.js 16 (TypeScript, Node 26, pnpm;
+P11, replacing the never-built Blazor app; ADR 0017 in step 12), RabbitMQ 4 (quorum queues + DLX) via raw `RabbitMQ.Client` 7 (no MassTransit), Redis,
 PostgreSQL 17 + EF Core (Npgsql), Microsoft.Playwright (worker only), AngleSharp, xUnit (plain
 asserts, **no FluentAssertions**), GitHub Actions. Auth (P10, ADR 0008): API-issued JWT with `admin` /
 `viewer` roles, users seeded (PBKDF2 hashes) by the migrator from env vars. Search (P10, ADR 0016): PostgreSQL `tsvector`
@@ -55,7 +55,8 @@ src/Scraper.Api                     minimal API: /health (anonymous, +queueLengt
                                     Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), Policies (viewer, admin), AuthEndpoints;
                                     OpenApi/: Bearer scheme + per-operation requirement (Scalar authorizes)
 src/Scraper.Worker                  CrawlTaskConsumerService, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
-src/Scraper.Web                     Blazor dashboard; calls the API via named HttpClient "Api"
+src/Scraper.Web                     Next.js app (not a .NET project; own package.json, pnpm, Node 26): App Router, BFF session,
+                                    calls the API server-side only (API_BASE_URL); P11 in progress
 tools/Scraper.TestSite              local site: robots.txt, /pages, /tree (585 pages), failure endpoints (/delay, /flaky, /hang, /fail), /editable,
                                     /js pages (links added by script; JsPages.cs), HIT log (with host). Four sites in one container: testsite:8080
                                     (5 req/s) and the compose aliases testsite-bench:8080 (200 req/s, benchmark), testsite-versions:8080 (/editable
@@ -119,7 +120,7 @@ changelog lists the *what* across the project.
   (`${VAR:?missing}` for secrets). `.env` is git-ignored.
 - Current settings: `ConnectionStrings__Postgres`, `ConnectionStrings__Redis`, `RabbitMQ__Host`,
   `RabbitMQ__Username`, `RabbitMQ__Password`, `Jwt__SigningKey`, `Seed__AdminPassword`,
-  `Seed__ViewerPassword`, `Crawler__UserAgent`, `Crawler__ProbeUrl` (optional, worker), `Api__BaseUrl`,
+  `Seed__ViewerPassword`, `Crawler__UserAgent`, `Crawler__ProbeUrl` (optional, worker), web: `API_BASE_URL`, `SESSION_SECRET`,
   and optional worker tuning `Queue__MaxAttempts`, `Queue__RetryDelays`, `Crawler__AttemptTimeoutSeconds` (also the
   browser's per-navigation deadline). Tests: `SCRAPER_TEST_REDIS`, `SCRAPER_TEST_POSTGRES`, `SCRAPER_TEST_RABBITMQ`,
   `SCRAPER_TEST_BROWSER=1` (needs Chromium for the pinned Playwright version).
@@ -157,7 +158,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P9: JS rendering (Playwright fetcher for Artifact Hub, browser sites in `POST /crawls`) and pagination-aware depth for the forum (500+ pages)
 - **M4 Serving**
   - [x] P10: API: JWT roles, the brief's endpoints with their exact paths, full-text search
-  - [ ] P11: Web UI (Blazor dashboard pages)
+  - [ ] P11: Web UI in Next.js (login, dashboard, search, document pages; BFF session; replaces the Blazor template)
 - **M5 Evaluation & delivery**
   - [ ] P12: Benchmark (1/2/4 workers) and sample data export
   - [ ] P13: Report and video
@@ -167,4 +168,5 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
 ## Commands
 `dotnet build` · `dotnet test` · `dotnet format --verify-no-changes` ·
 `docker compose up --build` · `docker compose up -d --scale worker=4` · `docker compose down -v`
+Web (in `src/Scraper.Web`, Node 26 + pnpm 12.25.1): `pnpm install` · `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build`
 Migrations: `dotnet ef migrations add <Name> --project src/Scraper.Infrastructure --startup-project src/Scraper.Infrastructure --output-dir Persistence/Migrations`

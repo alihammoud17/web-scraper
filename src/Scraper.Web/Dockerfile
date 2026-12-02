@@ -1,20 +1,34 @@
-# Build context is the repository root: docker build -f src/Scraper.Web/Dockerfile .
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-WORKDIR /src
+# Next.js web UI (P11, ADR 0017). Build context: src/Scraper.Web (docker compose sets it).
+# Three stages: install dependencies, build the standalone server, run it on a small non-root image.
+# Node 26 (LTS) on Alpine; pnpm is installed explicitly because Node 25+ no longer bundles Corepack, and its version
+# must equal "packageManager" in package.json.
+ARG NODE_IMAGE=node:26-alpine3.24
 
-# Restore first, from project files only, so this layer stays cached until a dependency changes.
-COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
-COPY src/Scraper.Contracts/Scraper.Contracts.csproj src/Scraper.Contracts/
-COPY src/Scraper.Web/Scraper.Web.csproj src/Scraper.Web/
-RUN dotnet restore src/Scraper.Web/Scraper.Web.csproj
-
-COPY src/Scraper.Contracts/ src/Scraper.Contracts/
-COPY src/Scraper.Web/ src/Scraper.Web/
-RUN dotnet publish src/Scraper.Web/Scraper.Web.csproj -c Release -o /app --no-restore
-
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM ${NODE_IMAGE} AS base
+RUN npm install -g pnpm@12.25.1
 WORKDIR /app
-COPY --from=build /app .
-# Run as the image's built-in non-root user.
-USER $APP_UID
-ENTRYPOINT ["dotnet", "Scraper.Web.dll"]
+ENV NEXT_TELEMETRY_DISABLED=1
+
+FROM base AS deps
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+
+FROM base AS build
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN pnpm build
+
+# output: 'standalone' traces only the files the server needs; static assets are copied next to it.
+FROM ${NODE_IMAGE} AS runtime
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=8080 \
+    HOSTNAME=0.0.0.0
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+COPY --from=build --chown=node:node /app/public ./public
+# The official image's built-in non-root user.
+USER node
+EXPOSE 8080
+CMD ["node", "server.js"]

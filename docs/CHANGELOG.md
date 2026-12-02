@@ -23,6 +23,25 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   types. `OpenApiSnapshotTests` fails when it differs from what the API serves; regenerate with
   `SCRAPER_UPDATE_OPENAPI=1 dotnet test --filter OpenApiSnapshot`.
 
+- **Next.js web app scaffold** in `src/Scraper.Web` (P11 step 3): Next 16.4.6 (App Router, `output: 'standalone'`,
+  `typedRoutes`), React 19.3, TypeScript 6.0.3 in strict mode (plus `noUncheckedIndexedAccess`,
+  `exactOptionalPropertyTypes`), Tailwind CSS 4, shadcn/ui config (`components.json`, `cn()`), ESLint 9 with
+  `eslint-config-next` (warnings fail), Vitest. Pinned: `packageManager: pnpm@12.25.1`, `engines.node >=26 <27`, `.nvmrc`.
+  A placeholder page until the console shell (step 6).
+- **Web Dockerfile** (P11 step 3): three stages on `node:26-alpine3.24` (pnpm installed explicitly: Node 26 has no
+  Corepack), standalone server as the non-root `node` user on port 8080; `sharp`/libvips kept out of the output (no
+  `next/image` optimization). 68 MB compressed (the base image is 65 MB of it).
+- CI job `web` (P11 step 3): Node and pnpm from the pinned versions, `pnpm install --frozen-lockfile`, lint, typecheck,
+  unit tests, build.
+
+### Removed
+- **The Blazor project** (`src/Scraper.Web` as a .NET project, P11 step 3): it was still the unmodified template
+  (Counter, Weather) and is replaced by the Next.js app; removed from `DistributedScraper.slnx`.
+
+### Configuration
+- `SESSION_SECRET` (new, in `.env.example` and compose for `web`): seals the web UI's session cookie.
+- The `web` service builds from `src/Scraper.Web` and gets `API_BASE_URL: http://api:8080` (replaces `Api__BaseUrl`).
+
 ### Changed
 - The OpenAPI document no longer lists `servers` (P11 step 2): it named whichever host served it (`localhost:8080`, the
   test host), which made the document depend on the caller. Scalar uses the current origin.
