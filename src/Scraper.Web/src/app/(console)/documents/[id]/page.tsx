@@ -47,8 +47,8 @@ export default async function DocumentPage({ params }: PageProps<"/documents/[id
   const siteName = sites.find((s) => s.id === doc.siteId)?.name ?? doc.siteId;
 
   return (
-    <article className="grid gap-6">
-      <header className="grid gap-2 border-b pb-4">
+    <article className="grid grid-cols-[minmax(0,1fr)] gap-6">
+      <header className="grid grid-cols-[minmax(0,1fr)] gap-2 border-b pb-4">
         <p className="text-sm"><Link href="/documents" className="text-primary underline-offset-2 hover:underline">Documents</Link></p>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">{doc.title}</h1>
@@ -72,7 +72,7 @@ export default async function DocumentPage({ params }: PageProps<"/documents/[id
           </p>
         )}
       </header>
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {doc.blocks.length > 0 ? <BlockRenderer blocks={doc.blocks} /> : <p className="text-muted-foreground">This version has no content blocks.</p>}
         <aside className="grid content-start gap-4">
           <Aside title="Versions"><VersionList documentId={doc.id} versions={versions} now={now} /></Aside>

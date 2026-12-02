@@ -128,7 +128,8 @@ app.MapPost("/fail/{key}/heal", (string key) =>
 });
 
 // /editable/{id}: a page whose content can be changed with POST (body = new text) and removed with DELETE (then it
-// answers 410 Gone until a POST brings it back). Sends ETag / Last-Modified and answers 304 to a matching If-None-Match,
+// answers 410 Gone until a POST brings it back). A body posted as text/html is served as HTML (tables, code blocks:
+// the web UI's end-to-end tests use it); any other body is plain text, HTML-encoded. Sends ETag / Last-Modified and answers 304 to a matching If-None-Match,
 // for incremental crawls, content versioning and removed-page detection.
 app.MapGet("/editable/{id}", (string id, HttpRequest request, HttpResponse response) =>
 {
@@ -142,15 +143,16 @@ app.MapGet("/editable/{id}", (string id, HttpRequest request, HttpResponse respo
     response.Headers.LastModified = page.ModifiedAt.ToString("R", CultureInfo.InvariantCulture);
     return request.Headers.IfNoneMatch.ToString() == etag
         ? Results.StatusCode(304)
-        : Page($"Editable {id}", $"<p>{System.Net.WebUtility.HtmlEncode(page.Text)}</p><p>Version {page.Version}.</p>");
+        : Page($"Editable {id}", page.Html ? $"{page.Text}<p>Version {page.Version}.</p>" : $"<p>{System.Net.WebUtility.HtmlEncode(page.Text)}</p><p>Version {page.Version}.</p>");
 });
 app.MapPost("/editable/{id}", async (string id, HttpRequest request) =>
 {
     using var reader = new StreamReader(request.Body);
     var text = await reader.ReadToEndAsync();
+    var html = request.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true;
     var page = editable.AddOrUpdate(id,
-        _ => new EditablePage(text, 1, DateTimeOffset.UtcNow),
-        (_, old) => new EditablePage(text, old.Version + 1, DateTimeOffset.UtcNow));
+        _ => new EditablePage(text, 1, DateTimeOffset.UtcNow, Html: html),
+        (_, old) => new EditablePage(text, old.Version + 1, DateTimeOffset.UtcNow, Html: html));
     return Results.Ok(new { page.Version });
 });
 app.MapDelete("/editable/{id}", (string id) =>
@@ -178,4 +180,4 @@ static IResult Page(string title, string body) => Results.Content($"""
     </html>
     """, "text/html");
 
-internal sealed record EditablePage(string Text, int Version, DateTimeOffset ModifiedAt, bool Deleted = false);
+internal sealed record EditablePage(string Text, int Version, DateTimeOffset ModifiedAt, bool Deleted = false, bool Html = false);

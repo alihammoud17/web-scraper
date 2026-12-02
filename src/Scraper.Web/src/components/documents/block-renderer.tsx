@@ -22,7 +22,7 @@ export async function BlockRenderer({ blocks }: { readonly blocks: readonly Bloc
 }
 
 export function BlockList({ blocks, highlighted }: { readonly blocks: readonly BlockDto[]; readonly highlighted?: ReadonlyMap<number, ReactNode | null> }) {
-  return <div className="grid max-w-[78ch] gap-4">{blocks.map((block) => <Block key={block.ordinal} block={block} highlighted={highlighted?.get(block.ordinal)} />)}</div>;
+  return <div className="grid max-w-[78ch] grid-cols-[minmax(0,1fr)] gap-4">{blocks.map((block) => <Block key={block.ordinal} block={block} highlighted={highlighted?.get(block.ordinal)} />)}</div>;
 }
 
 function Block({ block, highlighted }: { readonly block: BlockDto; readonly highlighted: ReactNode | null | undefined }) {
