@@ -75,6 +75,40 @@ jobs:
           SCRAPER_TEST_RABBITMQ: amqp://test:test@localhost:5672/
           SCRAPER_TEST_BROWSER: "1"
 
+  # The Next.js web UI (P11): Node and pnpm from the versions pinned in src/Scraper.Web (.nvmrc, packageManager).
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/Scraper.Web
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: src/Scraper.Web/package.json
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: src/Scraper.Web/.nvmrc
+          cache: pnpm
+          cache-dependency-path: src/Scraper.Web/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
   docker:
     runs-on: ubuntu-latest
     steps:

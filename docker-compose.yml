@@ -110,12 +110,13 @@ services:
     depends_on: *app-deps
     stop_grace_period: 30s # time to finish in-flight work once queue consumers exist
 
+  # Next.js web UI (P11). It calls the API server-side only; SESSION_SECRET seals the session cookie.
   web:
     build:
-      context: .
-      dockerfile: src/Scraper.Web/Dockerfile
+      context: src/Scraper.Web
     environment:
-      Api__BaseUrl: http://api:8080
+      API_BASE_URL: http://api:8080
+      SESSION_SECRET: ${SESSION_SECRET:?missing}
     ports:
       - "8081:8080"
     depends_on:

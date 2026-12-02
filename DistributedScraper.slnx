@@ -6,7 +6,6 @@
     <Project Path="src/Scraper.Domain/Scraper.Domain.csproj" />
     <Project Path="src/Scraper.Infrastructure.Browser/Scraper.Infrastructure.Browser.csproj" />
     <Project Path="src/Scraper.Infrastructure/Scraper.Infrastructure.csproj" />
-    <Project Path="src/Scraper.Web/Scraper.Web.csproj" />
     <Project Path="src/Scraper.Worker/Scraper.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">
