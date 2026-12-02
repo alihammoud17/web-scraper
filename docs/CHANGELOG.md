@@ -48,6 +48,19 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   - placeholder console, crawls and DLQ pages until steps 6–7;
   - unit tests for sealing, expiry, cookie attributes, every route decision, `safeNext`, the role navigation and the
     login form.
+- **Live dashboard, crawls and dead letters in the web UI** (P11 step 7):
+  - the dashboard renders on the server, then TanStack Query 5.108.4 polls `GET /bff/dashboard` every 5 s while the tab
+    is visible (none while hidden, at once on return): a health line from `/health` (read even when it answers 503),
+    the latest crawl as a proportional strip plus six status cells in a fixed order (a Jenkins-style stage view), its
+    recent errors, and recent crawls;
+  - admins: **Start a crawl** (site from `GET /sites`, nothing pre-selected; Full or Incremental) and a dead-letter
+    preview with a confirmed **Retry**;
+  - admin pages: `/crawls` (site and status filters, paging, **Stop** on running crawls), `/crawls/[id]` (live while it
+    runs, polling `/bff/crawls/[id]`, with its errors) and `/dlq` (paged, confirmed Retry);
+  - Server Actions `startCrawl`, `cancelCrawl`, `retryDeadLetter` (role checked again on the server; an API 401 →
+    `/session-expired`); GET-only polling routes that answer 401 without a session;
+  - relative times computed against the data's own timestamp (no hydration mismatch); unit and component tests for the
+    formatting, the status helpers, the stage strip, the dashboard's data assembly and the start-crawl form.
 - **Console shell, themes and design system** (P11 step 6): design tokens grounded in Jenkins (butler-navy sidebar,
   success in Jenkins's blue rather than green, bow-tie red for failures; light and dark sets, AA contrast), Archivo
   (semi-condensed for navigation and dense cells) with JetBrains Mono for URLs and code, self-hosted through
