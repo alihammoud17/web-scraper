@@ -30,7 +30,7 @@
   - CHANGELOG `Unreleased` → `[P11 · M4] Web UI in Next.js: 2026-12-02 (PR #9, fix PR #10)`, plus a new empty
     `Unreleased`.
   - Plan index: P11 ✅ (PR #9), P12 🔄 with a link to this file. P11 plan: close-out entry. This plan file is added.
-- [ ] 2. `feat(scripts): measure benchmark runs from fetch timestamps` (`scripts/benchmark-tree.sh`)
+- [x] 2. `feat(scripts): measure benchmark runs from fetch timestamps` (`scripts/benchmark-tree.sh`)
   - An unmeasured **warm-up crawl** of `/tree/<key>w?depth=1` (9 pages) after the workers are recreated (JIT, connection pools).
   - Metrics from the database:
     - `span_s` = max(`fetched_at`) − `crawl_jobs.started_at`;
@@ -188,3 +188,15 @@ script checks (PASS/FAIL, like the other demo scripts):
     `Unreleased`; index P11 ✅ (PR #9), P12 🔄; the P11 plan's status names both PRs and has a close-out entry.
   - Verified: `git diff` touches only the CHANGELOG heading block, the two index rows, the P11 plan's status and its new
     entry (docs only, no build needed).
+- **2026-12-02: step 2, benchmark runs timed from the database; the post-fetch metric replaced.**
+  - **`post_fetch_ms_p50` dropped:** the first run printed 0.0 ms. `ProcessCrawlTask.CompleteAsync` gets the fetch time
+    as its `at` (`ProcessCrawlTask.cs:84-86`), so a successful task's `completed_at` *is* its `fetched_at`, and the
+    difference measures nothing. Replaced by **`cycle_ms` = span × workers / 585**: the time one worker spends per page.
+    Anything above the 50 ms latency is overhead per page (queue, extraction, commit); if it grows with the worker
+    count, the workers contend (database, CPU). Changing the store to record a separate completion time would be a .NET
+    change, which the plan rules out.
+  - The warm-up crawl uses the key `w<key>` (not `<key>w`), so the per-worker log count (`/tree/<key>`) doesn't count
+    warm-up tasks.
+  - Verified on the rebuilt stack: `BENCH_OUT=… scripts/benchmark-tree.sh 1 bench` → PASS, 37.5 s = 936 pages/min,
+    cycle 64.1 ms; `… 4 bench` → PASS, 8.7 s = 4034 pages/min, cycle 59.5 ms, 145–147 tasks per worker. Both CSV rows
+    written with a single header.
