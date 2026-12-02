@@ -162,3 +162,17 @@
     }
   }
 }
+
+/* Shiki (server-side highlighting, P11 step 9): colours arrive as CSS variables, light and dark. */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark);
+}
+.shiki {
+  background: transparent !important;
+}
+
