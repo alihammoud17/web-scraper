@@ -116,6 +116,10 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # Nothing server-only (setting names, the token's field, the session library) may reach a browser chunk.
+      - name: No secrets in the client bundle
+        run: pnpm check:bundle
+
   docker:
     runs-on: ubuntu-latest
     steps:
