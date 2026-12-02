@@ -26,7 +26,37 @@ public static class DocumentEndpoints
             .WithSummary("A document's versions, newest first (one per distinct content hash).")
             .Produces<IReadOnlyList<DocumentVersionSummary>>()
             .ProducesProblem(StatusCodes.Status404NotFound);
+        documents.MapGet("/{id:guid}/versions/{number:int}", VersionAsync)
+            .WithName("GetDocumentVersion")
+            .WithSummary("One version of a document with its ordered blocks, for comparing two versions.")
+            .Produces<DocumentVersionResponse>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        documents.MapGet("/{id:guid}/metrics", MetricsAsync)
+            .WithName("GetDocumentMetrics")
+            .WithSummary("A document's metrics snapshots (likes, views, replies, stars), newest first. limit: 1–200, default 50.")
+            .Produces<IReadOnlyList<MetricsDto>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
         return app;
+    }
+
+    public const int DefaultMetricsLimit = 50;
+    public const int MaxMetricsLimit = 200;
+
+    private static async Task<IResult> VersionAsync(Guid id, int number, DocumentQueries queries, CancellationToken cancellationToken) =>
+        await queries.VersionAsync(id, number, cancellationToken) is { } version
+            ? Results.Ok(version)
+            : Results.Problem($"No version {number} of document {id}.", statusCode: StatusCodes.Status404NotFound);
+
+    private static async Task<IResult> MetricsAsync(Guid id, DocumentQueries queries, CancellationToken cancellationToken, int? limit = null)
+    {
+        if (limit is < 1 or > MaxMetricsLimit)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["limit"] = [$"Must be between 1 and {MaxMetricsLimit}."] });
+        }
+        return await queries.MetricsAsync(id, limit ?? DefaultMetricsLimit, cancellationToken) is { } metrics
+            ? Results.Ok(metrics)
+            : Results.Problem($"No document {id}.", statusCode: StatusCodes.Status404NotFound);
     }
 
     private static async Task<IResult> ListAsync(

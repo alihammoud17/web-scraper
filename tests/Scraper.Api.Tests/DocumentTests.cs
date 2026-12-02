@@ -175,6 +175,61 @@ public sealed class DocumentTests(DocumentFixture fixture) : IClassFixture<Docum
     }
 
     [PostgresFact]
+    public async Task One_version_comes_with_its_own_blocks()
+    {
+        var first = await Viewer.GetFromJsonAsync<DocumentVersionResponse>($"/documents/{fixture.Pipeline}/versions/1");
+        var second = await Viewer.GetFromJsonAsync<DocumentVersionResponse>($"/documents/{fixture.Pipeline}/versions/2");
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.Equal((1, false, T0), (first.VersionNumber, first.IsCurrent, first.CapturedAt));
+        Assert.Equal((2, true), (second.VersionNumber, second.IsCurrent));
+        Assert.Equal("First text.", first.Blocks[1].Text);
+        Assert.Equal("Changed text.", second.Blocks[1].Text);
+        Assert.Equal(["heading", "paragraph", "table", "code", "list"], first.Blocks.Select(b => b.Type));
+        Assert.Equal(fixture.Pipeline, first.DocumentId);
+        Assert.NotEqual(first.ContentHash, second.ContentHash);
+    }
+
+    [PostgresFact]
+    public async Task An_unknown_version_or_document_is_404()
+    {
+        Assert.Equal(HttpStatusCode.NotFound, (await Viewer.GetAsync($"/documents/{fixture.Pipeline}/versions/3")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Viewer.GetAsync($"/documents/{Guid.CreateVersion7()}/versions/1")).StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task Metrics_snapshots_come_newest_first_with_a_limit()
+    {
+        var all = await Viewer.GetFromJsonAsync<List<MetricsDto>>($"/documents/{fixture.Pipeline}/metrics");
+        var latest = await Viewer.GetFromJsonAsync<List<MetricsDto>>($"/documents/{fixture.Pipeline}/metrics?limit=1");
+        var none = await Viewer.GetFromJsonAsync<List<MetricsDto>>($"/documents/{fixture.Other}/metrics");
+
+        Assert.NotNull(all);
+        Assert.Equal([5L, 3L], all.Select(m => m.Likes));
+        Assert.Equal([T0.AddDays(1), T0], all.Select(m => m.CapturedAt));
+        Assert.Equal([5L], latest!.Select(m => m.Likes));
+        Assert.Empty(none!);
+    }
+
+    [PostgresTheory]
+    [InlineData("limit=0")]
+    [InlineData("limit=201")]
+    public async Task A_metrics_limit_out_of_range_is_a_400(string query)
+    {
+        var response = await Viewer.GetAsync($"/documents/{fixture.Pipeline}/metrics?{query}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("\"limit\"", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [PostgresFact]
+    public async Task Metrics_of_an_unknown_document_are_404()
+    {
+        Assert.Equal(HttpStatusCode.NotFound, (await Viewer.GetAsync($"/documents/{Guid.CreateVersion7()}/metrics")).StatusCode);
+    }
+
+    [PostgresFact]
     public async Task Unknown_documents_are_404()
     {
         Assert.Equal(HttpStatusCode.NotFound, (await Viewer.GetAsync($"/documents/{Guid.CreateVersion7()}")).StatusCode);

@@ -22,7 +22,10 @@ public class OpenApiTests
         "GET /documents",
         "GET /documents/{id}",
         "GET /documents/{id}/versions",
+        "GET /documents/{id}/versions/{number}",
+        "GET /documents/{id}/metrics",
         "GET /search",
+        "GET /sites",
         "GET /dlq",
         "POST /dlq/{id}/retry",
     ];

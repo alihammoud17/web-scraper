@@ -41,7 +41,10 @@ public static class EndpointMatrix
         new("GET", "/documents", "/documents", Access.Viewer),
         new("GET", "/documents/{id:guid}", $"/documents/{AnyId}", Access.Viewer),
         new("GET", "/documents/{id:guid}/versions", $"/documents/{AnyId}/versions", Access.Viewer),
+        new("GET", "/documents/{id:guid}/versions/{number:int}", $"/documents/{AnyId}/versions/1", Access.Viewer),
+        new("GET", "/documents/{id:guid}/metrics", $"/documents/{AnyId}/metrics", Access.Viewer),
         new("GET", "/search", "/search?q=pipeline", Access.Viewer),
+        new("GET", "/sites", "/sites", Access.Viewer),
         new("GET", "/dlq", "/dlq", Access.Admin),
         new("POST", "/dlq/{id:guid}/retry", $"/dlq/{AnyId}/retry", Access.Admin),
     ];
