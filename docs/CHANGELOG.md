@@ -26,6 +26,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   the sample-data export (100+ cleaned documents per site as JSON, with licence notices and licence URLs).
 
 ### Changed
+- **`scripts/benchmark-tree.sh` times runs from the database** (P12 step 2), not with `date +%s` (whole seconds, ±10 %
+  on a 10 s run): time = the job's last `fetched_at` − `crawl_jobs.started_at`, reported as pages/min, with
+  `finished_at − started_at` as a cross-check and the time per page per worker (span × workers / 585). A 9-page warm-up
+  crawl (not measured) runs first after the workers start. `BENCH_OUT=<csv>` appends one row per run (`BENCH_RUN`
+  numbers it). The PASS checks are unchanged.
 - P11 closed out: its items moved from `Unreleased` into `[P11 · M4] … (PR #9)` below, including fix PR #10; the plan
   index marks it done.
 
