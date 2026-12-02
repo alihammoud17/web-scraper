@@ -1021,6 +1021,20 @@ docker compose up -d worker testsite      # something to crawl, and a worker to 
 - **Actions are Server Actions:** Start, Stop and Retry post to the web server, which checks the admin role and calls the
   API with the session's token. A 401 from the API sends the browser through `/session-expired` to the login page.
 
+#### 13.3 Search
+**Shows:** full-text search across all three sites from the UI, with the matches highlighted. Run
+`scripts/demo-content.sh` first for real jenkins.io and forum content.
+1. **Search** without words shows how to search (quotes, minus, `or`).
+2. Search `withCredentials`: a few documents, each with its site, URL, the snippet with **withCredentials** highlighted,
+   and when it last changed. The URL is a plain GET (`/search?q=withCredentials`), so results can be bookmarked.
+3. Search `"declarative pipeline" -scripted` with Site **jenkins.io**: only pages with that phrase and without the word.
+4. Search `pipeline`: a pager ("21–40 of 122 documents", Previous / Next).
+
+**Why:** the snippets come from PostgreSQL's `ts_headline` through the API, already HTML-encoded with the matches in
+`<mark>`; the web server still passes them through an allowlist (`sanitize-html`: `<mark>` only, every other tag
+escaped to text) before rendering. That snippet component is the only place in the app allowed to render raw HTML (an
+ESLint rule refuses it anywhere else).
+
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 
 ## Troubleshooting

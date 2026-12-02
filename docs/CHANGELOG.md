@@ -48,6 +48,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   - placeholder console, crawls and DLQ pages until steps 6–7;
   - unit tests for sealing, expiry, cookie attributes, every route decision, `safeNext`, the role navigation and the
     login form.
+- **Search in the web UI** (P11 step 8): `/search` is a plain GET form (words, site from `/sites`, page), so it works
+  without JavaScript and every result page has its own URL; each hit shows the title (to the document), site, kind, URL,
+  the highlighted snippet and when it changed; guidance for an empty query, a message for no matches, a pager. Snippets
+  pass through an allowlist sanitizer server-side (`sanitize-html` 2.18.2: `<mark>` only, no attributes, other tags
+  escaped); ESLint's `react/no-danger` allows raw HTML in that one component only. Tests for the sanitizer and a hit.
 - **Live dashboard, crawls and dead letters in the web UI** (P11 step 7):
   - the dashboard renders on the server, then TanStack Query 5.108.4 polls `GET /bff/dashboard` every 5 s while the tab
     is visible (none while hidden, at once on return): a health line from `/health` (read even when it answers 503),
