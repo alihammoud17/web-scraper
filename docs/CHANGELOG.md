@@ -37,6 +37,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `docker stats` samples, the environment, the chart `scaling.png`, and `README.md` with the method, threats to
   validity and where the speedup flattens (the rate limit first; the Docker VM's 4 CPUs next; Postgres flat at 7–8 %;
   Playwright's cost argued from P9's measurements).
+- **Sample-data export** (P12 step 5): `scripts/export-sample.sh` writes `data/sample/<site>.json` for jenkins-io,
+  artifacthub, jenkins-community and testsite-versions with one read-only SQL query (`scripts/export-sample.sql`; the
+  API has no links). Per document: current state, every version with its ordered blocks (API field names), links,
+  every metrics snapshot and an attribution with the licence and its URL (CC deeds; SPDX pages per package). Artifact
+  Hub packages without a stated licence are metadata and link only. It checks the files (valid JSON, ≥ 100 full
+  documents per live site, required fields, ≥ 1 multi-version document) and prints PASS/FAIL;
+  `scripts/export-sample.sh licences` counts Artifact Hub packages with and without a licence.
 
 ### Changed
 - **`scripts/benchmark-tree.sh` times runs from the database** (P12 step 2), not with `date +%s` (whole seconds, ±10 %

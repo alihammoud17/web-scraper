@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Sample-data export (P12): writes data/sample/<site>.json for jenkins-io, artifacthub, jenkins-community and
+# testsite-versions from the database (read-only; scripts/export-sample.sql), then checks the files.
+# Usage:
+#   scripts/export-sample.sh            export and check
+#   scripts/export-sample.sh licences   only count Artifact Hub packages with and without a stated licence
+#                                       (run right after the live crawl: only licensed packages count toward 100)
+# Needs the stack running with crawled data: scripts/demo-live-sites.sh, scripts/demo-versioning.sh and, at least 12 h
+# later, an incremental forum re-crawl (README "Reproducing the results").
+# Expected: valid JSON; at least 100 full documents per live site (Artifact Hub: packages with a licence); every
+# document has versions with blocks, links, metrics, site fields and an attribution; a notice per file; at least one
+# document with two or more versions.
+source "$(dirname "$0")/lib.sh"
+
+licences() {
+  sql "select count(*) filter (where nullif(v.site_fields ->> 'license', '') is not null) || ' with a licence, ' ||
+              count(*) filter (where nullif(v.site_fields ->> 'license', '') is null) || ' without'
+       from documents d join pages p on p.id = d.page_id join document_versions v on v.id = d.current_version_id
+       where p.site_id = 'artifacthub'"
+}
+
+if [ "${1:-}" = licences ]; then
+  say "Artifact Hub packages"
+  info "$(licences)"
+  exit 0
+fi
+
+out=data/sample
+mkdir -p "$out"
+exported_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+say "Export ($exported_at)"
+for site in jenkins-io artifacthub jenkins-community testsite-versions; do
+  docker compose exec -T postgres psql -U "$PG_USER" -d "$PG_DB" -v site="$site" -v exported_at="$exported_at" -tA -q -f - \
+    < scripts/export-sample.sql \
+    | python3 -c 'import json, sys; json.dump(json.load(sys.stdin), sys.stdout, indent=2, ensure_ascii=False); print()' > "$out/$site.json"
+  info "$out/$site.json  $(du -h "$out/$site.json" | cut -f1)"
+done
+info "Artifact Hub: $(licences)"
+
+say "Checks"
+results=$(python3 - "$out" <<'EOF'
+import json, sys
+from pathlib import Path
+
+folder = Path(sys.argv[1])
+live = {"jenkins-io", "artifacthub", "jenkins-community"}
+problems, multi = [], []
+for site in ["jenkins-io", "artifacthub", "jenkins-community", "testsite-versions"]:
+    data = json.loads((folder / f"{site}.json").read_text())
+    docs = data["documents"]
+    if not data.get("notice"):
+        problems.append(f"{site}: no notice")
+    full = 0
+    for d in docs:
+        for key in ("url", "attribution", "siteFields", "links", "versions", "metrics"):
+            if key not in d:
+                problems.append(f"{site}: {d.get('url')} has no {key}")
+        included = d["attribution"].get("contentIncluded", True)
+        if included and not all(v["blocks"] for v in d["versions"]):
+            problems.append(f"{site}: {d['url']} has a version without blocks")
+        if "license" not in d["attribution"] and site in live:
+            problems.append(f"{site}: {d['url']} has no licence in its attribution")
+        full += included and bool(d["versions"])
+        if len(d["versions"]) >= 2:
+            multi.append(f"{site} {d['url']} ({len(d['versions'])} versions)")
+    print(f"documents:{site}:{full}")
+for line in multi:
+    print(f"multi:{line}")
+print(f"multicount:{len(multi)}")
+for p in problems[:20]:
+    print(f"problem:{p}")
+print(f"problems:{len(problems)}")
+EOF
+)
+for site in jenkins-io artifacthub jenkins-community; do
+  n=$(grep "^documents:$site:" <<< "$results" | cut -d: -f3)
+  check "full documents, $site (at least 100)" "$([ "$n" -ge 100 ] && echo "ok ($n)" || echo "too few ($n)")" "ok ($n)"
+done
+info "testsite-versions: $(grep '^documents:testsite-versions:' <<< "$results" | cut -d: -f3) document(s)"
+grep '^problem:' <<< "$results" | cut -d: -f2- | sed 's/^/   /' || true
+check "documents missing a field, blocks or licence" "$(grep '^problems:' <<< "$results" | cut -d: -f2)" "0"
+multi=$(grep '^multicount:' <<< "$results" | cut -d: -f2)
+check "documents with two or more versions (at least 1)" "$([ "$multi" -ge 1 ] && echo "ok ($multi)" || echo "none")" "ok ($multi)"
+grep '^multi:' <<< "$results" | cut -d: -f2- | head -20 | sed 's/^/   /' || true
+finish
