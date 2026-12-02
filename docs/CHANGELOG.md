@@ -59,6 +59,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   commands for the benchmark and export. No diagram changes: P12 adds no component, container, queue, table or flow.
 
 ### Changed
+- P12 plan: step 6 gets its status and a step-by-step runbook for the forum re-crawl, re-export and close-out
+  (from 2026-12-03 04:20 UTC), so it can be followed without the planning session.
 - **`scripts/benchmark-tree.sh` times runs from the database** (P12 step 2), not with `date +%s` (whole seconds, ±10 %
   on a 10 s run): time = the job's last `fetched_at` − `crawl_jobs.started_at`, reported as pages/min, with
   `finished_at − started_at` as a cross-check and the time per page per worker (span × workers / 585). A 9-page warm-up
