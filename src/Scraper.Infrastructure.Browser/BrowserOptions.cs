@@ -11,7 +11,8 @@ public sealed class BrowserOptions
 
     /// <summary>
     /// One navigation's deadline: loading the page (<c>DOMContentLoaded</c>) plus waiting for the site's render-ready
-    /// selector. Reuses <c>Crawler__AttemptTimeoutSeconds</c> (default 30 s): one attempt, whatever the fetcher.
+    /// selector, counted from the moment the page is open (starting the browser on the first fetch isn't part of it).
+    /// Reuses <c>Crawler__AttemptTimeoutSeconds</c> (default 30 s): one attempt, whatever the fetcher.
     /// </summary>
     public TimeSpan NavigationTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
