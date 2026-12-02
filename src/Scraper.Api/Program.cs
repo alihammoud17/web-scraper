@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,9 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
 });
+// Numbers are numbers in JSON: the web defaults also accept "2" for 2, which made the OpenAPI document type every number
+// as "integer or string" (and the web UI's generated types as number | string). The API only ever writes numbers.
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 // Every error, including the empty 401/403 from the auth middleware, is an application/problem+json body.
 builder.Services.AddProblemDetails();
 // A query value that doesn't parse (e.g. from=yesterday) is a 400 in every environment, not an exception in Development.

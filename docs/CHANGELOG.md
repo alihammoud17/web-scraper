@@ -31,6 +31,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - **Web Dockerfile** (P11 step 3): three stages on `node:26-alpine3.24` (pnpm installed explicitly: Node 26 has no
   Corepack), standalone server as the non-root `node` user on port 8080; `sharp`/libvips kept out of the output (no
   `next/image` optimization). 68 MB compressed (the base image is 65 MB of it).
+- **Typed API client for the web UI** (P11 step 4): `pnpm gen:api` generates `src/lib/api/schema.d.ts` from the
+  committed `openapi.json` with `openapi-typescript` 7.13; `src/lib/server/api.ts` (server-only) wraps `openapi-fetch`
+  0.17 with the user's bearer token and turns a 401 into `SessionExpiredError` and other errors into `ApiError` (with
+  the ProblemDetails title, detail and field errors). `src/lib/server/env.ts` validates `API_BASE_URL` and
+  `SESSION_SECRET` (32+ characters); `instrumentation.ts` checks them at startup and exits with the reason. Unit tests
+  for the client and the settings.
+- CI: the `web` job regenerates the API types and fails if they differ from the committed file (P11 step 4).
 - CI job `web` (P11 step 3): Node and pnpm from the pinned versions, `pnpm install --frozen-lockfile`, lint, typecheck,
   unit tests, build.
 
@@ -43,6 +50,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - The `web` service builds from `src/Scraper.Web` and gets `API_BASE_URL: http://api:8080` (replaces `Api__BaseUrl`).
 
 ### Changed
+- **API JSON numbers are strict** (P11 step 4): `JsonNumberHandling.Strict` instead of the web default that also reads
+  `"2"` as 2. The OpenAPI document typed every number as "integer or string", so the generated web types were
+  `number | string`; now they're `number`. A JSON request body with a number written as a string is now a 400.
+- Web: TypeScript 5.9.3 instead of 6.0.3 (P11 step 4): `openapi-typescript` 7.13 accepts only TypeScript 5.
 - The OpenAPI document no longer lists `servers` (P11 step 2): it named whichever host served it (`localhost:8080`, the
   test host), which made the document depend on the caller. Scalar uses the current origin.
 - P10 closed out: its items moved from `Unreleased` into `[P10 · M4] … (PR #8)` below; the plan index marks it done.

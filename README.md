@@ -202,7 +202,14 @@ docker compose down -v                     # stop and delete all data (.env stay
 dotnet build
 dotnet test                          # unit, model, architecture and API tests (five test projects); integration and browser tests need the variables below
 dotnet format --verify-no-changes    # no output = OK
+
+# Web UI (Node 26, pnpm 12.25.1), in src/Scraper.Web:
+pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm gen:api                         # regenerate src/lib/api/schema.d.ts after the API's openapi.json changed
 ```
+After an intended API change: `SCRAPER_UPDATE_OPENAPI=1 dotnet test --filter OpenApiSnapshot` rewrites
+`src/Scraper.Api/openapi.json`, then `pnpm gen:api` regenerates the web UI's types; commit both (CI fails if either is
+out of date).
 
 Integration tests against real infrastructure are skipped unless their variable is set; CI sets all four (with
 service containers, and Chromium installed for the browser tests):
@@ -963,6 +970,7 @@ When you're done, clean up with `docker compose down -v` (deletes all data; `.en
 | Browser tests fail with "Executable doesn't exist at …/ms-playwright/…" | Chromium for this Playwright version isn't installed on your machine: run the install command in the [Tests](#tests) table once. The worker image already contains it. |
 | A browser crawl's tasks are dead-lettered with "Bot challenge" | The site answered with a challenge page. That's the intended stop: never bypass it; see `docs/compliance/sites.md` for the fallback rule. Restart the workers (`docker compose up -d --force-recreate worker`) before crawling that host again. |
 | Artifact Hub pages time out or the site shows a banner | Check for an announced maintenance window (`docs/compliance/sites.md`) and crawl outside it. |
+| The `web` container exits with "Web UI configuration: …" | A setting is missing or too short (`SESSION_SECRET` needs 32+ characters): see [Getting started](#getting-started). The message names each problem. |
 | A port is already in use | Postgres, Redis and RabbitMQ (AMQP) are published on 5434, 6381 and 5673 to avoid local instances on 5432/6379/5672. Change the mapping in `docker-compose.yml` if needed. |
 
 ## Documentation
