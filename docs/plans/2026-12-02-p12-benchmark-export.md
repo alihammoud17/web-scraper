@@ -61,7 +61,7 @@
     - **the Mac's CPU:** the crawler, Postgres, RabbitMQ, Redis and TestSite share one Docker VM;
     - **Playwright's cost:** not benchmarked (the benchmark is HTTP only). Argued from P9's measurements: about
       280 MiB per worker, 13–33 requests per navigation, the 0.2 req/s site limit.
-- [ ] 5. `feat(scripts): add the sample data export`
+- [x] 5. `feat(scripts): add the sample data export`
   - `scripts/export-sample.sh` + `scripts/export-sample.sql` (psql, read-only, `jsonb_build_object`, ordered by URL
     so output is deterministic).
   - Writes `data/sample/<site>.json`: site, licence notice, export time, `documents[]`.
@@ -226,3 +226,13 @@ script checks (PASS/FAIL, like the other demo scripts):
     CPU.
   - Numbers in `docs/benchmark/README.md` checked against `results.csv` (largest `job_s − span_s` = 8 ms) and the
     database (13,068 TestSite pages after the session).
+- **2026-12-02: step 5, export script; json instead of jsonb.**
+  - The SQL builds `json`, not `jsonb` as planned: jsonb sorts keys by length (`documents` before `exportedAt`,
+    `blocks` before `number`), which makes the files hard to read. json keeps the order written; the script
+    pretty-prints with Python (`indent=2`, UTF-8 kept). Stored `site_fields` stay jsonb as they are.
+  - Added: `scripts/export-sample.sh licences` (the plan's "count licensed packages right after the crawl" as a
+    command), and a `documentCount` per file.
+  - Forum credits: the regex `^#[0-9]+ · (.+?) · ` over the current version's heading blocks; `unknown` is skipped.
+  - Verified on the TestSite data: after `scripts/demo-versioning.sh` (PASS, 3 versions) the export wrote valid JSON
+    for all four sites; the multi-version check found the `/editable` document with 3 versions; the three live-site
+    checks FAILed as expected (no live data yet). The trial files were deleted; step 6 exports the real data.
