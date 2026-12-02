@@ -49,9 +49,9 @@ export function apiFor(accessToken?: string): ApiClient {
 }
 
 /** The data of a call that didn't throw (the middleware turns every error into an exception). */
-export function ok<T>(result: { data?: T; error?: unknown }): T {
+export function ok<T>(result: { data?: T | undefined; error?: unknown }): Exclude<T, undefined> {
   if (result.data === undefined) {
     throw new ApiError(500, { title: "Empty response", detail: "The API returned no body." });
   }
-  return result.data;
+  return result.data as Exclude<T, undefined>;
 }

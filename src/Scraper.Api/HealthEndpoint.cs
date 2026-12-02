@@ -15,7 +15,9 @@ public static class HealthEndpoint
     public static IEndpointRouteBuilder MapHealth(this IEndpointRouteBuilder app)
     {
         app.MapGet("/health", GetHealth).AllowAnonymous().WithName("GetHealth").WithTags("Health")
-            .WithSummary("Health of PostgreSQL, Redis and RabbitMQ, queue length and active workers (no token).");
+            .WithSummary("Health of PostgreSQL, Redis and RabbitMQ, queue length and active workers (no token).")
+            .Produces<HealthResponse>()
+            .Produces<HealthResponse>(StatusCodes.Status503ServiceUnavailable);
         return app;
     }
 

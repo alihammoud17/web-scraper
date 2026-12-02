@@ -37,6 +37,19 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   the ProblemDetails title, detail and field errors). `src/lib/server/env.ts` validates `API_BASE_URL` and
   `SESSION_SECRET` (32+ characters); `instrumentation.ts` checks them at startup and exits with the reason. Unit tests
   for the client and the settings.
+- **Web UI sign-in and route protection** (P11 step 5):
+  - `/login` with a Server Action that calls `POST /auth/token` server-side and seals the token (iron-session 9) into
+    the `scraper_session` cookie (httpOnly, Secure, SameSite=Lax, lifetime = token + 5 min so expiry is detected);
+    field validation, "Invalid username or password.", an unreachable-API message, `next` limited to paths on this site;
+  - logout as a POST Server Action;
+  - `proxy.ts` (Next 16's middleware): no session → `/login?next=…`, expired → `/login?expired=1` with the cookie
+    deleted, a viewer on `/crawls` or `/dlq` → the 403 view; the admin layout checks the role again;
+  - `/session-expired` (deletes the cookie after an API 401 during a render) and `/forbidden`;
+  - placeholder console, crawls and DLQ pages until steps 6–7;
+  - unit tests for sealing, expiry, cookie attributes, every route decision, `safeNext`, the role navigation and the
+    login form.
+- API: `POST /auth/token` and `GET /health` now declare their response bodies in the OpenAPI document (they had none,
+  so the generated web types said "no body"); a test fails if a 200 response ever lacks a schema (P11 step 5).
 - CI: the `web` job regenerates the API types and fails if they differ from the committed file (P11 step 4).
 - CI job `web` (P11 step 3): Node and pnpm from the pinned versions, `pnpm install --frozen-lockfile`, lint, typecheck,
   unit tests, build.

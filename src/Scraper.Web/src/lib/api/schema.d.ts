@@ -412,6 +412,16 @@ export interface components {
             blockCount: number;
             isCurrent: boolean;
         };
+        HealthResponse: {
+            status: string;
+            postgres: string;
+            redis: string;
+            rabbitmq: string;
+            /** Format: int32 */
+            activeWorkers: number;
+            /** Format: int64 */
+            queueLength: null | number;
+        };
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -558,6 +568,13 @@ export interface components {
             username: string;
             password: string;
         };
+        TokenResponse: {
+            accessToken: string;
+            tokenType: string;
+            /** Format: date-time */
+            expiresAt: string;
+            role: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -581,7 +598,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthResponse"];
+                };
             };
         };
     };
@@ -603,7 +631,27 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
         };
     };
