@@ -41,7 +41,7 @@
   - `BENCH_OUT=<csv>` appends one CSV row per run: utc, profile, workers, run, job, pages, the metrics, `passed`, tasks
     per worker.
   - The existing PASS checks are unchanged.
-- [ ] 3. `feat(scripts): add the scaling benchmark runner and chart`
+- [x] 3. `feat(scripts): add the scaling benchmark runner and chart`
   - `scripts/benchmark-scaling.sh [runs=5]`:
     - writes `environment.txt` (macOS, CPU, `docker info` CPUs and memory, image ids, commit);
     - **5 interleaved rounds** of 1, 2 and 4 workers on `bench`;
@@ -200,3 +200,16 @@ script checks (PASS/FAIL, like the other demo scripts):
   - Verified on the rebuilt stack: `BENCH_OUT=… scripts/benchmark-tree.sh 1 bench` → PASS, 37.5 s = 936 pages/min,
     cycle 64.1 ms; `… 4 bench` → PASS, 8.7 s = 4034 pages/min, cycle 59.5 ms, 145–147 tasks per worker. Both CSV rows
     written with a single header.
+- **2026-12-02: step 3, runner and chart; two runner bugs fixed in the trial.**
+  - A 1-round trial first aborted: `docker compose images --format` takes no Go template (now the plain table), and the
+    EXIT trap's `kill "${sampler:-0}"` became `kill 0` before the sampler existed, signalling the whole process group
+    (exit 144). Now a `stop_sampler` function kills and reaps the sampler once; it also stops the "Terminated" noise
+    and the trap's exit status 1 seen on the second trial.
+  - Added beyond the plan: `check-rate.txt` (the rate proof's output is kept with the results), and `stats.csv` rows
+    carry the phase (`bench-w4-r2`, `polite-w4-r1`, `idle`) so CPU can be averaged per configuration in `summary.csv`.
+  - matplotlib pinned to **3.11.2** (what uv resolved on 2026-12-02; uv picks a managed Python 3.12).
+  - `environment.txt` shows the **Docker VM has 4 CPUs and 7.7 GiB** (of the Mac's 10 cores and 32 GB): a limit for
+    the analysis.
+  - Verified: second trial `scripts/benchmark-scaling.sh 1` → every run PASS, check-rate PASS, 4 CSV rows, summary
+    and chart written (1/2/4 workers: 37.4 / 18.1 / 8.9 s; politeness 120.7 s = 291 pages/min). The trial's files were
+    deleted; step 4 does the real run.
