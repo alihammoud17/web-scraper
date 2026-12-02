@@ -21,6 +21,17 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   fix: about 1,100 of 1,105 ms counted).
 
 ### Added
+- P12 plan (`docs/plans/2026-12-02-p12-benchmark-export.md`): the 1/2/4-worker scaling benchmark on `testsite-bench`
+  (timed from the database's fetch timestamps, 5 interleaved runs each, a chart), one politeness run on `testsite`, and
+  the sample-data export (100+ cleaned documents per site as JSON, with licence notices and licence URLs).
+
+### Changed
+- P11 closed out: its items moved from `Unreleased` into `[P11 · M4] … (PR #9)` below, including fix PR #10; the plan
+  index marks it done.
+
+## [P11 · M4] Web UI in Next.js: 2026-12-02 (PR #9, fix PR #10)
+
+### Added
 - P11 plan (`docs/plans/2026-12-01-p11-web-ui.md`): a Next.js web UI (login, dashboard, search, document pages) that
   replaces the Blazor template, with a BFF session cookie, types generated from the API's OpenAPI document, polling, and
   three small API endpoints the views need.
