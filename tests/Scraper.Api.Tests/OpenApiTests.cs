@@ -69,6 +69,20 @@ public class OpenApiTests
     }
 
     [Fact]
+    public async Task Every_success_with_a_body_declares_its_schema()
+    {
+        // The web UI's types are generated from this document: a 200 without a schema becomes "no body" (never) there.
+        using var document = await DocumentAsync();
+
+        var missing = Operations(document)
+            .Where(o => o.Operation.GetProperty("responses").TryGetProperty("200", out var ok) && !ok.TryGetProperty("content", out _))
+            .Select(o => o.Key)
+            .ToList();
+
+        Assert.Empty(missing);
+    }
+
+    [Fact]
     public async Task The_old_retry_path_is_gone()
     {
         await using var factory = new ApiFactory();

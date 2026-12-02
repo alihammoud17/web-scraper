@@ -21,7 +21,10 @@ public static class AuthEndpoints
             .AllowAnonymous()
             .WithName("IssueToken")
             .WithTags("Auth")
-            .WithSummary("Exchange a username and password for a bearer token (60 minutes).");
+            .WithSummary("Exchange a username and password for a bearer token (60 minutes).")
+            .Produces<TokenResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
         return app;
     }
 

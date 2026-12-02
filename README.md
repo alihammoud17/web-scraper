@@ -957,6 +957,39 @@ passwords come from `.env` (`{{$dotenv …}}`) and each id is taken from an earl
 **You should see:** 200, 200, 403, 200, 202, 200, 200, 200, 200, 200, 200, 200, 200, 200, 202 (404 when the DLQ is empty),
 403, 202, 409, 200 and 401.
 
+### 13. Web UI (P11, in progress)
+
+#### 13.1 Sign in, roles and the session cookie
+**Shows:** the web UI is a back end for the front end: it signs in to the API **server-side** and keeps the API's token
+in a sealed, httpOnly cookie, so the browser never sees the token. Pages behind the login redirect to it; admin pages
+refuse viewers.
+```bash
+docker compose up -d --build web          # Next.js on http://localhost:8081
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' localhost:8081/   # 307 http://localhost:8081/login?next=%2F
+```
+In a browser, open http://localhost:8081:
+1. You land on `/login`. A wrong password shows "Invalid username or password."
+2. Sign in as `viewer` (password `SEED_VIEWER_PASSWORD` from `.env`): the header shows `viewer viewer` and Sign out.
+3. Open http://localhost:8081/crawls: "You don't have access to this page" (HTTP **403**). The same for `/dlq`.
+4. DevTools → Application → Cookies: `scraper_session` is **HttpOnly**, **Secure**, **SameSite=Lax**, and its value is
+   an unreadable seal (no `eyJ…` token inside). In the console, `document.cookie` is `""`.
+5. Sign out → back on `/login`; `/` redirects there again. Sign in as `admin`: `/crawls` opens.
+
+**Why:**
+- **The token stays on the server:** the login form posts to a Server Action, which calls `POST /auth/token` from the web
+  container, seals the token with `SESSION_SECRET` (iron-session) and sets the cookie. Later pages call the API
+  server-side with that token; the browser only ever talks to `:8081`.
+- **Three layers of role checks:** `proxy.ts` answers 403 before an admin page renders, the admin layout checks again,
+  and the API refuses the call anyway.
+- **Expiry:** when the token's hour is up, the next page goes to `/login?expired=1` ("Your session expired") and the
+  cookie is deleted.
+- **CSRF:** Server Actions are POST-only and Next.js refuses one whose `Origin` doesn't match the host (checked: replaying
+  the login action with `Origin: http://evil.example` is refused and sets no cookie). The cookie is also
+  `SameSite=Lax`, so cross-site POSTs don't carry it.
+- **`Secure` over plain HTTP:** browsers treat `http://localhost` as a secure context, so the Secure cookie works in local
+  Docker. Opened through another host name or a LAN IP over plain HTTP, the browser drops it and login loops; use
+  `localhost` (or HTTPS).
+
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 
 ## Troubleshooting
@@ -970,6 +1003,7 @@ When you're done, clean up with `docker compose down -v` (deletes all data; `.en
 | Browser tests fail with "Executable doesn't exist at …/ms-playwright/…" | Chromium for this Playwright version isn't installed on your machine: run the install command in the [Tests](#tests) table once. The worker image already contains it. |
 | A browser crawl's tasks are dead-lettered with "Bot challenge" | The site answered with a challenge page. That's the intended stop: never bypass it; see `docs/compliance/sites.md` for the fallback rule. Restart the workers (`docker compose up -d --force-recreate worker`) before crawling that host again. |
 | Artifact Hub pages time out or the site shows a banner | Check for an announced maintenance window (`docs/compliance/sites.md`) and crawl outside it. |
+| Signing in to the web UI loops back to `/login` | The session cookie is `Secure`: browsers keep it on `http://localhost` but drop it on other plain-HTTP hosts (a LAN IP, a custom host name). Open the UI as `http://localhost:8081`, or put it behind HTTPS. |
 | The `web` container exits with "Web UI configuration: …" | A setting is missing or too short (`SESSION_SECRET` needs 32+ characters): see [Getting started](#getting-started). The message names each problem. |
 | A port is already in use | Postgres, Redis and RabbitMQ (AMQP) are published on 5434, 6381 and 5673 to avoid local instances on 5432/6379/5672. Change the mapping in `docker-compose.yml` if needed. |
 
