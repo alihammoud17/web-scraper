@@ -1,0 +1,5 @@
+profile,workers,n,time_s_mean,time_s_sd,time_s_min,time_s_max,pages_per_min_mean,pages_per_min_sd,pages_per_min_min,pages_per_min_max,speedup,efficiency,cycle_ms_mean,cpu_worker_mean_pct,cpu_postgres_mean_pct,cpu_rabbitmq_mean_pct,cpu_redis_mean_pct,cpu_testsite_mean_pct
+bench,1,5,37.34,0.11,37.25,37.53,940,3,935,942,1.00,1.00,63.8,19,7,6,1,2
+bench,2,5,17.83,0.09,17.73,17.96,1969,10,1954,1979,2.09,1.05,60.9,36,8,5,1,2
+bench,4,5,8.73,0.10,8.57,8.80,4023,44,3989,4096,4.28,1.07,59.7,88,7,6,1,2
+testsite,4,1,120.72,0.00,120.72,120.72,291,0,291,291,,,825.4,16,4,4,1,1
