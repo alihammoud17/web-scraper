@@ -94,7 +94,7 @@
     - forum: CC BY 3.0 under the LF Terms, the deed URL, each document's post-author handles plus the topic URL;
     - Artifact Hub: each package's publisher, repository, licence (SPDX id and licence URL) and package URL; packages
       without a stated licence are listed as metadata only.
-- [ ] 7. `docs: update README, CLAUDE.md and changelog for P12`
+- [x] 7. `docs: update README, CLAUDE.md and changelog for P12` (except P12's ✅ in the index and CLAUDE.md: after step 6's re-crawl)
   - README: status line; a "Reproducing the results" section (the commands from steps 3 and 6; prerequisites: uv, a
     quiet Mac on mains power); Manual testing current = P12; step 8 rows from the new numbers; new step 14 (export checks).
   - CLAUDE.md: P12 ticked; layout adds `docs/benchmark/` and `data/sample/`; benchmark and export commands.
@@ -290,4 +290,15 @@ script checks (PASS/FAIL, like the other demo scripts):
     produce no document (redirects); not investigated further, as it's above 100.
   - **Still open in step 6:** the incremental forum re-crawl at least 12 h after the live crawl (that is, from
     2026-12-03 04:20 UTC), then re-export. The box stays unticked until then.
+- **2026-12-02: step 7, docs; P12 stays in progress.**
+  - As planned: README status, "Reproducing the results", Manual testing current = P12, new step 14, step 8's
+    benchmark rows (now pages/min from the database), Documentation table; CLAUDE.md layout and commands.
+  - **Not done yet, on purpose:** P12 isn't ticked in CLAUDE.md, the index stays 🔄, and the status stays `in-progress`.
+    Step 6's forum re-crawl is still open, and the README status says so.
+  - Added: step 14.3 (the forum re-crawl as a copy-paste step, through `bash -c` because `scripts/lib.sh` needs bash,
+    not macOS's default zsh). The Documentation table's ADR range was stale (0001–0016) and is now 0001–0017.
+  - Diagrams: unchanged (no new component, container, queue, table, relationship, site or flow); the architecture's
+    "current as of" line stays P11.
+  - Verified: `bash -n` on every script; step 14.2's Python one-liner runs against the committed export; the diff has
+    no Mermaid changes. No .NET or web code changed in P12, so build and tests are as on `main`.
 

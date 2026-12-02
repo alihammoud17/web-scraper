@@ -3,7 +3,7 @@
 A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
 Redis state, results go into PostgreSQL, and a Next.js web UI shows them.
 
-**Status:** Phase 1, P11 web UI done (milestone M4, serving): stateless workers consume a
+**Status:** Phase 1, P12 benchmark and sample data (milestone M5, evaluation and delivery; the forum re-crawl for real version changes is still to run): stateless workers consume a
 RabbitMQ work queue, crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers,
 timeouts, 429s and failing URLs. All three sites are crawled: jenkins.io and the Jenkins community forum over plain HTTP,
 Artifact Hub in a headless Chromium (Playwright, worker only). Every page is cleaned, extracted with CSS selectors,
@@ -14,7 +14,9 @@ list, follow, stop), raw pages, documents and their versions, the dead-letter qu
 search with snippets (ADRs 0008, 0016). The web UI (Next.js, ADR 0017) signs users in through its own server, which
 keeps the API token in an encrypted cookie: a live dashboard (crawls, queue, health, dead letters, start/stop for
 admins), search with highlighted snippets, and document pages with highlighted code, tables, metrics and a block diff
-between versions. Next: the benchmark (P12). Plans and milestones:
+between versions. A scaling benchmark (1, 2 and 4 workers, timed from the database, with a chart) is in
+[`docs/benchmark/`](docs/benchmark/), and a sample export of 100+ cleaned documents per site with licence notices is in
+[`data/sample/`](data/sample/). Next: the report and video (P13). Plans and milestones:
 [`docs/plans/README.md`](docs/plans/README.md).
 
 ## Contents
@@ -27,8 +29,9 @@ between versions. Next: the benchmark (P12). Plans and milestones:
 6. [Everyday commands](#everyday-commands)
 7. [Tests](#tests)
 8. [Manual testing](#manual-testing)
-9. [Troubleshooting](#troubleshooting)
-10. [Documentation](#documentation)
+9. [Reproducing the results](#reproducing-the-results)
+10. [Troubleshooting](#troubleshooting)
+11. [Documentation](#documentation)
 
 ## Target sites
 
@@ -241,7 +244,7 @@ stack; and the Docker image builds.
 
 ## Manual testing
 
-These are the hands-on checks for everything built so far (current: **P11, web UI**). Each step says
+These are the hands-on checks for everything built so far (current: **P12, benchmark and sample data**). Each step says
 **what it shows**, the **commands**, **what you should see**, and **why** it works that way. That way you can follow what's
 happening, not just copy commands. Start with a running stack ([Getting started](#getting-started)) and the
 [automated tests](#tests) passing. SQL runs in the shell from [Everyday commands](#everyday-commands)
@@ -542,8 +545,8 @@ stateDiagram-v2
 | `scripts/demo-429.sh` | 429 "Too Many Requests" with `Retry-After: 3`, twice | Requests about 3 s apart (e.g. 0.0, 3.0, 6.1 s), then 200; task `Succeeded` | The crawler honours the server's `Retry-After` |
 | `scripts/demo-dlq.sh` | A URL that always returns 500 (retry tiers 2/4/8 s, 4 attempts), then fixed | Dead-lettered in about 15 s with `gave up after 4 attempts: HTTP 500`, listed by `GET /dlq`; after `POST /dlq/{id}/retry` (admin token; without one: 401) it succeeds and leaves the list | Failed work is parked, never lost, and can be retried by hand |
 | `scripts/benchmark-tree.sh` | 4 workers crawl the 585-page TestSite tree | 585/585 tasks, 0 duplicates, about 4.8 pages/s in about 2 minutes | TestSite allows 5 req/s: the shared limit, not the worker count, sets the pace |
-| `scripts/benchmark-tree.sh 1 bench` | 1 worker on `testsite-bench` (200 req/s, 50 ms simulated latency per page) | 585/585, about 15 pages/s (about 39 s); last line `BENCH profile=bench workers=1 …` | A high limit, so worker throughput becomes visible |
-| `scripts/benchmark-tree.sh 4 bench` | The same with 4 workers | 585/585, about 58 pages/s (about 10 s): about 3.9× one worker | Scaling out works when the site allows it |
+| `scripts/benchmark-tree.sh 1 bench` | 1 worker on `testsite-bench` (200 req/s, 50 ms simulated latency per page), after a 9-page warm-up crawl | 585/585, about 37 s = about 940 pages/min, timed from the database; last line `BENCH profile=bench workers=1 span_s=… pages_per_min=…` | A high limit, so worker throughput becomes visible |
+| `scripts/benchmark-tree.sh 4 bench` | The same with 4 workers | 585/585, about 8.7 s = about 4000 pages/min: about 4.3× one worker (P12's full study: [`docs/benchmark/`](docs/benchmark/)) | Scaling out works when the site allows it |
 
 ### 9. Shared rate limit: 8 workers, one site budget
 **Shows:** politeness holds under scaling. Eight workers hammer one TestSite page, yet the site sees at most 5 requests
@@ -1095,7 +1098,83 @@ reaches the browser at all (the tests check the cookie flags, the HTML and every
 | **Search** | **Version comparison** |
 | ![Search](docs/screenshots/search-light-1440.png) | ![Compare](docs/screenshots/compare-dark-1440.png) |
 
+### 14. Benchmark and sample data (P12)
+
+#### 14.1 The scaling benchmark (about 10 minutes)
+**Shows:** what more workers add when the site allows it, and that the rate limit caps them when it doesn't.
+
+```bash
+scripts/benchmark-scaling.sh 3          # 3 rounds instead of the committed 5: about 7 minutes
+column -s, -t docs/benchmark/summary.csv | cut -c1-150
+```
+
+**You should see:** every run `RESULT: PASS`, then `check-rate.sh` PASS, and a summary like the committed one:
+`bench` 1 / 2 / 4 workers ≈ 37 / 18 / 8.7 s (≈ 940 / 1970 / 4000 pages/min, speedup ≈ 4.3), and `testsite` with 4
+workers ≈ 121 s = ≈ 290 pages/min (the 300 pages/min limit). The script rewrites `docs/benchmark/`; restore the
+committed results with `git checkout docs/benchmark` if you don't want to keep yours.
+
+**Why:** each worker handles one task at a time and spends most of it waiting 50 ms for the page, so N workers wait in
+parallel. On `testsite` the shared Redis token bucket allows 5 requests per second, whatever the number of workers.
+The analysis is in [`docs/benchmark/README.md`](docs/benchmark/README.md).
+
+#### 14.2 The sample export
+**Shows:** 100+ cleaned documents per site as JSON, with blocks, tables, links, versions, metrics and licence notices.
+It needs crawled data: step 11.3 (or `scripts/demo-live-sites.sh`) and `scripts/demo-versioning.sh`.
+
+```bash
+scripts/export-sample.sh licences      # Artifact Hub: own licence / source repository's licence / neither
+scripts/export-sample.sh               # writes data/sample/*.json and checks them
+python3 -c "import json; d = json.load(open('data/sample/artifacthub.json')); print(json.dumps(d['documents'][0]['attribution'], indent=2))"
+```
+
+**You should see:** the checks end with `RESULT: PASS`:
+- at least 100 full documents for jenkins-io, artifacthub and jenkins-community;
+- 0 documents missing a field, blocks or licence;
+- at least one document with two or more versions (the TestSite `/editable` page with 3).
+
+An Artifact Hub attribution names the publisher, the licence and its SPDX URL, and `licenseSource` (`package`, or
+`repository` with the checked LICENSE file).
+
+**Why:** the export reads the database directly (one read-only SQL query, `scripts/export-sample.sql`), because the API
+has no links. A package whose publisher names no licence takes its source repository's licence from the hand-checked
+[`docs/compliance/artifacthub-repository-licences.csv`](docs/compliance/artifacthub-repository-licences.csv). Without
+either, only its metadata and link are exported. Licences and attribution: [`data/sample/README.md`](data/sample/README.md).
+
+#### 14.3 Real version changes from the forum (at least 12 h after the live crawl)
+**Shows:** a re-crawl turns topics with new replies into version 2, while the volatile counters only add metrics
+snapshots (no new version).
+
+```bash
+# 4 workers, then an incremental crawl of the forum's seeded listings and known topics (about 20 minutes at 0.5 req/s)
+bash -c 'source scripts/lib.sh && ensure_stack && workers 4 && start_crawl https://community.jenkins.io/latest jenkins-community Incremental'
+# when the crawl shows Completed (web UI or GET /crawls/{id}):
+scripts/export-sample.sh                                      # lists the documents with two or more versions
+```
+
+**You should see:** the export's multi-version list now includes forum topics (`… (2 versions)`), and every topic has
+a second metrics snapshot.
+
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
+
+## Reproducing the results
+
+The benchmark and the sample data (P12) come from scripts; their output is committed.
+
+| What | Command | Time | Output |
+|---|---|---|---|
+| Scaling benchmark: 5 interleaved rounds of 1, 2 and 4 workers on `testsite-bench`, then one politeness run (4 workers, `testsite`) and the rate proof | `scripts/benchmark-scaling.sh` (`scripts/benchmark-scaling.sh 3` for 3 rounds) | about 10 min | `docs/benchmark/`: `results.csv` (raw), `summary.csv`, `stats.csv`, `environment.txt`, `check-rate.txt`, `scaling.png` |
+| Only the summary and chart, from an existing `results.csv` | `uv run scripts/benchmark-chart.py` | seconds | `docs/benchmark/summary.csv`, `scaling.png` |
+| Live crawl of the three sites (4 workers, each site's own rate limit) | `scripts/demo-live-sites.sh` (look for an Artifact Hub maintenance banner first) | about 50 min | documents in the database |
+| Count Artifact Hub packages with a licence (only those count toward 100) | `scripts/export-sample.sh licences` | seconds | the two counts |
+| A document with several versions from TestSite | `scripts/demo-versioning.sh` | under a minute | `/editable/<key>`, 3 versions |
+| Forum topics with new replies: re-crawl at least 12 h after the live crawl | an incremental `POST /crawls` for `jenkins-community` ([step 14.3](#143-real-version-changes-from-the-forum-at-least-12-h-after-the-live-crawl)) | about 20 min | version 2 for changed topics, a second metrics snapshot per topic |
+| The export and its checks | `scripts/export-sample.sh` | seconds | `data/sample/*.json` and the PASS/FAIL checks |
+
+**Prerequisites:** the stack running (`docker compose up --build -d`) with a `.env`;
+[uv](https://docs.astral.sh/uv/) for the chart (it installs the pinned matplotlib 3.11.2 by itself; without uv:
+`pip install matplotlib==3.11.2`, then `python3 scripts/benchmark-chart.py`). For quiet numbers, close other apps, keep
+the Mac on mains power and don't use it during the benchmark. Docker Desktop's CPU and memory allocation (Settings →
+Resources) limits how far scaling can go; `environment.txt` records it.
 
 ## Troubleshooting
 
@@ -1116,7 +1195,9 @@ When you're done, clean up with `docker compose down -v` (deletes all data; `.en
 
 | Where | What |
 |---|---|
-| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0016) |
+| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0017) |
+| [`docs/benchmark/`](docs/benchmark/) | The scaling benchmark: results, chart, analysis (P12) |
+| [`data/sample/`](data/sample/) | Sample export: cleaned documents per site as JSON, with licence notices (P12) |
 | [`scraper.http`](scraper.http) | The API walkthrough used in the video (VS Code REST Client) |
 | [`docs/plans/`](docs/plans/) | Approved plan for each step, with what changed during implementation; [index and numbering](docs/plans/README.md) |
 | [`docs/compliance/sites.md`](docs/compliance/sites.md) | robots.txt, terms and rate limits per site |

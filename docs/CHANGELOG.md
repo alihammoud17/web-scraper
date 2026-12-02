@@ -52,6 +52,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - **`docs/compliance/artifacthub-repository-licences.csv`** (P12 step 6): the hand-checked licences of Artifact Hub
   packages' source repositories (repository, package, licence, LICENSE URL, date, evidence), because only 8 of 136
   packages name a licence in their own metadata.
+- **README for P12** (step 7): status, a "Reproducing the results" section (benchmark, live crawl, licence count,
+  versioning demo, forum re-crawl, export; uv and the pinned matplotlib), Manual testing current = P12 with step 14
+  (14.1 benchmark, 14.2 export, 14.3 forum version changes), step 8's benchmark rows from the new numbers, and
+  `docs/benchmark/` and `data/sample/` in the Documentation table (ADR range 0001–0017). CLAUDE.md: layout and
+  commands for the benchmark and export. No diagram changes: P12 adds no component, container, queue, table or flow.
 
 ### Changed
 - **`scripts/benchmark-tree.sh` times runs from the database** (P12 step 2), not with `date +%s` (whole seconds, ±10 %
