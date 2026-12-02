@@ -1,0 +1,7 @@
+max in any  1 s:     5 (allowed 6)
+max in any 10 s:     49 (allowed 51)
+requests:            594
+time span:           123.7 s
+average rate:        4.794 req/s (limit 5)
+smallest gap:        0.194 s (nominal 0.200 s; a few ms of network jitter is normal)
+RESULT:              PASS (all workers together stayed within the limit)

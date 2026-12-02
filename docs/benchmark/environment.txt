@@ -1,0 +1,18 @@
+date_utc: 2026-12-02T15:28:59Z
+commit: 3d24aca
+macos: 27.0.1
+cpu: Apple M5, 10 cores
+memory_gb: 32
+docker: server 29.5.2, VM 4 CPUs, 8308355072 bytes memory
+rounds: 5 (workers 1, 2, 4 interleaved), then 1 politeness run (4 workers, testsite)
+images:
+  CONTAINER                REPOSITORY             TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+  web-scraper-api-1        scraper-api            latest              linux/arm64         7009900d9c7c        116MB               45 minutes ago
+  web-scraper-migrator-1   scraper-api            latest              linux/arm64         7009900d9c7c        116MB               45 minutes ago
+  web-scraper-postgres-1   postgres               17-alpine           linux/arm64/v8      f9cf3e1f0066        115MB               13 days ago
+  web-scraper-rabbitmq-1   rabbitmq               4-management        linux/arm64/v8      61f90c401a5b        134MB               2 weeks ago
+  web-scraper-redis-1      redis                  7-alpine            linux/arm64/v8      8da19c7399dc        16.8MB              5 weeks ago
+  web-scraper-testsite-1   web-scraper-testsite   latest              linux/arm64         e95245c0c47c        99.9MB              3 hours ago
+  web-scraper-web-1        web-scraper-web        latest              linux/arm64         db1aef93ff51        72.5MB              7 minutes ago
+  web-scraper-worker-1     web-scraper-worker     latest              linux/arm64         7bcf3bf8732a        1.54GB              44 minutes ago
+  web-scraper-worker-2     web-scraper-worker     latest              linux/arm64         7bcf3bf8732a        1.54GB              44 minutes ago

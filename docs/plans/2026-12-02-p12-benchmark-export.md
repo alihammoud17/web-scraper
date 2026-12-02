@@ -52,7 +52,7 @@
     - `summary.csv`: per configuration, the mean, sample SD, min–max, speedup and efficiency;
     - `scaling.png`: two panels against worker count: total time with min–max bars, and pages/min with an
       ideal-linear line, the politeness point and the 300 pages/min (5 req/s) line.
-- [ ] 4. `docs(benchmark): add scaling results, chart and analysis`
+- [x] 4. `docs(benchmark): add scaling results, chart and analysis`
   - Run step 3, commit `docs/benchmark/{results.csv,summary.csv,stats.csv,environment.txt,scaling.png,README.md}`.
   - The README covers the method, a results table, and **where the speedup flattens and why**:
     - **rate limit:** the politeness run stays at about 290 pages/min whatever the worker count; the bench cap
@@ -213,3 +213,16 @@ script checks (PASS/FAIL, like the other demo scripts):
   - Verified: second trial `scripts/benchmark-scaling.sh 1` → every run PASS, check-rate PASS, 4 CSV rows, summary
     and chart written (1/2/4 workers: 37.4 / 18.1 / 8.9 s; politeness 120.7 s = 291 pages/min). The trial's files were
     deleted; step 4 does the real run.
+- **2026-12-02: step 4, benchmark run and analysed.**
+  - `scripts/benchmark-scaling.sh 5` → RESULT PASS, exit 0 (the step 3 exit-status fix confirmed), 609 s. 16/16 runs
+    PASS (585/585, 0 duplicates, 585 fetch rows), check-rate PASS (max 5 in any 1 s, 4.794 req/s).
+  - Results: 1/2/4 workers 37.34 ± 0.11 / 17.83 ± 0.09 / 8.73 ± 0.10 s = 940 / 1969 / 4023 pages/min, speedup 2.09
+    and 4.28 (efficiency 1.05 and 1.07); politeness 120.72 s = 291 pages/min.
+  - **Different from what the plan expected:** the speedup doesn't flatten between 1 and 4 workers on the bench
+    profile. It's slightly better than linear, and the overhead per page drops (13.8 → 10.9 → 9.7 ms). The analysis
+    says so plainly. It gives the better-than-linear part as an unmeasured hypothesis (idle vCPU wake-ups with a
+    single worker), and *extrapolates* where it would flatten: the bench rate limit at about 12 workers, the VM's
+    4 CPUs at about 17. Measured flattening comes from the politeness run (the rate limit). Postgres stays at 7–8 %
+    CPU.
+  - Numbers in `docs/benchmark/README.md` checked against `results.csv` (largest `job_s − span_s` = 8 ms) and the
+    database (13,068 TestSite pages after the session).

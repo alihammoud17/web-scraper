@@ -31,6 +31,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `docs/benchmark/{environment.txt,results.csv,stats.csv,check-rate.txt}`. `scripts/benchmark-chart.py` (run with
   `uv run`; matplotlib 3.11.2 pinned in its inline metadata) writes `summary.csv` (mean, sample SD, min–max, speedup,
   efficiency, time per page per worker, CPU per service) and `scaling.png`.
+- **Scaling benchmark results** (P12 step 4) in `docs/benchmark/`: 5 interleaved runs each of 1, 2 and 4 workers on
+  `testsite-bench` (37.34 / 17.83 / 8.73 s mean = 940 / 1969 / 4023 pages/min, speedup 4.28 at 4 workers, SD ≤ 0.11 s),
+  one politeness run on `testsite` (291 pages/min against the 300 pages/min limit; rate proof PASS), the raw CSVs,
+  `docker stats` samples, the environment, the chart `scaling.png`, and `README.md` with the method, threats to
+  validity and where the speedup flattens (the rate limit first; the Docker VM's 4 CPUs next; Postgres flat at 7–8 %;
+  Playwright's cost argued from P9's measurements).
 
 ### Changed
 - **`scripts/benchmark-tree.sh` times runs from the database** (P12 step 2), not with `date +%s` (whole seconds, ±10 %
