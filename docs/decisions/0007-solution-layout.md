@@ -24,3 +24,8 @@ would pull in Playwright, and Web would depend on Application just to share DTOs
   silently erode.
 - Older tooling that only understands `.sln` won't open the solution. The .NET 10 SDK, VS 2026 and
   Rider support `.slnx`.
+
+## Notes
+- **2026-12-02 (P11):** `src/Scraper.Web` is no longer a .NET project but a Next.js app with its own `package.json`.
+  `Scraper.Contracts` reaches the UI through the API's OpenAPI document and generated TypeScript types, not a project
+  reference ([ADR 0017](0017-ui-nextjs.md)).

@@ -38,3 +38,6 @@ container plus realm configuration, for a feature the brief covers with two role
 - **Secrets** reach only the `api` and `migrator` containers; workers never receive them.
 - **Errors** are ProblemDetails, including 401/403; the OpenAPI document has a `Bearer` scheme so Scalar can authorize.
 
+## Notes
+- **2026-12-02 (P11):** the web UI never hands the JWT to the browser: its server (the BFF) keeps it in an encrypted,
+  httpOnly session cookie and calls the API itself ([ADR 0017](0017-ui-nextjs.md)).

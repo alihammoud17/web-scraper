@@ -1,6 +1,7 @@
 # ADR 0006: Blazor Web App (Interactive Server) for the dashboard
 
-**Status:** Accepted
+**Status:** Superseded by [ADR 0017](0017-ui-nextjs.md) (2026-12-02, P11). The template was scaffolded in P2 but
+no page was built on it; the web UI is a Next.js app.
 
 ## Context
 The dashboard shows crawl progress, worker status and search results. It is used by a few admins

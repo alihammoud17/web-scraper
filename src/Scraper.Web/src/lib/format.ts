@@ -14,10 +14,13 @@ export function relativeTime(iso: string, now: Date): string {
   return `${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
+// Swedish formatting is ISO-like (2026-12-02 10:41): the same everywhere, whatever the viewer's locale.
+const ABSOLUTE = new Intl.DateTimeFormat("sv-SE", { timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
 /** 2026-12-02 10:41 UTC: unambiguous for tooltips and titles. */
 export function absoluteTime(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  return Number.isNaN(d.getTime()) ? "" : `${ABSOLUTE.format(d)} UTC`;
 }
 
 export const formatCount = (n: number) => n.toLocaleString("en-US");

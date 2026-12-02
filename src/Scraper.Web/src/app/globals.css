@@ -176,3 +176,8 @@
   background: transparent !important;
 }
 
+
+/* No double-tap zoom delay on controls (Web Interface Guidelines). */
+a, button, input, select, label, summary, [role="button"] {
+  touch-action: manipulation;
+}

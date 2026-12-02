@@ -23,3 +23,7 @@ Node's strengths (native Playwright, a larger scraping ecosystem) are real but n
 - One typed language and one toolchain across API, worker and UI. DTOs are shared through `Scraper.Contracts`.
 - Throttling, the seen set and retries must be written by hand. That's intended, and it's more code.
 - Smaller scraping ecosystem than Python. AngleSharp (parsing) and Playwright (rendering) cover what we need.
+
+## Notes
+- **2026-12-02 (P11):** "one language across the stack" now means one *backend* language. The web UI is TypeScript
+  (Next.js) by choice, see [ADR 0017](0017-ui-nextjs.md).

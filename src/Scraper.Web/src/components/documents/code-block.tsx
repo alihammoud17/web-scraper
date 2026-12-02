@@ -19,7 +19,7 @@ export function CodeBlock({ code, language, highlighted, detected = false }: {
         </span>
         <CopyButton text={code} />
       </figcaption>
-      <pre className="overflow-x-auto px-3 py-2.5 font-mono text-[0.8125rem] leading-relaxed" tabIndex={0}>
+      <pre translate="no" className="overflow-x-auto px-3 py-2.5 font-mono text-[0.8125rem] leading-relaxed" tabIndex={0}>
         {highlighted ?? <code>{code}</code>}
       </pre>
     </figure>
