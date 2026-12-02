@@ -12,6 +12,16 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- P11 plan (`docs/plans/2026-12-01-p11-web-ui.md`): a Next.js web UI (login, dashboard, search, document pages) that
+  replaces the Blazor template, with a BFF session cookie, types generated from the API's OpenAPI document, polling, and
+  three small API endpoints the views need.
+
+### Changed
+- P10 closed out: its items moved from `Unreleased` into `[P10 · M4] … (PR #8)` below; the plan index marks it done.
+
+## [P10 · M4] Authenticated API and full-text search: 2026-12-01 (PR #8)
+
+### Added
 - **ADR 0016 "Full-text search in PostgreSQL"** (P10 step 8): the stored weighted vector, how it stays up to date
   (computed once per write-once version, in the store's transaction), code tokenization, ranking, snippet safety, and the
   rejected alternatives (trigger, weight D for code, `simple` for code, an external engine). Dated notes in ADR 0008 (how

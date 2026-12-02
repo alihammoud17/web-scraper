@@ -7,7 +7,7 @@
   - The brief's API at its **exact paths**, documented in OpenAPI and authorizable from Scalar.
   - Every endpoint is authenticated except `/health` (JWT, `admin` and `viewer` roles).
   - Weighted PostgreSQL full-text search with snippets.
-- **Status:** done (pending PR)
+- **Status:** done (PR #8)
 - **Approval:** confirmed via `/save-plan` (2026-12-01)
 
 ## Context
@@ -633,4 +633,6 @@ without it they are skipped. Only the Api project is new: `dotnet test tests/Scr
     200 ms, or on a real burst.
   - **Verified:** 5 consecutive local runs pass; with the limiter's capacity temporarily set to 8 (a burst) the test
     fails, then the change was reverted. Format clean.
-
+- **2026-12-02: closed out.** PR #8 was merged by rebase on 2026-12-01 (`7824509` on `main`; same tree as the branch).
+  The CHANGELOG's `Unreleased` items moved to `[P10 · M4] Authenticated API and full-text search: 2026-12-01 (PR #8)`;
+  the plan index marks P10 done (CLAUDE.md already ticked it).
