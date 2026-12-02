@@ -94,6 +94,46 @@
     - forum: CC BY 3.0 under the LF Terms, the deed URL, each document's post-author handles plus the topic URL;
     - Artifact Hub: each package's publisher, repository, licence (SPDX id and licence URL) and package URL; packages
       without a stated licence are listed as metadata only.
+  - **Status (2026-12-02):** done: the live crawl, the licence count and fallback, the versioning demo and the first
+    export (commit `fecc92b`, PR #11). Left: the forum re-crawl and the re-export, from **2026-12-03 04:20 UTC**.
+  - **Runbook for the rest of step 6** (from the repo folder; any time after 04:20 UTC):
+    - **Don't** run `docker compose down -v`: the re-crawl compares against the stored topics. **Don't** run another
+      forum crawl beforehand. `docker compose stop` overnight is fine.
+    1. **Start the stack and the re-crawl:**
+       ```bash
+       docker compose up -d
+       bash -c 'source scripts/lib.sh && ensure_stack && workers 4 && start_crawl https://community.jenkins.io/latest jenkins-community Incremental'
+       ```
+       The last line prints the **job id**; copy it. The crawl takes about 20 minutes: it re-checks the 600 known forum
+       pages at 0.5 req/s.
+    2. **Wait until it's done** (or watch the dashboard at http://localhost:8081):
+       ```bash
+       bash -c 'source scripts/lib.sh && wait_for_job <job-id> 2400 && job_status <job-id>'
+       ```
+       Expected: `Completed`.
+    3. **See what changed:**
+       ```bash
+       bash -c 'source scripts/lib.sh && sql "
+       select count(*) filter (where n >= 2) as topics_with_new_versions, count(*) as topics
+       from (select d.id, count(v.id) n from documents d join pages p on p.id = d.page_id
+             join document_versions v on v.document_id = d.id where p.site_id = '\''jenkins-community'\'' group by d.id) x"'
+       ```
+       - **Expected:** some topics with 2 versions, out of about 552.
+       - **If none changed:** the TestSite document still meets the requirement. Note it in Changes, and repeat 1–3
+         later if a real example is wanted.
+    4. **Re-export and check:** `scripts/export-sample.sh` → `RESULT: PASS`. Its multi-version list should now show
+       forum topics `(2 versions)` next to the TestSite page.
+    5. **Workers back to the default:** `docker compose up -d --scale worker=2 worker`.
+    6. **Docs, then commit:**
+       - `data/sample/README.md`: replace "Forum topics with new replies: still to come" with the count and 2–3
+         example URLs; update the forum's metrics-snapshot count in the table (about 1,104).
+       - This plan: a dated Changes entry (job id, counts, PASS); tick step 6; `Status: done`.
+       - `docs/plans/README.md`: P12 ✅. `CLAUDE.md`: tick P12. `README.md`: drop "the forum re-crawl … is still to
+         run" from the status line.
+       - `docs/CHANGELOG.md`: a line under `Unreleased`.
+       - Commit `data: add forum topics with new versions to the sample export`, then `git push`. PR #11 updates by
+         itself. Tick its "Before merging" box, check CI is green, and merge.
+       - Or, after step 2 shows `Completed`, ask Claude to "finish step 6": it does steps 3–6.
 - [x] 7. `docs: update README, CLAUDE.md and changelog for P12` (except P12's ✅ in the index and CLAUDE.md: after step 6's re-crawl)
   - README: status line; a "Reproducing the results" section (the commands from steps 3 and 6; prerequisites: uv, a
     quiet Mac on mains power); Manual testing current = P12; step 8 rows from the new numbers; new step 14 (export checks).
@@ -301,4 +341,7 @@ script checks (PASS/FAIL, like the other demo scripts):
     "current as of" line stays P11.
   - Verified: `bash -n` on every script; step 14.2's Python one-liner runs against the committed export; the diff has
     no Mermaid changes. No .NET or web code changed in P12, so build and tests are as on `main`.
+- **2026-12-02: runbook for the rest of step 6.**
+  - Added under step 6: its status (what's done, what's left) and a step-by-step runbook for the forum re-crawl,
+    re-export and close-out, so it can be followed on 2026-12-03 without this session. No change to the approach.
 
