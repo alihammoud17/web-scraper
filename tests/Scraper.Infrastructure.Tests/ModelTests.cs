@@ -146,6 +146,18 @@ public sealed class ModelTests : IDisposable
         Assert.Equal(fields.CanonicalFields(), restored.CanonicalFields());
     }
 
+    [Fact]
+    public void Site_fields_are_read_when_the_discriminator_is_not_the_first_key()
+    {
+        // The key order jsonb gives back for an Artifact Hub row: "kind" sorts before "site".
+        const string json =
+            """{"kind": "tekton-task", "site": "artifacthub", "license": null, "version": "0.1.0", "publisher": "red-hat", "repository": "tekton-catalog-tasks"}""";
+
+        var restored = SiteFieldsProperty().GetValueConverter()!.ConvertFromProvider(json);
+
+        Assert.Equal(new ArtifactHubPackageFields("tekton-task", "tekton-catalog-tasks", "0.1.0", "red-hat", null), restored);
+    }
+
     public static TheoryData<SiteFields> SiteFieldsSamples() =>
     [
         new TestSiteFields(),

@@ -13,6 +13,9 @@ internal static class SiteFieldsJsonConverter
 {
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
+        // jsonb does not keep key order (it sorts keys by length, then bytewise), so "site" is not always the first
+        // property when a row is read back, e.g. {"kind": …, "site": "artifacthub", …}.
+        AllowOutOfOrderMetadataProperties = true,
         TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { ConfigurePolymorphism } },
     };
 
