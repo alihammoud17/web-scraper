@@ -4,8 +4,10 @@
 -- the page's links, every metrics snapshot (volatile counters, outside the content hash) and an attribution with the
 -- licence and its URL. json (not jsonb) keeps the keys in the order written here; export-sample.sh pretty-prints it.
 -- Blocks use the API's field names (GET /documents/{id}/versions/{n}), without null fields.
--- Artifact Hub packages whose publisher states no licence are exported as metadata and link only: their README text
--- isn't redistributed ("contentIncluded": false, no blocks).
+-- Artifact Hub: a package's own licence comes first. When the publisher states none, the licence of the package's source
+-- repository applies, from the hand-checked list docs/compliance/artifacthub-repository-licences.csv (loaded by
+-- export-sample.sh into the temporary table repo_licences); "licenseSource" says which. Packages with neither are
+-- exported as metadata and link only: their README text isn't redistributed ("contentIncluded": false, no blocks).
 \set ON_ERROR_STOP on
 
 with docs as (
@@ -17,14 +19,25 @@ with docs as (
   where p.site_id = :'site'
 ),
 licensing as (
-  -- Artifact Hub: the package's own licence (an SPDX id or expression); the other sites have one licence each.
+  -- Artifact Hub: the package's own licence (an SPDX id or expression), else its source repository's (checked list);
+  -- the other sites have one licence each.
   select docs.id,
          case :'site'
            when 'jenkins-io' then 'CC-BY-SA-4.0'
            when 'jenkins-community' then 'CC-BY-3.0'
-           when 'artifacthub' then nullif(docs.site_fields ->> 'license', '')
-         end as license
+           when 'artifacthub' then coalesce(nullif(docs.site_fields ->> 'license', ''), r.license)
+         end as license,
+         case when nullif(docs.site_fields ->> 'license', '') is not null then 'package'
+              when r.license is not null then 'repository' end as license_source,
+         r.source_repository, r.license_file, r.checked
   from docs
+  left join lateral (
+    -- URLs are https://artifacthub.io/packages/<kind>/<repository>/<package>; a specific package row beats "*".
+    select * from repo_licences r
+    where :'site' = 'artifacthub' and r.artifacthub_repository = docs.site_fields ->> 'repository'
+      and r.package in ('*', split_part(docs.url, '/', 7))
+    order by r.package = '*'
+    limit 1) r on true
 ),
 attribution as (
   select docs.id,
@@ -52,7 +65,12 @@ attribution as (
              'credit', 'Package by its publisher, listed on Artifact Hub',
              'publisher', docs.site_fields ->> 'publisher',
              'repository', docs.site_fields ->> 'repository',
-             'license', coalesce(l.license, 'not stated by the publisher'),
+             'license', coalesce(l.license, 'not stated by the publisher or its source repository'),
+             -- "package": the publisher's metadata names it; "repository": the source repository's LICENSE (checked list).
+             'licenseSource', l.license_source,
+             'sourceRepository', l.source_repository,
+             'licenseFile', l.license_file,
+             'licenseCheckedAt', l.checked,
              -- One SPDX page per licence id in the expression (e.g. "Apache-2.0 OR MIT").
              'licenseUrls', coalesce((
                select json_agg('https://spdx.org/licenses/' || id || '.html')
@@ -124,7 +142,7 @@ select json_build_object(
   'notice', case s.id
     when 'jenkins-io' then 'Content © Jenkins project, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Each document links its source page. ShareAlike: this file is released under CC BY-SA 4.0 as well. Extracted and restructured (blocks, links, concepts) by the Distributed Web Scraper project.'
     when 'jenkins-community' then 'Posts © their authors on community.jenkins.io, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) as stated by the Linux Foundation Terms of Use (https://www.linuxfoundation.org/legal/terms). Each document links its topic and credits every post author by handle. Extracted and restructured by the Distributed Web Scraper project.'
-    when 'artifacthub' then 'Package READMEs and metadata belong to their publishers. Each document credits the publisher and repository, names the package''s own licence with its SPDX URL, and links the package page on Artifact Hub (artifacthub.io). Packages whose publisher states no licence are included as metadata and link only, without their README text.'
+    when 'artifacthub' then 'Package READMEs and metadata belong to their publishers. Each document credits the publisher and repository, names the package''s own licence with its SPDX URL, and links the package page on Artifact Hub (artifacthub.io). When the publisher states no licence, the licence of the package''s source repository is used, from a hand-checked list (docs/compliance/artifacthub-repository-licences.csv in the project; "licenseSource": "repository", with the LICENSE file and the check date). Packages with neither are included as metadata and link only, without their README text. Licence texts: see each licenseUrls entry. Extracted and restructured (blocks, links) by the Distributed Web Scraper project.'
     else 'Generated by this project''s local TestSite: no third-party content.'
   end,
   'documentCount', (select count(*) from documents_json),

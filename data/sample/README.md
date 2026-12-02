@@ -1,0 +1,88 @@
+# Sample data (P12)
+
+These files hold cleaned documents from the three sites, exported from the scraper's database on **2026-12-02** by
+`scripts/export-sample.sh`. They come from one live crawl that started at 15:41 UTC (`scripts/demo-live-sites.sh`, 4
+workers, each site at its own rate limit) and from the TestSite versioning demo (`scripts/demo-versioning.sh`). Each file
+is one JSON object: the site, a licence `notice`, `exportedAt`, `documentCount` and `documents`.
+
+| File | Site | Documents | Full documents* | Versions | Blocks | Tables | Links | Metrics snapshots | Size |
+|---|---|---|---|---|---|---|---|---|---|
+| [`jenkins-io.json`](jenkins-io.json) | jenkins.io (`/doc/`, `/blog/`) | 182 | 182 | 182 | 21,752 | 277 | 5,869 | 0 (no counters) | 6.8 MB |
+| [`artifacthub.json`](artifacthub.json) | Artifact Hub (Tekton tasks and pipelines, Argo templates) | 136 | **127** | 136 | 2,753 | 68 | 3,468 | 136 (stars) | 1.5 MB |
+| [`jenkins-community.json`](jenkins-community.json) | community.jenkins.io topics | 552 | 552 | 552 | 10,215 | 2 | 15,514 | 552 (likes, views, replies) | 6.6 MB |
+| [`testsite-versions.json`](testsite-versions.json) | The project's local TestSite | 1 | 1 | **3** | 9 | 0 | 0 | 0 | 4 KB |
+
+\* **Full** means the document's text (blocks) is included. For Artifact Hub, that requires a licence (see below):
+9 packages have none and are exported as metadata and link only.
+
+## Documents with several versions
+- **`testsite-versions.json`: `http://testsite-versions:8080/editable/<key>`, 3 versions.** From
+  `scripts/demo-versioning.sh`:
+  1. a full crawl gives version 1 ("Original content.");
+  2. the page is edited and an incremental crawl gives version 2;
+  3. a crawl with no change answers 304 and adds no version;
+  4. the page is deleted (410), marked removed and kept;
+  5. it's brought back with new text, which gives version 3 ("Restored content.").
+  Versions are kept per distinct content hash; nothing is deleted.
+- **Forum topics with new replies: still to come.** The forum re-crawl runs at least 12 h after the live crawl
+  (P12 plan, step 6). Topics that gained replies then get version 2, and every topic gets a second metrics snapshot.
+  This section lists them once the export is re-run.
+
+## Document format
+Each document has:
+- **Current state:** `id`, `url`, `kind`, `title`, `status` (`active` or `removed`), `firstSeenAt`, `removedAt`,
+  `currentVersion`, `concepts` (the shared join keys: plugin ids, tools), and `siteFields` (the site-specific fields
+  of the current version).
+- **`attribution`:** the credit, the licence, its URL, and the source page (below).
+- **`links`:** the page's outgoing links (`url`, `text`).
+- **`versions`:** one entry per distinct content hash, oldest first. Each has `number`, `contentHash`, `capturedAt`,
+  `title`, `publishedAt`, `siteFields` and the ordered **`blocks`**:
+  - `heading` (`text`, `headingLevel`);
+  - `paragraph` (`text`);
+  - `list` (`items`, `ordered`);
+  - `code` (`text`, `language`);
+  - `table` (`caption`, `header`, `rows`).
+  These are the field names of the API's `GET /documents/{id}/versions/{number}`, with null fields left out.
+- **`metrics`:** every counter snapshot, oldest first. Forum: `likes`, `views`, `replies`. Artifact Hub: `stars`.
+  Counters change all the time, so they're kept out of the content hash and don't create versions (ADR 0009).
+
+## Licences and attribution
+- **jenkins.io: CC BY-SA 4.0.** Content © Jenkins project,
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Every document gives its source URL, and a blog
+  post also names its authors. **ShareAlike: `jenkins-io.json` is released under CC BY-SA 4.0 as well.** The content
+  was extracted and restructured (blocks, links, concepts).
+- **Forum: CC BY 3.0.** Posts © their authors on community.jenkins.io, under
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) as stated by the
+  [Linux Foundation Terms of Use](https://www.linuxfoundation.org/legal/terms).
+  - Every topic credits **each post author by handle** (taken from the post headings) and links the topic.
+  - Only handles are kept: no profiles, avatars or e-mail addresses.
+  - Open point: the forum doesn't link the LF terms itself (`docs/compliance/sites.md`); we give the attribution
+    either way.
+- **Artifact Hub: each package's own licence.** READMEs and metadata belong to their publishers. Every document
+  names the publisher, the repository, the package page and a licence with its SPDX URL (`licenseUrls`):
+  - **`licenseSource: "package"`** (8 packages): the publisher's Artifact Hub metadata names the licence.
+  - **`licenseSource: "repository"`** (119 packages): the publisher's metadata names none, so the licence is taken
+    from the `LICENSE` file of the package's **source repository** on GitHub, checked by hand on 2026-12-02. Each
+    package page links its source manifest, which identifies the repository; for Red Hat's catalog, the manifest's
+    `tekton.dev/source` repository was used. The document also carries `sourceRepository`, `licenseFile` and
+    `licenseCheckedAt`. The checked list, with its evidence, is
+    [`docs/compliance/artifacthub-repository-licences.csv`](../../docs/compliance/artifacthub-repository-licences.csv):
+    Apache-2.0 for 117 packages and GPL-3.0 for 2 (`startxfr/tekton-catalog`). None of these repositories has a
+    `NOTICE` file.
+  - **No licence found** (9 packages): 8 Red Hat virtualization tasks whose source repository
+    (`openshift-virtualization/openshift-virtualization-pipelines-tasks`) shows no licence, and `test-kaniko`, whose
+    repository has none. These have `contentIncluded: false` and no blocks; only metadata and the link are kept.
+- **`testsite-versions.json`:** generated by this project's local TestSite, with no third-party content.
+
+The code that produced these files is the project's own; the licences above apply to the content.
+
+## Known issues
+- **3 Artifact Hub packages have a metrics snapshot without `stars`:** `test-kaniko/kaniko`,
+  `shortbrain-tekton-tasks/go-crane-image` and `redhat-tekton-experimental-tasks/go-ko-image`. Their rendered pages
+  have no "Star package" control, so no count could be read. The live run's stars check reported them (P12 plan,
+  Changes).
+
+## Reproducing
+See the README, section "Reproducing the results". In short: `scripts/demo-live-sites.sh`,
+`scripts/demo-versioning.sh`, the forum re-crawl at least 12 h later, then `scripts/export-sample.sh`, which re-checks
+everything and prints PASS or FAIL.

@@ -41,9 +41,17 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   artifacthub, jenkins-community and testsite-versions with one read-only SQL query (`scripts/export-sample.sql`; the
   API has no links). Per document: current state, every version with its ordered blocks (API field names), links,
   every metrics snapshot and an attribution with the licence and its URL (CC deeds; SPDX pages per package). Artifact
-  Hub packages without a stated licence are metadata and link only. It checks the files (valid JSON, ≥ 100 full
+  Hub packages without a stated licence fall back to their source repository's licence from the checked list
+  (`licenseSource: "repository"`); packages with neither are metadata and link only. It checks the files (valid JSON, ≥ 100 full
   documents per live site, required fields, ≥ 1 multi-version document) and prints PASS/FAIL;
   `scripts/export-sample.sh licences` counts Artifact Hub packages with and without a licence.
+- **Sample data** (P12 step 6) in `data/sample/`: 182 jenkins.io, 136 Artifact Hub (127 with their text) and 552 forum
+  documents, plus the TestSite document with 3 versions, as JSON (blocks incl. 277 + 68 + 2 tables, links, versions,
+  metrics, site fields), with licence notices and `README.md` (counts, format, multi-version documents, licences,
+  known issues). From a fresh live crawl on 2026-12-02.
+- **`docs/compliance/artifacthub-repository-licences.csv`** (P12 step 6): the hand-checked licences of Artifact Hub
+  packages' source repositories (repository, package, licence, LICENSE URL, date, evidence), because only 8 of 136
+  packages name a licence in their own metadata.
 
 ### Changed
 - **`scripts/benchmark-tree.sh` times runs from the database** (P12 step 2), not with `date +%s` (whole seconds, ±10 %
