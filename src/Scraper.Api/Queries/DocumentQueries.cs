@@ -104,6 +104,45 @@ public sealed class DocumentQueries(ScraperDbContext db)
             v.Id, v.VersionNumber, v.ContentHash.Value, v.CapturedAt, v.Title, v.Blocks, v.Id == current.CurrentVersionId))];
     }
 
+    /// <summary>One version with its blocks; null when the document or that version doesn't exist.</summary>
+    public async Task<DocumentVersionResponse?> VersionAsync(Guid id, int number, CancellationToken cancellationToken)
+    {
+        var current = await db.Documents.AsNoTracking().Where(d => d.Id == id).Select(d => new { d.CurrentVersionId }).SingleOrDefaultAsync(cancellationToken);
+        if (current is null)
+        {
+            return null;
+        }
+        var version = await db.DocumentVersions.AsNoTracking()
+            .SingleOrDefaultAsync(v => v.DocumentId == id && v.VersionNumber == number, cancellationToken);
+        if (version is null)
+        {
+            return null;
+        }
+        var versionId = version.Id;
+        var blocks = await db.ContentBlocks.AsNoTracking()
+            .Where(b => EF.Property<Guid>(b, VersionForeignKey) == versionId)
+            .OrderBy(b => b.Ordinal)
+            .ToListAsync(cancellationToken);
+        return new DocumentVersionResponse(
+            version.Id, id, version.VersionNumber, version.ContentHash.Value, version.CapturedAt, version.Title,
+            version.Id == current.CurrentVersionId, [.. blocks.Select(ToDto)]);
+    }
+
+    /// <summary>The document's metrics snapshots, newest first (at most <paramref name="limit"/>); null when it doesn't exist.</summary>
+    public async Task<IReadOnlyList<MetricsDto>?> MetricsAsync(Guid id, int limit, CancellationToken cancellationToken)
+    {
+        if (!await db.Documents.AsNoTracking().AnyAsync(d => d.Id == id, cancellationToken))
+        {
+            return null;
+        }
+        return await db.MetricsSnapshots.AsNoTracking()
+            .Where(m => m.DocumentId == id)
+            .OrderByDescending(m => m.CapturedAt).ThenByDescending(m => m.Id)
+            .Take(limit)
+            .Select(m => new MetricsDto(m.CapturedAt, m.Likes, m.Views, m.Replies, m.Stars))
+            .ToListAsync(cancellationToken);
+    }
+
     private IQueryable<Row> Current() =>
         from document in db.Documents.AsNoTracking()
         join page in db.Pages.AsNoTracking() on document.PageId equals page.Id

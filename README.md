@@ -894,6 +894,9 @@ curl -s localhost:8080/documents/$DOC -H "authorization: Bearer $VIEWER" | pytho
 #   {"ordinal":3,"type":"table","caption":…,"header":[…],"rows":[[…]]}, {"type":"code","language":"groovy","text":"pipeline {…"}], "latestMetrics":…
 curl -s localhost:8080/documents/$DOC/versions -H "authorization: Bearer $VIEWER"
 # [{"id":"…","versionNumber":2,"contentHash":"…","capturedAt":"…","title":"…","blockCount":…,"isCurrent":true},{"versionNumber":1,…}]
+curl -s localhost:8080/documents/$DOC/versions/1 -H "authorization: Bearer $VIEWER"   # one version with its blocks (to compare two)
+curl -s localhost:8080/documents/$DOC/metrics -H "authorization: Bearer $VIEWER"      # metrics snapshots, newest first ([] if none)
+curl -s localhost:8080/sites -H "authorization: Bearer $VIEWER"                       # the configured sites (id, fetch mode, rate, budget)
 curl -s localhost:8080/pages/$(curl -s localhost:8080/documents/$DOC -H "authorization: Bearer $VIEWER" \
      | python3 -c 'import sys,json; print(json.load(sys.stdin)["pageId"])')/raw -H "authorization: Bearer $VIEWER" | head -c 300
 ```

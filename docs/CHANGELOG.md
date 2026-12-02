@@ -16,7 +16,16 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   replaces the Blazor template, with a BFF session cookie, types generated from the API's OpenAPI document, polling, and
   three small API endpoints the views need.
 
+- **Three API endpoints the web UI needs** (viewer, P11 step 2): `GET /sites` (the configured sites with fetch mode,
+  rate, depth and budget), `GET /documents/{id}/versions/{number}` (one version with its ordered blocks, for comparing
+  versions) and `GET /documents/{id}/metrics?limit=` (metrics snapshots newest first, limit 1–200, default 50).
+- **`src/Scraper.Api/openapi.json`** (P11 step 2): the committed OpenAPI document, the source of the web UI's generated
+  types. `OpenApiSnapshotTests` fails when it differs from what the API serves; regenerate with
+  `SCRAPER_UPDATE_OPENAPI=1 dotnet test --filter OpenApiSnapshot`.
+
 ### Changed
+- The OpenAPI document no longer lists `servers` (P11 step 2): it named whichever host served it (`localhost:8080`, the
+  test host), which made the document depend on the caller. Scalar uses the current origin.
 - P10 closed out: its items moved from `Unreleased` into `[P10 · M4] … (PR #8)` below; the plan index marks it done.
 
 ## [P10 · M4] Authenticated API and full-text search: 2026-12-01 (PR #8)

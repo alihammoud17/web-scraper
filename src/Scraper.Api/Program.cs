@@ -19,6 +19,13 @@ builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
     options.AddOperationTransformer<BearerSecurityRequirementTransformer>();
+    // No "servers": the API is reached under different addresses (localhost:8080, api:8080, the test host), and the
+    // committed openapi.json (the source of the web UI's types) must not depend on which one served it.
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Servers = [];
+        return Task.CompletedTask;
+    });
 });
 // Every error, including the empty 401/403 from the auth middleware, is an application/problem+json body.
 builder.Services.AddProblemDetails();
@@ -43,6 +50,7 @@ builder.Services.AddScoped<PageQueries>();
 builder.Services.AddScoped<DlqQueries>();
 builder.Services.AddScoped<DocumentQueries>();
 builder.Services.AddScoped<SearchQueries>();
+builder.Services.AddScoped<SiteQueries>();
 
 var app = builder.Build();
 
@@ -75,6 +83,7 @@ app.MapCrawls();
 app.MapPages();
 app.MapDocuments();
 app.MapSearch();
+app.MapSites();
 app.MapDlq();
 
 await app.RunAsync();
