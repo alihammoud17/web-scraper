@@ -1,7 +1,9 @@
 name: CI
 
+# Pushes to main and pull requests: a PR commit runs once, not twice (push + pull_request).
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -119,6 +121,59 @@ jobs:
       # Nothing server-only (setting names, the token's field, the session library) may reach a browser chunk.
       - name: No secrets in the client bundle
         run: pnpm check:bundle
+
+  # The web UI end to end, against the whole compose stack. Its data comes from TestSite only (e2e/global-setup.ts).
+  e2e:
+    needs: [web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: src/Scraper.Web/package.json
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: src/Scraper.Web/.nvmrc
+          cache: pnpm
+          cache-dependency-path: src/Scraper.Web/pnpm-lock.yaml
+
+      - name: Create .env with a fresh session secret
+        run: |
+          cp .env.example .env
+          sed -i "s|^SESSION_SECRET=.*|SESSION_SECRET=$(openssl rand -base64 48 | tr -d '\n')|" .env
+
+      - name: Start the stack
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 120); do curl -sf -o /dev/null http://localhost:8080/health && curl -sf -o /dev/null http://localhost:8081/login && exit 0; sleep 2; done
+          docker compose ps; docker compose logs --tail 50; exit 1
+
+      - name: Install
+        working-directory: src/Scraper.Web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        working-directory: src/Scraper.Web
+        run: pnpm e2e
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 200 web api worker
+
+      - name: Upload the Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            src/Scraper.Web/playwright-report
+            src/Scraper.Web/test-results
+          if-no-files-found: ignore
 
   docker:
     runs-on: ubuntu-latest

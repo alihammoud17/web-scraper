@@ -1,0 +1,37 @@
+import { expect, signIn, test } from "./fixtures";
+
+test.describe("dashboard and crawls (admin)", () => {
+  test("starts a crawl from the form and follows it on its page", async ({ page }) => {
+    await signIn(page, "admin");
+    await page.locator("#start-site").click();
+    await page.getByRole("option", { name: /versioning demo/ }).click();
+    await page.getByRole("button", { name: "Start crawl" }).click();
+    await expect(page.locator("form [role=status]")).toContainText(/started/i);
+
+    // The dashboard follows it by polling: the latest crawl becomes this Full crawl and reaches Completed, no reload.
+    let loads = 0;
+    page.on("load", () => loads++);
+    await expect(page.getByRole("main")).toContainText(/Full crawl, started just now/, { timeout: 20_000 });
+    await expect(page.getByText("Completed").first()).toBeVisible({ timeout: 30_000 });
+    expect(loads).toBe(0);
+
+    await page.goto("/crawls");
+    await expect(page.getByRole("heading", { level: 1, name: "Crawls" })).toBeVisible();
+    await page.locator("main tbody tr").first().getByRole("link").first().click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Crawl of testsite-versions");
+  });
+
+  test("the dashboard refreshes itself every 5 s", async ({ page }) => {
+    await signIn(page, "admin");
+    let polls = 0;
+    page.on("request", (r) => { if (r.url().endsWith("/bff/dashboard")) polls++; });
+    await page.waitForTimeout(11_000);
+    expect(polls).toBeGreaterThanOrEqual(2);
+  });
+
+  test("the dead-letter page lists or explains, never fails", async ({ page }) => {
+    await signIn(page, "admin");
+    await page.goto("/dlq");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/dead letter/i);
+  });
+});

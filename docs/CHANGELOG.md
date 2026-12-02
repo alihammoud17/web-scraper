@@ -48,6 +48,17 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   - placeholder console, crawls and DLQ pages until steps 6–7;
   - unit tests for sealing, expiry, cookie attributes, every route decision, `safeNext`, the role navigation and the
     login form.
+- **End-to-end tests for the web UI** (P11 step 11): `@playwright/test` 1.65.1 in `src/Scraper.Web/e2e` (`pnpm e2e`,
+  against the compose stack; data from TestSite only, built by `global-setup.ts`): sign-in, roles and 403s, the session
+  cookie's flags, no token in the HTML or loaded scripts, expired and API-refused sessions, sign-out, starting a crawl
+  followed by polling without a reload, search with highlight, site filter and paging, `<script>` in crawled text never
+  running, a document's table and highlighted code, version compare, the Removed badge, not-found views, the theme;
+  `SCREENSHOTS=1 pnpm e2e screenshots` writes every view in light and dark at 1440 and 390 px to `docs/screenshots`
+  (and fails on horizontal overflow). CI: a new `e2e` job (`needs: web`) runs them on the whole stack; CI now runs on
+  pushes to `main` and on pull requests (not twice per PR commit). TestSite's `/editable` serves a `text/html` body as
+  HTML.
+- **Fixed:** the document page overflowed at 390 px (grid columns sized to the widest code line); its grids now use
+  `minmax(0,1fr)` columns, so code and tables scroll in their own box.
 - **Web UI states and hardening** (P11 step 10): table- and document-shaped loading skeletons per segment, error
   boundaries (what failed, Try again, the server log's digest; never the message or stack), a global error page, not-found
   pages inside and outside the console; **security headers from `proxy.ts`** on every response: a CSP with a per-request
