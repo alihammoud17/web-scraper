@@ -48,6 +48,21 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   - placeholder console, crawls and DLQ pages until steps 6–7;
   - unit tests for sealing, expiry, cookie attributes, every route decision, `safeNext`, the role navigation and the
     login form.
+- **Document pages in the web UI** (P11 step 9):
+  - `/documents` (site, status active/removed/both, change-date range by day, paging; a **Removed** badge);
+  - `/documents/[id]`: the current version's blocks (headings one level below the title, paragraphs, lists, tables
+    with caption and `th scope`, code with language label and Copy), source URL, site fields, concepts, metrics
+    snapshots (`/metrics`), versions with a Compare form, the content hash;
+  - **server-side highlighting** with Shiki 4.6 (`shiki/core`, the JavaScript regex engine, grammars Groovy/Jenkinsfile,
+    YAML, JSON, shell, XML, Dockerfile, light and dark colours as CSS variables, rendered as React elements via
+    `hast-util-to-jsx-runtime`); code blocks without a language get a conservative guess from their content, labelled
+    "(detected)" (on 449 real unlabelled blocks: 183 highlighted, 266 left plain);
+  - `/documents/[id]/compare?from=&to=`: a block diff (`diff` 9: blocks aligned by type and content, a removed and an
+    added block of the same type paired as "changed" with a word diff), side by side from 1024 px, stacked below,
+    unchanged runs folded;
+  - `/pages/[id]`: the raw fetch (status, mode, validators, headers, the HTML as escaped text);
+  - tests for the diff, language names and detection, the highlighter (including escaping), the block rendering, the
+    removed badge and the site fields.
 - **Search in the web UI** (P11 step 8): `/search` is a plain GET form (words, site from `/sites`, page), so it works
   without JavaScript and every result page has its own URL; each hit shows the title (to the document), site, kind, URL,
   the highlighted snippet and when it changed; guidance for an empty query, a message for no matches, a pager. Snippets

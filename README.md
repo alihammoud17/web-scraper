@@ -1035,6 +1035,28 @@ docker compose up -d worker testsite      # something to crawl, and a worker to 
 escaped to text) before rendering. That snippet component is the only place in the app allowed to render raw HTML (an
 ESLint rule refuses it anywhere else).
 
+#### 13.4 Documents, versions and the raw fetch
+**Shows:** each stored document as its cleaned structure (tables as tables, code as highlighted code), with its source,
+fields, counters and versions, and a block-by-block comparison of two versions.
+1. **Documents** lists what the crawlers stored, most recently changed first; filter by site, status (Active, Removed)
+   and change date. A removed page shows a red **Removed** badge.
+2. Open a jenkins.io Pipeline page: headings, paragraphs, lists, **tables with their header row**, and **Jenkinsfile code
+   highlighted** (light and dark), each code block with its language and a Copy button. Blocks whose page didn't name a
+   language say "(detected)" when the code is recognisable (a Jenkinsfile, YAML, shell, a Dockerfile, JSON, XML), else
+   they stay plain. The side panel shows versions, concepts (`docker`, `plugin:git`, …), the site's own fields and
+   the metrics snapshots (forum likes, views, replies; Artifact Hub stars).
+3. **Raw fetch** (under the title) shows what the crawler received: status, fetch mode, validators, response headers and
+   the HTML as escaped text.
+4. Run `scripts/demo-versioning.sh`, open its document (Documents → site Scraper Test Site (versioning demo)) and press
+   **Compare** in Versions: "Version 2 → version 3", side by side, the changed words struck through (older) and
+   underlined (newer); runs of unchanged blocks fold away.
+
+**Why:**
+- **Highlighting happens on the server** (Shiki with a fixed grammar list and its JavaScript engine): the browser gets
+  coloured markup, no highlighter, and the output is React elements, not an HTML string.
+- **The comparison works on the stored blocks**, not on flattened text: a changed table cell shows up as a changed table,
+  and a paragraph's changed words are marked.
+
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 
 ## Troubleshooting
