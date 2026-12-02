@@ -1,9 +1,9 @@
+import type { Metadata } from "next";
+import { PageHeader } from "@/components/page-header";
+
+export const metadata: Metadata = { title: "Dead letters" };
+
 /** Placeholder until the admin pages (P11 step 7). */
 export default function Page() {
-  return (
-    <main className="mx-auto max-w-prose p-8">
-      <h1 className="text-2xl font-semibold">Dead letters</h1>
-      <p className="mt-2">Admin only. This page arrives in step 7.</p>
-    </main>
-  );
+  return <PageHeader title="Dead letters" description="Pages that failed for good, with their last error. Retry one once the cause is fixed." />;
 }

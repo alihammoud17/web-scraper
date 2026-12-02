@@ -1,6 +1,164 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-/* Design tokens arrive in P11 step 6 (frontend-design). Until then: system colours, light and dark. */
+/*
+ * Design tokens (P11 step 6, frontend-design). Grounded in Jenkins: its butler navy frames the console, and success is
+ * Jenkins's blue ball, not green. Status colours mean status only. Light by default; .dark (next-themes) switches.
+ * Names follow shadcn/ui's conventions so its components pick them up.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+  --background: #f2f4f7;      /* canvas */
+  --foreground: #1b2129;      /* ink */
+  --card: #ffffff;            /* surface: panels, tables */
+  --card-foreground: #1b2129;
+  --popover: #ffffff;
+  --popover-foreground: #1b2129;
+  --primary: #2f64b8;         /* ball blue: primary actions, links, focus */
+  --primary-foreground: #ffffff;
+  --secondary: #e7ebf0;
+  --secondary-foreground: #1b2129;
+  --muted: #e9edf2;
+  --muted-foreground: #5a6472;
+  --accent: #e3eaf5;
+  --accent-foreground: #1b2129;
+  --destructive: #c2362f;     /* bow-tie red */
+  --border: #d6dbe2;          /* rule */
+  --input: #c9d0d9;
+  --ring: #2f64b8;
+  --radius: 6px;
+
+  --chrome: #2f4c5c;          /* butler navy: the sidebar */
+  --chrome-foreground: #f1f4f6;
+  --chrome-muted: #a9bcc6;
+  --chrome-active: #3e6275;
+
+  --status-succeeded: #2f64b8;
+  --status-failed: #c2362f;
+  --status-dead: #7b2f5e;
+  --status-running: #8f6206;  /* AA (≥ 4.5:1) on white and on the canvas */
+  --status-skipped: #7d8693;
+  --status-queued: #5a6472;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #11161d;
+  --foreground: #e3e7ed;
+  --card: #18202a;
+  --card-foreground: #e3e7ed;
+  --popover: #1c2530;
+  --popover-foreground: #e3e7ed;
+  --primary: #86a9e8;
+  --primary-foreground: #0d1622;
+  --secondary: #222c38;
+  --secondary-foreground: #e3e7ed;
+  --muted: #1f2833;
+  --muted-foreground: #9aa5b3;
+  --accent: #243245;
+  --accent-foreground: #e3e7ed;
+  --destructive: #ee7a72;
+  --border: #2a3440;
+  --input: #364250;
+  --ring: #86a9e8;
+
+  --chrome: #0e2430;
+  --chrome-foreground: #dfe7ec;
+  --chrome-muted: #8ea4b0;
+  --chrome-active: #1b3a4a;
+
+  --status-succeeded: #86a9e8;
+  --status-failed: #ee7a72;
+  --status-dead: #d58bb6;
+  --status-running: #e3b04b;
+  --status-skipped: #9aa3ae;
+  --status-queued: #9aa5b3;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chrome: var(--chrome);
+  --color-chrome-foreground: var(--chrome-foreground);
+  --color-chrome-muted: var(--chrome-muted);
+  --color-chrome-active: var(--chrome-active);
+  --color-status-succeeded: var(--status-succeeded);
+  --color-status-failed: var(--status-failed);
+  --color-status-dead: var(--status-dead);
+  --color-status-running: var(--status-running);
+  --color-status-skipped: var(--status-skipped);
+  --color-status-queued: var(--status-queued);
+
+  /* Borders, not shadows: controls sit flat; only overlays (dialogs, sheets, menus) keep their elevation. */
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+
+  --radius-sm: 4px;
+  --radius-md: var(--radius);
+  --radius-lg: 8px;
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  /* 12 / 13 / 14 (body) / 16 / 20 / 24 */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-base;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Semi-condensed Archivo where space is tight: navigation and dense table cells. */
+  .condensed {
+    font-stretch: 88%;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

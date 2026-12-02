@@ -48,6 +48,15 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   - placeholder console, crawls and DLQ pages until steps 6–7;
   - unit tests for sealing, expiry, cookie attributes, every route decision, `safeNext`, the role navigation and the
     login form.
+- **Console shell, themes and design system** (P11 step 6): design tokens grounded in Jenkins (butler-navy sidebar,
+  success in Jenkins's blue rather than green, bow-tie red for failures; light and dark sets, AA contrast), Archivo
+  (semi-condensed for navigation and dense cells) with JetBrains Mono for URLs and code, self-hosted through
+  `next/font`; a sidebar (Admin group only for admins), a top bar with the user, a role badge, a Light/Dark/System theme
+  menu (`next-themes`, follows the system by default) and Sign out; a sheet below 768 px with 44 px touch targets; a
+  skip link; the restyled login page; the 403 view inside the console; page headers; shadcn/ui components vendored in
+  `src/components/ui` (button, input, label, select, table, badge, tabs, dropdown-menu, dialog, skeleton, sonner,
+  tooltip, separator, sheet) using the project's own `cn()`; placeholder Search and Documents pages until steps 8–9;
+  a `NavLinks` component test.
 - API: `POST /auth/token` and `GET /health` now declare their response bodies in the OpenAPI document (they had none,
   so the generated web types said "no body"); a test fails if a 200 response ever lacks a schema (P11 step 5).
 - CI: the `web` job regenerates the API types and fails if they differ from the committed file (P11 step 4).
