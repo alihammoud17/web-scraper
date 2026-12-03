@@ -4,9 +4,11 @@ namespace Scraper.Application.Scaling;
 /// <param name="LastChangeAt">When the worker count last changed (null: not since the autoscaler started).</param>
 /// <param name="LowerTargetSince">Since when every reading wanted fewer workers than are running (null: no window open).</param>
 /// <param name="HighestTargetInWindow">The highest wanted count seen in that window; scale-in goes to this one.</param>
-public sealed record AutoscaleState(DateTimeOffset? LastChangeAt, DateTimeOffset? LowerTargetSince, int HighestTargetInWindow)
+/// <param name="WindowWorkers">The worker count the window was opened at. If the count changes outside the autoscaler (a
+/// crash, a manual stop), the window's readings no longer apply and it starts again.</param>
+public sealed record AutoscaleState(DateTimeOffset? LastChangeAt, DateTimeOffset? LowerTargetSince, int HighestTargetInWindow, int WindowWorkers)
 {
-    public static readonly AutoscaleState Initial = new(null, null, 0);
+    public static readonly AutoscaleState Initial = new(null, null, 0, 0);
 }
 
 /// <summary>The outcome of one reading: the worker count to run, why, and the state for the next reading.</summary>
@@ -54,17 +56,17 @@ public static class AutoscalePolicy
         var inCooldown = state.LastChangeAt is { } last && now - last < options.Cooldown;
         if (wanted > currentWorkers)
         {
-            var closed = state with { LowerTargetSince = null, HighestTargetInWindow = 0 };
+            var closed = state with { LowerTargetSince = null, HighestTargetInWindow = 0, WindowWorkers = 0 };
             return inCooldown ? Hold(closed, $"cooldown; {load}") : Change(wanted, load);
         }
         if (wanted == currentWorkers)
         {
-            return Hold(state with { LowerTargetSince = null, HighestTargetInWindow = 0 }, load);
+            return Hold(state with { LowerTargetSince = null, HighestTargetInWindow = 0, WindowWorkers = 0 }, load);
         }
 
-        // Fewer workers wanted: open or extend the scale-in window.
-        var window = state.LowerTargetSince is null
-            ? state with { LowerTargetSince = now, HighestTargetInWindow = wanted }
+        // Fewer workers wanted: open or extend the scale-in window. A window opened at another worker count starts again.
+        var window = state.LowerTargetSince is null || state.WindowWorkers != currentWorkers
+            ? state with { LowerTargetSince = now, HighestTargetInWindow = wanted, WindowWorkers = currentWorkers }
             : state with { HighestTargetInWindow = Math.Max(state.HighestTargetInWindow, wanted) };
         var held = now - window.LowerTargetSince!.Value;
         if (held < options.ScaleInDelay)
@@ -75,10 +77,15 @@ public static class AutoscalePolicy
         {
             return Hold(window, $"cooldown; {load}");
         }
+        if (window.HighestTargetInWindow >= currentWorkers)
+        {
+            // Can't happen while the window only holds readings at this count; a scale-in never keeps or adds workers.
+            return Hold(window with { LowerTargetSince = null, HighestTargetInWindow = 0, WindowWorkers = 0 }, load);
+        }
         return Change(window.HighestTargetInWindow, $"{load}, lower for {(int)held.TotalSeconds} s");
 
         ScalingDecision Change(int target, string reason) =>
-            new(currentWorkers, target, reason, new AutoscaleState(now, null, 0));
+            new(currentWorkers, target, reason, new AutoscaleState(now, null, 0, 0));
 
         ScalingDecision Hold(AutoscaleState next, string reason) =>
             new(currentWorkers, currentWorkers, reason, next);

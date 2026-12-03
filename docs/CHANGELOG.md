@@ -11,6 +11,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Fixed
+- **Autoscaler: the scale-in window restarts when the worker count changes outside the autoscaler** (P14 review,
+  finding 1). `AutoscaleState` remembers the count the window was opened at (`WindowWorkers`); after a crash or a manual
+  stop the old readings no longer count. Before, the window could end in a "change" to the current count, which scaled
+  nothing but restarted the cooldown and the delay, or (with min 1) a scale-out from the scale-in branch. A scale-in
+  target at or above the current count is now always a hold. 3 new unit tests.
+
 ## [P14 · M6] Autoscaling on queue length: 2026-12-03 (PR #14)
 
 ### Added
