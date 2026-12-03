@@ -56,18 +56,74 @@ public class AutoscalerServiceTests
     }
 
     [Fact]
-    public async Task A_failed_scale_records_nothing_and_is_tried_again()
+    public async Task A_failed_scale_logs_and_records_nothing_and_is_tried_again()
     {
         _queue.Ready = 137;
         _scaler.Fail = true;
         var service = Service();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.PollOnceAsync(CancellationToken.None));
+        await service.PollSafelyAsync(CancellationToken.None); // the failure is caught and logged as a warning
+        Assert.Empty(_log.Decisions);
+        Assert.DoesNotContain(_logger.InformationLines, line => line.StartsWith("Scaling", StringComparison.Ordinal));
+
         _scaler.Fail = false;
         _time.Now = _time.Now.AddSeconds(5); // within the cooldown, but the failed change didn't start one
-        await service.PollOnceAsync(CancellationToken.None);
+        await service.PollSafelyAsync(CancellationToken.None);
 
         Assert.Equal(_time.Now, Assert.Single(_log.Decisions).At);
+        Assert.Equal([4], _scaler.ScaledTo);
+        Assert.Single(_logger.InformationLines, line => line.StartsWith("Scaling", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_status_is_written_before_the_scale_command()
+    {
+        _queue.Ready = 137;
+        _scaler.BeforeScale = () => Assert.Single(_log.Statuses);
+
+        await Service().PollOnceAsync(CancellationToken.None);
+
+        Assert.Equal([4], _scaler.ScaledTo);
+    }
+
+    [Fact]
+    public async Task A_failed_poll_writes_the_last_status_again()
+    {
+        var service = Service();
+        await service.PollSafelyAsync(CancellationToken.None);
+        _queue.Fail = true;
+
+        await service.PollSafelyAsync(CancellationToken.None);
+
+        Assert.Equal(2, _log.Statuses.Count);
+        Assert.Equal(_log.Statuses[0], _log.Statuses[1]);
+    }
+
+    [Fact]
+    public async Task A_redis_error_while_recording_still_counts_the_change()
+    {
+        _queue.Ready = 137;
+        _log.FailRecord = true;
+        var service = Service();
+
+        await service.PollOnceAsync(CancellationToken.None); // doesn't throw
+        _time.Now = _time.Now.AddSeconds(5);
+        _scaler.Workers = 3; // say a worker crashed: below 4 but above min, so only the cooldown keeps it from scaling out
+        var next = await service.PollOnceAsync(CancellationToken.None);
+
+        Assert.Equal([4], _scaler.ScaledTo);
+        Assert.False(next.Changes);
+        Assert.StartsWith("cooldown", next.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_redis_error_while_writing_the_status_does_not_block_scaling()
+    {
+        _queue.Ready = 137;
+        _log.FailStatus = true;
+
+        await Service().PollOnceAsync(CancellationToken.None);
+
         Assert.Equal([4], _scaler.ScaledTo);
     }
 
@@ -75,7 +131,10 @@ public class AutoscalerServiceTests
     {
         public long Ready { get; set; }
 
-        public Task<long> GetQueueLengthAsync(CancellationToken cancellationToken) => Task.FromResult(Ready);
+        public bool Fail { get; set; }
+
+        public Task<long> GetQueueLengthAsync(CancellationToken cancellationToken) =>
+            Fail ? throw new InvalidOperationException("broker down") : Task.FromResult(Ready);
     }
 
     private sealed class FakeScaler : IWorkerScaler
@@ -86,10 +145,13 @@ public class AutoscalerServiceTests
 
         public List<int> ScaledTo { get; } = [];
 
+        public Action? BeforeScale { get; set; }
+
         public Task<int> CountWorkersAsync(CancellationToken cancellationToken) => Task.FromResult(Workers);
 
         public Task ScaleAsync(int workers, CancellationToken cancellationToken)
         {
+            BeforeScale?.Invoke();
             if (Fail)
             {
                 throw new InvalidOperationException("docker failed");
@@ -106,14 +168,26 @@ public class AutoscalerServiceTests
 
         public List<ScalingEvent> Decisions { get; } = [];
 
+        public bool FailStatus { get; set; }
+
+        public bool FailRecord { get; set; }
+
         public Task WriteStatusAsync(AutoscalerStatus status, CancellationToken cancellationToken)
         {
+            if (FailStatus)
+            {
+                throw new InvalidOperationException("redis down");
+            }
             Statuses.Add(status);
             return Task.CompletedTask;
         }
 
         public Task RecordDecisionAsync(ScalingEvent decision, CancellationToken cancellationToken)
         {
+            if (FailRecord)
+            {
+                throw new InvalidOperationException("redis down");
+            }
             Decisions.Add(decision);
             return Task.CompletedTask;
         }
