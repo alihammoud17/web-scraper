@@ -89,6 +89,7 @@ app.MapDocuments();
 app.MapSearch();
 app.MapSites();
 app.MapDlq();
+app.MapAutoscaler();
 
 await app.RunAsync();
 return 0;

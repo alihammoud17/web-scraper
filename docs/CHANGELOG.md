@@ -32,6 +32,14 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `tests/Scraper.Autoscaler.Tests` (exact compose arguments, a decision is applied, logged and recorded only on a
   change, a failed scale is retried), `RedisAutoscalerLogTests` (round-trip, expiry, trim to 20) and an architecture
   rule (the autoscaler uses neither the browser nor EF Core).
+- **`GET /autoscaler`** (viewer, P14 step 4): `AutoscalerStatusResponse` with `state` (running, or stopped once the
+  status key has expired), min, max, messages per worker, current and target workers, queue length, `updatedAt` and the
+  last 10 decisions. Read through `IAutoscalerStatusReader` (Redis), so the API never talks to Docker. Added to the auth
+  matrix, the coverage guard and the OpenAPI snapshot; 3 endpoint tests with a fake reader.
+- **Dashboard "Autoscaling" panel** (P14 step 4): `Workers 2 → 4 (min 2, max 4; …)` and the last 5 decisions, or
+  "Autoscaler stopped; worker count is fixed". `loadDashboard` fetches `/autoscaler` and hides the panel if it can't be
+  read. Vitest for the panel's running, holding, stopped and no-decision states and the dashboard loader; an E2E test
+  checks the panel against the compose stack.
 
 ### Configuration
 - `autoscaler` service in `docker-compose.yml` (P14): mounts `/var/run/docker.sock` and the repository read-only at

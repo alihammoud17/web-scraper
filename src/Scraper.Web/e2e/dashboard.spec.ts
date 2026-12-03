@@ -29,6 +29,15 @@ test.describe("dashboard and crawls (admin)", () => {
     expect(polls).toBeGreaterThanOrEqual(2);
   });
 
+  test("the dashboard shows the running autoscaler", async ({ page }) => {
+    await signIn(page, "admin");
+    const panel = page.getByRole("region", { name: "Autoscaling" });
+    await expect(panel).toBeVisible();
+    // Compose starts the autoscaler with the stack; its first poll brings the workers to the minimum.
+    await expect(panel.getByTestId("autoscaler-workers")).toContainText(/Workers \d/, { timeout: 20_000 });
+    await expect(panel).toContainText(/min 2, max 4/);
+  });
+
   test("the dead-letter page lists or explains, never fails", async ({ page }) => {
     await signIn(page, "admin");
     await page.goto("/dlq");

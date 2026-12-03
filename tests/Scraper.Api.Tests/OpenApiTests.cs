@@ -28,6 +28,7 @@ public class OpenApiTests
         "GET /sites",
         "GET /dlq",
         "POST /dlq/{id}/retry",
+        "GET /autoscaler",
     ];
 
     private static readonly string[] PublicOperations = ["GET /health", "POST /auth/token"];

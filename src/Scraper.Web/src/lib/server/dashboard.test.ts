@@ -7,14 +7,21 @@ const crawl = (id: string, status: string) => ({
   id, siteId: "testsite", mode: "Full", status, requestedAt: "2026-12-02T10:00:00Z", startedAt: "2026-12-02T10:00:00Z", finishedAt: null, tasks: counts,
 });
 
+const autoscaler = {
+  state: "running", minWorkers: 2, maxWorkers: 4, messagesPerWorker: 20, currentWorkers: 2, targetWorkers: 2, queueLength: 4,
+  updatedAt: "2026-12-02T10:04:58Z", recentDecisions: [],
+};
+
 /** A fake API that answers by path and records what was asked. */
-function fakeApi() {
+function fakeApi(overrides: Record<string, unknown> = {}) {
   const asked: string[] = [];
   const routes: Record<string, unknown> = {
     "/crawls": { items: [crawl("c2", "Running"), crawl("c1", "Completed")], page: 1, pageSize: 8, total: 2 },
     "/crawls/c2": { ...crawl("c2", "Running"), errorCount: 0, errors: [] },
     "/sites": [{ id: "testsite", name: "Test site", baseUrl: "http://testsite:8080/", fetchMode: "Http", requestsPerSecond: 5, maxDepth: 3, maxPages: 100 }],
     "/dlq": { items: [], page: 1, pageSize: 5, total: 0 },
+    "/autoscaler": autoscaler,
+    ...overrides,
   };
   const fetchFn = async (input: RequestInfo | URL) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
@@ -37,6 +44,7 @@ describe("loadDashboard", () => {
     expect(data.generatedAt).toBe("2026-12-02T10:05:00.000Z");
     expect(data.crawls.map((c) => c.id)).toEqual(["c2", "c1"]);
     expect(data.latest?.id).toBe("c2");
+    expect(data.autoscaler).toEqual(autoscaler);
     expect(data.admin).toBeNull();
     expect(asked).not.toContain("/sites");
     expect(asked.some((a) => a.startsWith("/dlq"))).toBe(false);
@@ -49,6 +57,15 @@ describe("loadDashboard", () => {
 
     expect(data.admin?.sites.map((s) => s.id)).toEqual(["testsite"]);
     expect(data.admin?.deadLetterTotal).toBe(0);
+  });
+
+  it("still loads when the autoscaler's status can't be read", async () => {
+    const { api } = fakeApi({ "/autoscaler": undefined });
+
+    const data = await loadDashboard({ api, fetchHealth: async () => healthy, role: "viewer", now });
+
+    expect(data.autoscaler).toBeNull();
+    expect(data.crawls).toHaveLength(2);
   });
 
   it("still loads when the health check can't reach the API", async () => {

@@ -16,3 +16,4 @@ export type DocumentVersionSummary = Schemas["DocumentVersionSummary"];
 export type DocumentVersionResponse = Schemas["DocumentVersionResponse"];
 export type BlockDto = Schemas["BlockDto"];
 export type MetricsDto = Schemas["MetricsDto"];
+export type AutoscalerStatus = Schemas["AutoscalerStatusResponse"];

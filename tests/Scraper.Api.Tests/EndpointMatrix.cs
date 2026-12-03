@@ -47,6 +47,7 @@ public static class EndpointMatrix
         new("GET", "/sites", "/sites", Access.Viewer),
         new("GET", "/dlq", "/dlq", Access.Admin),
         new("POST", "/dlq/{id:guid}/retry", $"/dlq/{AnyId}/retry", Access.Admin),
+        new("GET", "/autoscaler", "/autoscaler", Access.Viewer),
     ];
 
     public static EndpointCase Find(string key) => All.Single(e => e.Key == key);

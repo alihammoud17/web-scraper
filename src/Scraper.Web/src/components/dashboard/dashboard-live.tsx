@@ -11,6 +11,7 @@ import { CrawlTable } from "@/components/crawls/crawl-table";
 import { ErrorTable } from "@/components/crawls/error-table";
 import { StageCells, TaskBar } from "@/components/crawls/task-bar";
 import type { DashboardData } from "@/lib/server/dashboard";
+import { AutoscalerPanel } from "./autoscaler-panel";
 import { DeadLetterTable } from "./dead-letter-table";
 import { HealthStrip } from "./health-strip";
 import { StartCrawlForm } from "./start-crawl-form";
@@ -57,6 +58,12 @@ export function DashboardLive({ initialData, isAdmin }: { readonly initialData: 
           {isError ? "Refresh failed; showing the last data. Retrying." : <>Updated <Ago iso={new Date(dataUpdatedAt).toISOString()} now={new Date(dataUpdatedAt).toISOString()} />, every 5 s while this tab is open.</>}
         </p>
       </div>
+
+      {data.autoscaler && (
+        <Panel title="Autoscaling" description="The worker count follows the number of waiting tasks, within the limits.">
+          <AutoscalerPanel status={data.autoscaler} now={now} />
+        </Panel>
+      )}
 
       <Panel
         title={latest && latest.status === "Running" ? "Running crawl" : "Latest crawl"}
