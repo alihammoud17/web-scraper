@@ -8,6 +8,9 @@
 -- repository applies, from the hand-checked list docs/compliance/artifacthub-repository-licences.csv (loaded by
 -- export-sample.sh into the temporary table repo_licences); "licenseSource" says which. Packages with neither are
 -- exported as metadata and link only: their README text isn't redistributed ("contentIncluded": false, no blocks).
+-- Forum (since P13, 2026-12-03): community.jenkins.io states no content licence and doesn't link the Linux Foundation
+-- Terms of Use (docs/compliance/sites.md), so every topic is metadata and link only, the same rule: no post text, no
+-- list of post authors; the topic's own author handle stays in siteFields.
 \set ON_ERROR_STOP on
 
 with docs as (
@@ -24,7 +27,7 @@ licensing as (
   select docs.id,
          case :'site'
            when 'jenkins-io' then 'CC-BY-SA-4.0'
-           when 'jenkins-community' then 'CC-BY-3.0'
+           when 'jenkins-community' then null
            when 'artifacthub' then coalesce(nullif(docs.site_fields ->> 'license', ''), r.license)
          end as license,
          case when nullif(docs.site_fields ->> 'license', '') is not null then 'package'
@@ -49,17 +52,10 @@ attribution as (
              'licenseUrl', 'https://creativecommons.org/licenses/by-sa/4.0/',
              'source', docs.url)
            when 'jenkins-community' then json_build_object(
-             'credit', 'Posts by their authors on community.jenkins.io',
-             -- Every post's heading is "#N · handle · date" (JenkinsCommunityExtractor): credit each handle once.
-             'authors', coalesce((
-               select json_agg(distinct m[1] order by m[1])
-               from content_blocks b
-               cross join lateral regexp_match(b.text, '^#[0-9]+ · (.+?) · ') as m
-               where b.document_version_id = docs.current_version_id and b.kind = 'Heading' and m is not null
-                 and m[1] <> 'unknown'), '[]'::json),
-             'license', 'CC BY 3.0 (Linux Foundation Terms of Use)',
-             'licenseUrl', 'https://creativecommons.org/licenses/by/3.0/',
-             'termsUrl', 'https://www.linuxfoundation.org/legal/terms',
+             'credit', 'Topic by its author on community.jenkins.io (see the source page)',
+             'license', 'not stated by the site',
+             'licenseNote', 'community.jenkins.io states no content licence and does not link the Linux Foundation Terms of Use; post text is therefore not redistributed',
+             'contentIncluded', false,
              'source', docs.url)
            when 'artifacthub' then json_build_object(
              'credit', 'Package by its publisher, listed on Artifact Hub',
@@ -109,7 +105,7 @@ documents_json as (
         'title', v.title,
         'publishedAt', v.published_at,
         'siteFields', v.site_fields,
-        'blocks', case when :'site' = 'artifacthub' and l.license is null then '[]'::json else coalesce((
+        'blocks', case when :'site' in ('artifacthub', 'jenkins-community') and l.license is null then '[]'::json else coalesce((
           select json_agg(json_strip_nulls(json_build_object(
             'ordinal', b.ordinal,
             'type', case when b.block_type = 'table' then 'table' else lower(b.kind) end,
@@ -141,7 +137,7 @@ select json_build_object(
   'exportedAt', :'exported_at',
   'notice', case s.id
     when 'jenkins-io' then 'Content © Jenkins project, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Each document links its source page. ShareAlike: this file is released under CC BY-SA 4.0 as well. Extracted and restructured (blocks, links, concepts) by the Distributed Web Scraper project.'
-    when 'jenkins-community' then 'Posts © their authors on community.jenkins.io, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) as stated by the Linux Foundation Terms of Use (https://www.linuxfoundation.org/legal/terms). Each document links its topic and credits every post author by handle. Extracted and restructured by the Distributed Web Scraper project.'
+    when 'jenkins-community' then 'Metadata and links only. Posts © their authors on community.jenkins.io. The forum states no licence for its content and does not link the Linux Foundation Terms of Use, so no post text is included: each document gives the topic''s title, category, tags, author handle, dates, counters (metrics) and links, and links the topic itself. Collected by the Distributed Web Scraper project.'
     when 'artifacthub' then 'Package READMEs and metadata belong to their publishers. Each document credits the publisher and repository, names the package''s own licence with its SPDX URL, and links the package page on Artifact Hub (artifacthub.io). When the publisher states no licence, the licence of the package''s source repository is used, from a hand-checked list (docs/compliance/artifacthub-repository-licences.csv in the project; "licenseSource": "repository", with the LICENSE file and the check date). Packages with neither are included as metadata and link only, without their README text. Licence texts: see each licenseUrls entry. Extracted and restructured (blocks, links) by the Distributed Web Scraper project.'
     else 'Generated by this project''s local TestSite: no third-party content.'
   end,

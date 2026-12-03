@@ -3,14 +3,16 @@
 # testsite-versions from the database (read-only; scripts/export-sample.sql), then checks the files.
 # Usage:
 #   scripts/export-sample.sh            export and check
+#   scripts/export-sample.sh <site>…    export only these sites (e.g. jenkins-community), then check all four files
 #   scripts/export-sample.sh licences   only count Artifact Hub packages by licence: their own, their source
 #                                       repository's (docs/compliance/artifacthub-repository-licences.csv), or
 #                                       neither (run right after the live crawl: only licensed packages count toward 100)
 # Needs the stack running with crawled data: scripts/demo-live-sites.sh, scripts/demo-versioning.sh and, at least 12 h
 # later, an incremental forum re-crawl (README "Reproducing the results").
-# Expected: valid JSON; at least 100 full documents per live site (Artifact Hub: packages with a licence); every
-# document has versions with blocks, links, metrics, site fields and an attribution; a notice per file; at least one
-# document with two or more versions.
+# Expected: valid JSON; at least 100 documents per live site: full ones for jenkins-io and Artifact Hub (packages with
+# a licence), metadata and links only for the forum (no licence stated, P13); every document has versions (with blocks
+# unless it's metadata only), links, metrics, site fields and an attribution; a notice per file; at least one document
+# with two or more versions.
 source "$(dirname "$0")/lib.sh"
 
 # The hand-checked licences of Artifact Hub packages' source repositories, as SQL that loads the temporary table
@@ -49,7 +51,9 @@ out=data/sample
 mkdir -p "$out"
 exported_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 say "Export ($exported_at)"
-for site in jenkins-io artifacthub jenkins-community testsite-versions; do
+sites=(jenkins-io artifacthub jenkins-community testsite-versions)
+[ $# -gt 0 ] && sites=("$@")
+for site in "${sites[@]}"; do
   { repo_licences_sql; cat scripts/export-sample.sql; } \
     | docker compose exec -T postgres psql -U "$PG_USER" -d "$PG_DB" -v site="$site" -v exported_at="$exported_at" -tA -q -f - \
     | python3 -c 'import json, sys; json.dump(json.load(sys.stdin), sys.stdout, indent=2, ensure_ascii=False); print()' > "$out/$site.json"
@@ -64,6 +68,7 @@ from pathlib import Path
 
 folder = Path(sys.argv[1])
 live = {"jenkins-io", "artifacthub", "jenkins-community"}
+metadata_only = {"jenkins-community"}  # no content licence stated (docs/compliance/sites.md): documents, not full ones
 problems, multi = [], []
 for site in ["jenkins-io", "artifacthub", "jenkins-community", "testsite-versions"]:
     data = json.loads((folder / f"{site}.json").read_text())
@@ -80,7 +85,9 @@ for site in ["jenkins-io", "artifacthub", "jenkins-community", "testsite-version
             problems.append(f"{site}: {d['url']} has a version without blocks")
         if "license" not in d["attribution"] and site in live:
             problems.append(f"{site}: {d['url']} has no licence in its attribution")
-        full += included and bool(d["versions"])
+        if site in metadata_only and (included or any(v["blocks"] for v in d["versions"])):
+            problems.append(f"{site}: {d['url']} includes content")
+        full += (included or site in metadata_only) and bool(d["versions"])
         if len(d["versions"]) >= 2:
             multi.append(f"{site} {d['url']} ({len(d['versions'])} versions)")
     print(f"documents:{site}:{full}")
@@ -94,7 +101,8 @@ EOF
 )
 for site in jenkins-io artifacthub jenkins-community; do
   n=$(grep "^documents:$site:" <<< "$results" | cut -d: -f3)
-  check "full documents, $site (at least 100)" "$([ "$n" -ge 100 ] && echo "ok ($n)" || echo "too few ($n)")" "ok ($n)"
+  label="full documents"; [ "$site" = jenkins-community ] && label="documents (metadata and links only)"
+  check "$label, $site (at least 100)" "$([ "$n" -ge 100 ] && echo "ok ($n)" || echo "too few ($n)")" "ok ($n)"
 done
 info "testsite-versions: $(grep '^documents:testsite-versions:' <<< "$results" | cut -d: -f3) document(s)"
 grep '^problem:' <<< "$results" | cut -d: -f2- | sed 's/^/   /' || true
