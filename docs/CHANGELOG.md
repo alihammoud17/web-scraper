@@ -25,6 +25,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   redelivery), the worker crash and recovery (`worker-crash-sequence`, ADR 0012 with the "died after the commit" variant)
   and the content pipeline with versioning (`versioning`, ADR 0013 and `PostgresCrawlStore.WriteDocumentAsync`).
   `docs/report/mermaid-config.json` widens text wrapping so the flowcharts fit a PDF page.
+- **Fault-tolerance evidence** (P13 step 6) in `docs/report/evidence/`: the output of `demo-worker-kill.sh`,
+  `demo-timeout.sh`, `demo-429.sh`, `demo-dlq.sh`, `demo-versioning.sh` and `demo-browser.sh`, run on 2026-12-03 on the
+  compose stack with no crawl in progress, each with its date and commit; all six `RESULT: PASS`. The report quotes
+  these files.
 
 ### Changed
 - **Forum topics in the sample export are metadata and links only** (P13 step 2, the user's decision on 2026-12-03).

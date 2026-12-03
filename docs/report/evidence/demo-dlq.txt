@@ -1,0 +1,25 @@
+# scripts/demo-dlq.sh, run 2026-12-03 10:50 UTC on commit c9de61a (branch p13-report-video; no code changes since main 7edc8e2)
+# Compose stack with the P12 database; no live crawl running. Colour codes removed.
+
+
+== Setup: 2 workers, 4 attempts, retry tiers 2 s, 4 s, 8 s
+
+== /fail/d1796295053 always answers 500
+   dead-lettered after 15 s; request times (s): 0.0 2.5 6.6 14.6
+   ok    task status                                                DeadLettered
+   ok    dead-letter entry attempt count                            4
+   ok    dead-letter last error                                     gave up after 4 attempts: HTTP 500
+   ok    requests (one per attempt; 500 isn't retried in-process)   4
+   ok    job completed (nothing left to do)                         Completed
+
+== Fix the page, then retry the dead letter through the API
+   ok    GET /dlq shows the URL's last error                        gave up after 4 attempts: HTTP 500
+   ok    retry without a token is refused                           401
+   ok    POST /dlq/{id}/retry (admin)                               202
+   ok    task status after retry                                    Succeeded
+   ok    GET /dlq no longer lists it                                0
+   ok    dead-letter entry marked retried                           1
+   ok    job completed again                                        Completed
+
+RESULT: PASS (22s)
+# exit code: 0
