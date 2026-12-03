@@ -51,6 +51,20 @@ public class ArchitectureTests
         Assert.False(result.IsSuccessful);
     }
 
+    // The autoscaler (P14) only reads the queue length and Redis and runs docker compose: it must not pull in the browser
+    // (Playwright) or touch the database (it has no Postgres settings).
+    [Fact]
+    public void Autoscaler_uses_neither_the_browser_nor_the_database()
+    {
+        var autoscaler = Assembly.Load("Scraper.Autoscaler");
+
+        Assert.DoesNotContain(autoscaler.GetReferencedAssemblies(), name => name.Name == "Scraper.Infrastructure.Browser");
+        var result = Types.InAssembly(autoscaler)
+            .ShouldNot().HaveDependencyOnAny("Microsoft.EntityFrameworkCore", "Npgsql", "Microsoft.Playwright", "Scraper.Infrastructure.Browser")
+            .GetResult();
+        Assert.True(result.IsSuccessful, Describe(result));
+    }
+
     private static string Describe(TestResult result) =>
         "Forbidden dependencies in: " + string.Join(", ", result.FailingTypeNames ?? []);
 }

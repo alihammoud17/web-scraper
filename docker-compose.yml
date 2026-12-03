@@ -1,5 +1,6 @@
 # Usage: cp .env.example .env && docker compose up --build
-# Scale workers: docker compose up -d --scale worker=4
+# The autoscaler keeps the workers between AUTOSCALER_MIN_WORKERS and AUTOSCALER_MAX_WORKERS (P14).
+# Pin a count by hand: docker compose stop autoscaler && docker compose up -d --scale worker=4
 
 # Settings shared by the API, the migrator and the workers. ${VAR:?missing} makes Compose fail
 # loudly if .env is missing or incomplete, instead of starting with empty secrets.
@@ -109,6 +110,37 @@ services:
       Crawler__AttemptTimeoutSeconds: ${CRAWLER_ATTEMPT_TIMEOUT_SECONDS:-30}
     depends_on: *app-deps
     stop_grace_period: 30s # time to finish in-flight work once queue consumers exist
+
+  # Worker autoscaler (P14, ADR 0018): every 5 s it reads the work queue length and runs
+  # "docker compose up -d --no-recreate --scale worker=N worker" through the Docker socket.
+  # The socket is root on the host: only this container gets it, it publishes no port and takes no input from the
+  # network, and its one command only varies N (clamped to min..max). Fine for a local demo, not for a shared host.
+  autoscaler:
+    build:
+      context: .
+      dockerfile: src/Scraper.Autoscaler/Dockerfile
+    environment:
+      ConnectionStrings__Redis: redis:6379
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Username: ${RABBITMQ_USER:?missing}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD:?missing}
+      Autoscaler__MinWorkers: ${AUTOSCALER_MIN_WORKERS:-2}
+      Autoscaler__MaxWorkers: ${AUTOSCALER_MAX_WORKERS:-4}
+      Autoscaler__MessagesPerWorker: ${AUTOSCALER_MESSAGES_PER_WORKER:-20}
+      Autoscaler__CooldownSeconds: ${AUTOSCALER_COOLDOWN_SECONDS:-30}
+      Autoscaler__ScaleInDelaySeconds: ${AUTOSCALER_SCALE_IN_DELAY_SECONDS:-60}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # The same compose file and .env as the host, read-only, so scaled workers get the same settings.
+      - .:/project:ro
+    restart: "no"
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      worker:
+        condition: service_started
 
   # Next.js web UI (P11). It calls the API server-side only; SESSION_SECRET seals the session cookie.
   web:

@@ -20,6 +20,24 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   scale-in delay, to the highest count wanted in that window (hysteresis); no change within the cooldown; outside
   min..max it goes back inside at once. `AutoscalerOptions` validates min ≥ 1, max ≥ min, messages per worker ≥ 1.
   Ports for the next steps: `IAutoscalerLog`, `IAutoscalerStatusReader`, `IWorkQueueStats`. 22 unit tests.
+- **Autoscaler service** (P14 step 3), new project `src/Scraper.Autoscaler` (Worker Service) and compose service
+  `autoscaler`: every 5 s it reads the work queue's ready messages (`RabbitMqQueueStats`, now behind `IWorkQueueStats`)
+  and the running workers (`docker compose ps`), applies `AutoscalePolicy` and, on a change, runs
+  `docker compose --project-directory /project -p <project> up -d --no-build --no-deps --no-recreate --scale worker=N worker`
+  (`ComposeScaler`, no shell, project name read from its own container label). Each change is one log line
+  (`Scaling worker 2 → 4: queue 137 ready, 20 per worker`) and an entry in Redis (`RedisAutoscalerLog`:
+  `autoscaler:status` with a 30 s TTL, `autoscaler:decisions` trimmed to 20). `AddAutoscalerInfrastructure` registers
+  only Redis, RabbitMQ and the queue stats, so the autoscaler needs no Postgres settings. Its image is
+  `dotnet/runtime:10.0` plus the docker CLI and compose plugin from `docker:29.5.2-cli`. Tests:
+  `tests/Scraper.Autoscaler.Tests` (exact compose arguments, a decision is applied, logged and recorded only on a
+  change, a failed scale is retried), `RedisAutoscalerLogTests` (round-trip, expiry, trim to 20) and an architecture
+  rule (the autoscaler uses neither the browser nor EF Core).
+
+### Configuration
+- `autoscaler` service in `docker-compose.yml` (P14): mounts `/var/run/docker.sock` and the repository read-only at
+  `/project`, publishes no port, `restart: "no"`. New optional settings in `.env.example` and compose (with defaults):
+  `AUTOSCALER_MIN_WORKERS` (2), `AUTOSCALER_MAX_WORKERS` (4), `AUTOSCALER_MESSAGES_PER_WORKER` (20),
+  `AUTOSCALER_COOLDOWN_SECONDS` (30), `AUTOSCALER_SCALE_IN_DELAY_SECONDS` (60), read as `Autoscaler__*`.
 
 ## [P13 · M5] Report & video script: 2026-12-03 (PR #13)
 

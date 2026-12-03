@@ -42,7 +42,7 @@ the dashboard.
   - Below `Min` (for example, after a worker crash) it always scales up to `Min` straight away.
   - Also adds `AutoscalerOptions`, validated at startup: Min ≥ 1, Max ≥ Min, MessagesPerWorker ≥ 1.
 
-- [ ] **3. `feat(autoscaler): add the autoscaler service and its container`**
+- [x] **3. `feat(autoscaler): add the autoscaler service and its container`**
   - New project `src/Scraper.Autoscaler` (Worker Service), added to the `.slnx`.
   - `AutoscalerService` polls every 5 s: queue length from `RabbitMqQueueStats`, current workers from
     `docker compose ps -q worker`. It applies the policy and calls `ComposeScaler`.
