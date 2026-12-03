@@ -66,7 +66,7 @@ the dashboard.
   - The architecture test gains one rule: the Autoscaler references neither `Scraper.Infrastructure.Browser` nor
     EF Core.
 
-- [ ] **4. `feat(api,web): show autoscaling on the dashboard`**
+- [x] **4. `feat(api,web): show autoscaling on the dashboard`**
   - API: `GET /autoscaler` (viewer) returns `AutoscalerStatusResponse`:
     - `state` is running, or stopped when the status key has expired;
     - min, max, messagesPerWorker, currentWorkers, targetWorkers, updatedAt;

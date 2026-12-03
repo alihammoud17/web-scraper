@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Scraper.Api.Auth;
 using Scraper.Application.Crawling;
+using Scraper.Application.Scaling;
 using Scraper.Domain.Urls;
 using Scraper.Domain.Users;
 using Scraper.Infrastructure.Tests;
@@ -15,8 +16,8 @@ namespace Scraper.Api.Tests;
 /// <summary>
 /// The real API host in memory. Settings come from <c>UseSetting</c>, never from the developer's environment. Without a
 /// Postgres connection string the database setting points nowhere: fine for tests that never reach a handler that
-/// queries it (auth failures, startup checks). RabbitMQ and Redis are never needed: the work queue, the seen set and the
-/// page budget are in-memory fakes, and <see cref="Queue"/> shows what was published.
+/// queries it (auth failures, startup checks). RabbitMQ and Redis are never needed: the work queue, the seen set, the
+/// page budget and the autoscaler's status are in-memory fakes, and <see cref="Queue"/> shows what was published.
 /// </summary>
 public sealed class ApiFactory(string? postgres = null, string signingKey = ApiFactory.SigningKey) : WebApplicationFactory<Program>
 {
@@ -25,6 +26,9 @@ public sealed class ApiFactory(string? postgres = null, string signingKey = ApiF
     public const string ViewerPassword = "viewer-test-password";
 
     public InMemoryQueue Queue { get; } = new();
+
+    /// <summary>What <c>GET /autoscaler</c> reads instead of Redis.</summary>
+    public FakeAutoscalerStatus Autoscaler { get; } = new();
 
     /// <summary>A client that sends a valid token for the role, or none for <c>null</c>.</summary>
     public HttpClient ClientAs(UserRole? role)
@@ -46,6 +50,7 @@ public sealed class ApiFactory(string? postgres = null, string signingKey = ApiF
             services.AddSingleton<ITaskQueue>(Queue);
             services.AddSingleton<ISeenUrlStore, NothingSeen>();
             services.AddSingleton<ICrawlBudget, UnlimitedBudget>();
+            services.AddSingleton<IAutoscalerStatusReader>(Autoscaler);
         });
         builder.UseSetting("ConnectionStrings:Postgres", postgres ?? "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none");
         builder.UseSetting("ConnectionStrings:Redis", "127.0.0.1:1");
@@ -89,6 +94,19 @@ public sealed class InMemoryQueue : ITaskQueue
         }
         return Task.CompletedTask;
     }
+}
+
+/// <summary>The autoscaler's status as a test sets it: null means stopped.</summary>
+public sealed class FakeAutoscalerStatus : IAutoscalerStatusReader
+{
+    public AutoscalerStatus? Status { get; set; }
+
+    public List<ScalingEvent> Decisions { get; } = [];
+
+    public Task<AutoscalerStatus?> GetStatusAsync(CancellationToken cancellationToken) => Task.FromResult(Status);
+
+    public Task<IReadOnlyList<ScalingEvent>> GetRecentDecisionsAsync(int count, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ScalingEvent>>([.. Decisions.Take(count)]);
 }
 
 internal sealed class NothingSeen : ISeenUrlStore

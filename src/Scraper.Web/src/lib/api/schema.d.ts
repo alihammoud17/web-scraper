@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/autoscaler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The worker autoscaler: running or stopped, its limits, current and target workers, and the last 10 decisions. */
+        get: operations["GetAutoscaler"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/crawls": {
         parameters: {
             query?: never;
@@ -264,6 +281,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AutoscalerStatusResponse: {
+            state: string;
+            /** Format: int32 */
+            minWorkers: null | number;
+            /** Format: int32 */
+            maxWorkers: null | number;
+            /** Format: int32 */
+            messagesPerWorker: null | number;
+            /** Format: int32 */
+            currentWorkers: null | number;
+            /** Format: int32 */
+            targetWorkers: null | number;
+            /** Format: int64 */
+            queueLength: null | number;
+            /** Format: date-time */
+            updatedAt: null | string;
+            recentDecisions: components["schemas"]["ScalingDecisionResponse"][];
+        };
         BlockDto: {
             /** Format: int32 */
             ordinal: number;
@@ -511,6 +546,17 @@ export interface components {
             status?: null | number;
             detail?: null | string;
             instance?: null | string;
+        };
+        ScalingDecisionResponse: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int32 */
+            from: number;
+            /** Format: int32 */
+            to: number;
+            /** Format: int64 */
+            queueLength: number;
+            reason: string;
         };
         SearchHit: {
             /** Format: uuid */
@@ -764,6 +810,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteSummary"][];
+                };
+            };
+            /** @description Missing, invalid or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The token's role may not call this endpoint. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetAutoscaler: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoscalerStatusResponse"];
                 };
             };
             /** @description Missing, invalid or expired token. */

@@ -249,6 +249,38 @@
         ]
       }
     },
+    "/autoscaler": {
+      "get": {
+        "tags": [
+          "Autoscaler"
+        ],
+        "summary": "The worker autoscaler: running or stopped, its limits, current and target workers, and the last 10 decisions.",
+        "operationId": "GetAutoscaler",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoscalerStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token."
+          },
+          "403": {
+            "description": "The token's role may not call this endpoint."
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/crawls": {
       "post": {
         "tags": [
@@ -963,6 +995,80 @@
   },
   "components": {
     "schemas": {
+      "AutoscalerStatusResponse": {
+        "required": [
+          "state",
+          "minWorkers",
+          "maxWorkers",
+          "messagesPerWorker",
+          "currentWorkers",
+          "targetWorkers",
+          "queueLength",
+          "updatedAt",
+          "recentDecisions"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "minWorkers": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxWorkers": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "messagesPerWorker": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "currentWorkers": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "targetWorkers": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "queueLength": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "recentDecisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScalingDecisionResponse"
+            }
+          }
+        }
+      },
       "BlockDto": {
         "required": [
           "ordinal",
@@ -1858,6 +1964,37 @@
           }
         }
       },
+      "ScalingDecisionResponse": {
+        "required": [
+          "at",
+          "from",
+          "to",
+          "queueLength",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "from": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "to": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "queueLength": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "SearchHit": {
         "required": [
           "documentId",
@@ -2087,6 +2224,9 @@
     },
     {
       "name": "Sites"
+    },
+    {
+      "name": "Autoscaler"
     },
     {
       "name": "Crawls"

@@ -1,5 +1,5 @@
 import "server-only";
-import type { CrawlProgress, CrawlSummary, DeadLetter, HealthResponse, SiteSummary } from "@/lib/api/types";
+import type { AutoscalerStatus, CrawlProgress, CrawlSummary, DeadLetter, HealthResponse, SiteSummary } from "@/lib/api/types";
 import type { Role, SessionData } from "@/lib/auth/session-data";
 import { apiFor, ok, type ApiClient } from "./api";
 import { serverEnv } from "./env";
@@ -15,6 +15,8 @@ export interface DashboardData {
   readonly crawls: readonly CrawlSummary[];
   /** The newest crawl's progress and errors (running or the last one that finished). */
   readonly latest: CrawlProgress | null;
+  /** The worker autoscaler; null when its status can't be read (the rest of the dashboard still loads). */
+  readonly autoscaler: AutoscalerStatus | null;
   /** Admin controls' data; null for viewers. */
   readonly admin: { readonly sites: readonly SiteSummary[]; readonly deadLetters: readonly DeadLetter[]; readonly deadLetterTotal: number } | null;
 }
@@ -31,8 +33,9 @@ export interface DashboardDeps {
 
 export async function loadDashboard({ api, fetchHealth, role, now }: DashboardDeps): Promise<DashboardData> {
   const isAdmin = role === "admin";
-  const [health, crawls, sites, dlq] = await Promise.all([
+  const [health, autoscaler, crawls, sites, dlq] = await Promise.all([
     fetchHealth(),
+    api.GET("/autoscaler").then(ok).catch(() => null),
     api.GET("/crawls", { params: { query: { pageSize: RECENT_CRAWLS } } }).then(ok),
     isAdmin ? api.GET("/sites").then(ok) : Promise.resolve(null),
     isAdmin ? api.GET("/dlq", { params: { query: { pageSize: DLQ_PREVIEW } } }).then(ok) : Promise.resolve(null),
@@ -42,6 +45,7 @@ export async function loadDashboard({ api, fetchHealth, role, now }: DashboardDe
   return {
     generatedAt: now.toISOString(),
     health,
+    autoscaler,
     crawls: crawls.items,
     latest,
     admin: sites && dlq ? { sites, deadLetters: dlq.items, deadLetterTotal: dlq.total } : null,
