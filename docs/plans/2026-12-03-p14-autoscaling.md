@@ -106,7 +106,7 @@ the dashboard.
   - CLAUDE.md: layout (`src/Scraper.Autoscaler`, `Scaling/`), the settings list, the P14 box ticked, and the new demo
     in `scripts/`.
 
-- [ ] **7. `docs(report): autoscaling in the report and video script, rebuild the PDF`**
+- [x] **7. `docs(report): autoscaling in the report and video script, rebuild the PDF`**
   - Report: §6 gets a new subsection "Autoscaling". "Limitations" loses its autoscaling bullet. Appendix A's bonus row
     becomes "Done", pointing to the evidence file. The M6 line is updated.
   - Report diagrams: the architecture `.mmd` is copied from the README.

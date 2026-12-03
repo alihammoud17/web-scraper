@@ -66,6 +66,14 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `src/Scraper.Autoscaler`, `GET /autoscaler`, `demo-autoscale.sh`), the `Autoscaler__*` settings, ADRs 0001–0018, the
   P14 box ticked, and the pin-a-count command.
 
+- Report (P14 step 7): new §6.4 "Autoscaling (bonus)" (the policy, the Compose command, the evidence from
+  `demo-autoscale.txt`, the socket's cost, why live sites don't get faster); the summary, §2.1 (autoscaler bullet,
+  architecture caption "current as of P14"), §2.2, the technology table (ADR 0018 row), the planning list (M6), the
+  limitations (the socket instead of "not done") and Appendix A (bonus row "Done", ADRs 0001–0018) follow. The
+  architecture and code-layer diagrams are copied from the README. `scripts/build-report.sh`: PASS, `report.pdf` rebuilt.
+- Video script (P14 step 7): the 30 s reserve becomes the autoscaling segment (9:00–9:30, `demo-autoscale.sh` beside
+  the dashboard panel); target 10:00; the start and scaling segments mention the autoscaler.
+
 ### Configuration
 - `autoscaler` service in `docker-compose.yml` (P14): mounts `/var/run/docker.sock` and the repository read-only at
   `/project`, publishes no port, `restart: "no"`. New optional settings in `.env.example` and compose (with defaults):

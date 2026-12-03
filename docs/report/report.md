@@ -44,7 +44,8 @@ The crawler covers three real sites: jenkins.io (static pages), Artifact Hub (a 
 Chromium browser) and the Jenkins community forum (a paginated forum with more than 500 pages). An API with two roles
 (admin and viewer) serves crawls, documents, versions, failed tasks and full-text search, and a web UI built with
 Next.js sits on top of it. The repository also holds scripted failure demos with their recorded output, a benchmark
-with 1, 2 and 4 workers, and a sample export of more than 100 documents per site.
+with 1, 2 and 4 workers, and a sample export of more than 100 documents per site. As the bonus, an autoscaler keeps
+between 2 and 4 workers running, depending on how many tasks are waiting in the queue (§6.4).
 
 # 1 Theme and the three sites
 
@@ -77,15 +78,17 @@ How I chose the sites is mostly a compliance question, so it's covered in §7.
 
 ## 2.1 What runs
 
-![Containers, shared state and target sites (README "Architecture", current as of P11).](img/architecture.png){height=19cm}
+![Containers, shared state and target sites (README "Architecture", current as of P14).](img/architecture.png){height=19cm}
 
 Everything runs in Docker Compose and starts with one command (`docker compose up --build -d`):
 
 - **api** (ASP.NET Core, port 8080): issues login tokens, starts and cancels crawls, and serves the data. To start a
   crawl, it saves the job and its first tasks in the database, then puts those tasks on the queue.
-- **worker** (one or more): takes tasks from the queue, fetches pages, extracts content and saves it. Workers keep
-  nothing locally, so `docker compose up -d --scale worker=4` adds workers, and stopping or killing one loses nothing
-  (§3). A worker starts its own headless Chromium only when it gets its first Artifact Hub task.
+- **worker** (2 to 4): takes tasks from the queue, fetches pages, extracts content and saves it. Workers keep
+  nothing locally, so adding workers is one command (`docker compose up -d --scale worker=4`), and stopping or killing
+  one loses nothing (§3). A worker starts its own headless Chromium only when it gets its first Artifact Hub task.
+- **autoscaler**: every 5 s it looks at how many tasks are waiting and sets the number of workers between 2 and 4,
+  using the same `docker compose` command (§6.4).
 - **web** (Next.js, port 8081): the user interface. It talks to the API from its own server, never from the browser
   (§5).
 - **migrator**: sets up the database schema and the two users, then exits.
@@ -100,7 +103,7 @@ Everything runs in Docker Compose and starts with one command (`docker compose u
 
 The core projects (Domain and Application) hold the logic and don't depend on any database, queue, browser or web
 framework. Infrastructure plugs those in. Only the Worker uses the browser project, so the API image doesn't include
-Playwright. A test (`ArchitectureTests.cs`) checks these rules on every build (ADR 0007).
+Playwright. The Autoscaler uses Infrastructure only for Redis and RabbitMQ. A test (`ArchitectureTests.cs`) checks these rules on every build (ADR 0007).
 
 ## 2.3 A URL's life
 
@@ -248,6 +251,7 @@ pick it.
 | **Waiting for a specific element** on each site | **Waiting for the network to go quiet:** slow and unreliable on pages that keep making requests | 0015 |
 | **PostgreSQL full-text search** | **A separate search engine** (Elasticsearch): another container and another copy of the data to keep in sync, for an amount of data PostgreSQL searches in milliseconds | 0016 |
 | **Next.js** for the UI, with the login session kept on its server | **Blazor** (my own first choice in ADR 0006, later replaced): it keeps a live connection open per browser tab, and it has far fewer components and testing tools. The brief leaves the framework open | 0017 |
+| **Autoscaling by running `docker compose --scale`** from a container, through the Docker socket | **The Docker Engine API:** outside Swarm it has no "scale", so I would have to copy each worker's settings by hand and keep them in step with the compose file. It needs the same socket | 0018 |
 
 **About the UI (ADR 0017).** When a user logs in, the Next.js server gets the API token and keeps it in an encrypted
 cookie that scripts can't read, so the token never reaches the browser. Pages are rendered on the server. The
@@ -339,6 +343,41 @@ starts with a single page, so some workers wait at the start; the database grew 
 spreads that out); background activity on the Mac wasn't controlled; and the browser numbers come from P9, not from
 this benchmark.
 
+## 6.4 Autoscaling (bonus)
+
+**What it does** (ADR 0018). A small container, `autoscaler`, checks the queue every 5 s. It reads how many tasks are
+waiting in `crawl.tasks` (the same number the dashboard shows) and how many workers are running. Then it decides:
+
+- **How many workers are wanted:** one per 20 waiting tasks, rounded up, and always between 2 and 4.
+- **More workers are added at once,** on a single reading.
+- **Workers are removed only slowly:** the lower number must be wanted for 60 s in a row, and then it goes to the
+  highest number wanted during that time. A crawl's queue keeps dipping and filling up again as pages add their links,
+  so this stops workers from being removed and added back every few seconds.
+- **No two changes within 30 s.**
+
+To change the count, it runs the same command the README gives a person:
+`docker compose up -d --no-recreate --scale worker=N worker`. Compose then starts new workers with the settings from
+the compose file, or stops the highest-numbered ones. Stopping sends SIGTERM, so each worker finishes and confirms its
+current task first (§3). Every change is one line in its log (`Scaling worker 2 → 4: queue 167 ready, 20 per worker`)
+and an entry in Redis, which `GET /autoscaler` and the dashboard's Autoscaling panel show.
+
+**Evidence** (`docs/report/evidence/demo-autoscale.txt`, run on 2026-12-03, with a 10 s pause between changes and a 20 s
+wait before removing workers):
+
+| Part | Observed |
+|------|----------|
+| **585-page crawl** of `testsite-bench`, each page answering in 0.3 s | 181 tasks waiting after 6 s, so the workers went from 2 to 4 (`Scaling worker 2 → 4: queue 167 ready`). The queue drained in about 50 s; 24 s after it was empty the workers went back to 2. 585 of 585 tasks succeeded, 585 fetch records, no duplicate URLs, every task ran once |
+| **Removing workers in the middle of a crawl:** the autoscaler restarted with a maximum of 2 while 4 workers were busy | It logged `Scaling worker 4 → 2: above the maximum of 2`. Both stopped workers had a task in progress, and both logs say `Finished in-flight task, acked`. The crawl completed: 585 of 585 tasks succeeded, 585 fetch records, every task ran once |
+
+**What it costs.** To run `docker compose`, the container needs the Docker socket, and whoever holds the socket can
+take over the host machine. I limited it: only the autoscaler gets the socket, it has no open port and takes no input,
+the API and the UI only read its status from Redis, and its one command only changes N, which is always between 2
+and 4. **That is acceptable for a demo on my own machine, not on a shared server.**
+
+**Where it helps.** More workers don't make the live sites faster: their limits (1, 0.5 and 0.2 requests/s) are
+already used up by one or two workers (§6.3). Autoscaling pays off when a site allows more, like `testsite-bench`, or
+when several sites are crawled at the same time.
+
 # 7 Compliance per site
 
 The full notes, with the date of every check, are in `docs/compliance/sites.md`. The crawler identifies itself with
@@ -424,7 +463,7 @@ index is `docs/plans/README.md`.
   P9 JavaScript rendering with Playwright, and depth that ignores pagination.
 - **M4 Serving:** P10 the API with roles and full-text search; P11 the Next.js web UI.
 - **M5 Evaluation and delivery:** P12 benchmark and sample data; P13 this report (the video follows after Phase 2).
-- **M6 Bonus:** P14 autoscaling based on queue length (not done).
+- **M6 Bonus:** P14 autoscaling based on queue length (an autoscaler container, §6.4).
 
 # Limitations and next steps
 
@@ -442,7 +481,9 @@ index is `docs/plans/README.md`.
   links only (§7).
 - **Counters on unchanged forum topics** only update on a full crawl: a 304 response has no content, so a re-crawl
   can't read new counts.
-- **Autoscaling** based on queue length (the bonus, P14) isn't done.
+- **The autoscaler holds the Docker socket,** which is fine on my own machine but not on a shared server (§6.4). It
+  also counts only waiting tasks, not those being retried later, and a person's `--scale` only holds while it's
+  stopped.
 
 # Appendix A: Brief coverage checklist
 
@@ -462,7 +503,7 @@ of Phase 2, following `docs/report/video-script.md`.
 | Re-crawls that skip unchanged pages | §4.1 | `data/sample/README.md` (550 of 600 pages answered 304) |
 | API with roles, and search | §4, §5 | `tests/Scraper.Api.Tests` (every endpoint tested for each role); ADRs 0008, 0016 |
 | Web UI | §5 | `docs/screenshots/`; end-to-end tests in CI (`src/Scraper.Web/e2e/`); ADR 0017 |
-| Technology choices with alternatives | §5 | ADRs 0001–0017 |
+| Technology choices with alternatives | §5 | ADRs 0001–0018 |
 | Benchmark with 1, 2 and 4 workers: where the gains stop and why | §6.3 | `docs/benchmark/README.md`, `summary.csv`, `scaling.png` |
 | Compliance per site, and how the sites were chosen | §7 | `docs/compliance/sites.md` (dated checks, theme history, Phase 2 rules) |
 | Sample data with licences | §7 | `data/sample/*.json`, `data/sample/README.md` |
@@ -470,4 +511,4 @@ of Phase 2, following `docs/report/video-script.md`.
 | Starting everything with one command | §2.1 | README "Getting started"; `docker-compose.yml` |
 | Report (PDF) | this document | `docs/report/report.pdf`, built by `scripts/build-report.sh` |
 | Narrated video, 10 minutes at most | §0 | **After Phase 2**; script ready in `docs/report/video-script.md` |
-| **Bonus:** autoscaling based on queue length | Limitations | **Not done** (P14) |
+| **Bonus:** autoscaling based on queue length | §6.4 | **Done** (P14): `evidence/demo-autoscale.txt`; ADR 0018; `AutoscalePolicyTests.cs` |

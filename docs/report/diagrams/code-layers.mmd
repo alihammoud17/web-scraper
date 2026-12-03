@@ -6,6 +6,7 @@ flowchart BT
     contracts["Scraper.Contracts<br/>API DTOs only"]
     apihost["Scraper.Api"]
     workerhost["Scraper.Worker"]
+    autoscalerhost["Scraper.Autoscaler"]
 
     app --> domain
     infra --> app
@@ -14,6 +15,7 @@ flowchart BT
     apihost --> contracts
     workerhost --> infra
     workerhost --> browser
+    autoscalerhost --> infra
 
     webui["Scraper.Web<br/>Next.js (TypeScript), not .NET"]
     openapi[["openapi.json<br/>committed API contract"]]
