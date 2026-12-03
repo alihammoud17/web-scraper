@@ -94,7 +94,7 @@ the dashboard.
        - Check: fetch rows equal tasks, and `max(attempt_count) = 1`, so nothing was redelivered, lost or duplicated.
   - The output is saved to `docs/report/evidence/demo-autoscale.txt`.
 
-- [ ] **6. `docs: ADR 0018 autoscaling, README, CLAUDE.md`**
+- [x] **6. `docs: ADR 0018 autoscaling, README, CLAUDE.md`**
   - ADR 0018 records decisions 1–6 below, including the socket's security cost.
   - README:
     - intro sentence and Manual testing milestone updated;

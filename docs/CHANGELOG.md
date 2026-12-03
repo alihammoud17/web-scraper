@@ -47,11 +47,24 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `AUTOSCALER_MAX_WORKERS=2` while 4 workers crawl; the 2 stopped workers each finish and ack their in-flight task, and
   the job again completes with every task run once. Demo settings: cooldown 10 s, scale-in delay 20 s. Output saved in
   `docs/report/evidence/demo-autoscale.txt` (PASS in 172 s).
+- **ADR 0018** (P14 step 6): autoscale the workers from the queue length by running `docker compose up --scale` over the
+  Docker socket; records the socket's root-equivalent cost and its limits, the policy (scale out at once, scale-in delay,
+  cooldown), the defaults and the rejected alternatives (Docker Engine API, socket proxy, management API, value band,
+  Postgres table, min 1).
 
 ### Changed
 - `scripts/lib.sh` (P14): `workers N` stops the autoscaler before pinning a count, and `restore_workers` starts it again
   (new helpers `restore_autoscaler` and `worker_count`), so the demos and the benchmark keep their fixed worker counts.
   `demo-worker-kill.sh` re-run: PASS, with the autoscaler back afterwards.
+
+- README (P14): intro and Manual testing name P14; the architecture diagram adds the autoscaler, the Docker socket and
+  its arrows (current as of P14), the code diagram adds `Scraper.Autoscaler`; Getting started, Services, Everyday
+  commands (pinning a count needs `docker compose stop autoscaler`), step 8 and step 9 (stop and restart the
+  autoscaler around pinned counts), a new **step 16** (by hand and `demo-autoscale.sh`, with a policy flowchart),
+  Reproducing and Troubleshooting rows. All 10 Mermaid diagrams render (mermaid-cli 12.0.1).
+- CLAUDE.md (P14): the Autoscaler dependency rule, layout (`Scaling/` in Application and Infrastructure,
+  `src/Scraper.Autoscaler`, `GET /autoscaler`, `demo-autoscale.sh`), the `Autoscaler__*` settings, ADRs 0001–0018, the
+  P14 box ticked, and the pin-a-count command.
 
 ### Configuration
 - `autoscaler` service in `docker-compose.yml` (P14): mounts `/var/run/docker.sock` and the repository read-only at

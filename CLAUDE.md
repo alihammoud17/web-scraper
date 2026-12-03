@@ -30,6 +30,7 @@ on `document_versions` (GIN), computed once per version by the store.
 - Domain and Application never reference EF Core, Npgsql, Redis, RabbitMQ, Playwright,
   AngleSharp or ASP.NET Core.
 - Only the Worker references `Scraper.Infrastructure.Browser` (keeps Playwright out of the API image).
+- The Autoscaler references neither `Scraper.Infrastructure.Browser` nor EF Core (it uses Redis and RabbitMQ only).
 - `Scraper.Contracts` = DTOs only, no dependencies, shared by Api and Web. Web never references Application.
 
 ## Layout
@@ -39,22 +40,26 @@ src/Scraper.Domain                  entities, value objects (NormalizedUrl, Cont
 src/Scraper.Application             crawl ports (IFetcher, IBrowserFetcher, …), PoliteFetcher (routes on FetchMode), RetryPolicy, crawl exceptions,
                                     use cases (ProcessCrawlTask, StartCrawl, CancelCrawl, RetryDeadLetter, RecordDeadLetter)
                                     Content/: IHtmlCleaner, IContentExtractor, IDocumentValidator + DocumentValidator, ConceptTagger (rules)
+                                    Scaling/: AutoscalePolicy (pure), AutoscalerOptions, ports IAutoscalerLog, IAutoscalerStatusReader, IWorkQueueStats
 src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, migrations, snake_case), Redis, RabbitMQ; AddInfrastructure()
                                     Crawling/: HttpFetcher, Redis rate limiter (token-bucket.lua), seen set, budget, robots cache, link extractor
                                     Messaging/: RabbitMQ topology, consumer, confirmed publisher; Persistence/Stores/: PostgresCrawlStore
                                     Content/: AngleSharpHtmlCleaner, JenkinsIoExtractor, JenkinsCommunityExtractor, ArtifactHubExtractor (rendered DOM), TestSiteExtractor
-                                    AddCrawlQueue() (API + worker), AddCrawler() (worker)
+                                    Scaling/: RedisAutoscalerLog (autoscaler:status, autoscaler:decisions)
+                                    AddCrawlQueue() (API + worker), AddCrawler() (worker), AddAutoscalerInfrastructure() (autoscaler: Redis + RabbitMQ only)
 src/Scraper.Infrastructure.Browser  Playwright: PlaywrightBrowser (one Chromium + context per worker), PlaywrightFetcher, BrowserChallenge; AddBrowserFetching() (worker)
-src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token*)
+src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token*, AutoscalerStatusResponse)
 src/Scraper.Api                     minimal API: /health (anonymous, +queueLength), POST /auth/token (anonymous), POST /crawls (admin),
                                     GET /crawls, GET /crawls/{id} (viewer), POST /crawls/{id}/cancel (admin), GET /pages/{id}/raw (viewer),
                                     GET /documents, GET /documents/{id}, GET /documents/{id}/versions[/{number}], GET /documents/{id}/metrics,
-                                    GET /search, GET /sites (viewer); openapi.json = the committed contract (snapshot-tested),
+                                    GET /search, GET /sites, GET /autoscaler (viewer); openapi.json = the committed contract (snapshot-tested),
                                     GET /dlq, POST /dlq/{id}/retry (admin);
                                     --migrate-only (migrations + user seeding); fallback policy = signed in; Queries/ (reads), Paging
                                     Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), Policies (viewer, admin), AuthEndpoints;
                                     OpenApi/: Bearer scheme + per-operation requirement (Scalar authorizes)
 src/Scraper.Worker                  CrawlTaskConsumerService, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
+src/Scraper.Autoscaler              P14, ADR 0018: AutoscalerService (polls every 5 s), ComposeScaler (docker compose up --scale worker=N over the
+                                    mounted socket), ProcessRunner; compose service "autoscaler" (socket + repo read-only at /project, no port)
 src/Scraper.Web                     Next.js app (not a .NET project; own package.json, pnpm, Node 26): App Router, BFF session
                                     (iron-session cookie holds the JWT), calls the API server-side only (API_BASE_URL); proxy.ts
                                     (route guard + CSP nonce/security headers); Server Actions for mutations, GET /bff/* for
@@ -66,6 +71,7 @@ tools/Scraper.TestSite              local site: robots.txt, /pages, /tree (585 p
                                     only, versioning demo) and testsite-browser:8080 (Browser, /js, browser demo); /editable supports POST and DELETE
 tools/check-rate.sh                 proves the shared rate limit from TestSite's log
 scripts/                            fault-tolerance demos (worker kill, timeout, 429, DLQ), demo-versioning.sh, demo-browser.sh (TestSite),
+                                    demo-autoscale.sh (P14: 2 → 4 → 2, scale-in under load); lib.sh's workers() stops the autoscaler, restore_workers starts it,
                                     demo-content.sh and demo-live-sites.sh (live sites; the latter is P9's 500+ page, 100+ documents run)
                                     + benchmark (benchmark-tree.sh [workers] [testsite|bench], timed from the database;
                                     benchmark-scaling.sh [runs] + benchmark-chart.py (uv) → docs/benchmark/), the sample
@@ -74,7 +80,7 @@ scripts/                            fault-tolerance demos (worker kill, timeout,
 tests/*                             xUnit test projects; tests/Scraper.Api.Tests = the API in memory (auth × role matrix + coverage guard,
                                     OpenAPI, every endpoint, search); its fakes replace RabbitMQ and Redis
 scraper.http                        API walkthrough for the video (VS Code REST Client; passwords via {{$dotenv}})
-docs/decisions                      ADRs 0001–0017
+docs/decisions                      ADRs 0001–0018
 docs/report                         P13 report: report.md (→ report.pdf), diagrams/*.mmd → img/*.png, evidence/ (demo outputs), video-script.md
 docs/benchmark                      P12 scaling benchmark: raw results.csv, summary.csv, stats.csv, environment, chart, analysis
 data/sample                         P12 sample export: <site>.json (blocks, links, versions, metrics, attribution) + licence notice
@@ -132,7 +138,8 @@ changelog lists the *what* across the project.
   `RabbitMQ__Username`, `RabbitMQ__Password`, `Jwt__SigningKey`, `Seed__AdminPassword`,
   `Seed__ViewerPassword`, `Crawler__UserAgent`, `Crawler__ProbeUrl` (optional, worker), web: `API_BASE_URL`, `SESSION_SECRET`,
   and optional worker tuning `Queue__MaxAttempts`, `Queue__RetryDelays`, `Crawler__AttemptTimeoutSeconds` (also the
-  browser's per-navigation deadline). Tests: `SCRAPER_TEST_REDIS`, `SCRAPER_TEST_POSTGRES`, `SCRAPER_TEST_RABBITMQ`,
+  browser's per-navigation deadline), optional autoscaler limits `Autoscaler__MinWorkers`, `Autoscaler__MaxWorkers`,
+  `Autoscaler__MessagesPerWorker`, `Autoscaler__CooldownSeconds`, `Autoscaler__ScaleInDelaySeconds` (compose: `AUTOSCALER_*`). Tests: `SCRAPER_TEST_REDIS`, `SCRAPER_TEST_POSTGRES`, `SCRAPER_TEST_RABBITMQ`,
   `SCRAPER_TEST_BROWSER=1` (needs Chromium for the pinned Playwright version).
 
 ## Phase 2 requirement (design for it now)
@@ -173,11 +180,11 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P12: Benchmark (1/2/4 workers) and sample data export
   - [x] P13: Report (the video is recorded after Phase 2; script in `docs/report/video-script.md`)
 - **M6 Bonus**
-  - [ ] P14: Autoscaling on queue length
+  - [x] P14: Autoscaling on queue length (autoscaler container, Compose over the Docker socket; ADR 0018)
 
 ## Commands
 `dotnet build` · `dotnet test` · `dotnet format --verify-no-changes` ·
-`docker compose up --build` · `docker compose up -d --scale worker=4` · `docker compose down -v`
+`docker compose up --build` · `docker compose stop autoscaler && docker compose up -d --scale worker=4 worker` (pin a count) · `docker compose down -v`
 Web (in `src/Scraper.Web`, Node 26 + pnpm 12.25.1): `pnpm install` · `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build` ·
 `pnpm check:bundle` (after build) · `pnpm e2e` (stack running; `pnpm exec playwright install chromium` once) · `SCREENSHOTS=1 pnpm e2e screenshots`
 API contract → web types: `SCRAPER_UPDATE_OPENAPI=1 dotnet test --filter OpenApiSnapshot` (rewrites `src/Scraper.Api/openapi.json`), then `pnpm gen:api`; commit both
