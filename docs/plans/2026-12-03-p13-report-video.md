@@ -54,7 +54,7 @@ Read: `CLAUDE.md`, `docs/plans/README.md`, ADRs 0001–0017, `docs/compliance/si
   - README's "How a crawl works" gets the right order: commit, publish the children, ack.
   - The P11 plan's text stays as written (plans are history); the change is recorded in this plan's `## Changes`.
 
-- [ ] **4. `feat(scripts): build the report PDF with pandoc and mermaid-cli`**
+- [x] **4. `feat(scripts): build the report PDF with pandoc and mermaid-cli`**
   - `scripts/build-report.sh` renders every `docs/report/diagrams/*.mmd` to `docs/report/img/*.png` (scale 3).
   - It then builds `docs/report/report.md` into `docs/report/report.pdf`.
   - It prints PASS or FAIL: every diagram rendered, the PDF exists, and `report.md` links no missing image.
@@ -290,3 +290,13 @@ No unit, integration or E2E tests are added (no code changes). The plan's verifi
   - README's crawl diagram gained a step "mark the child URLs seen" (Redis) between the commit and the publish, since
     that's what `CompleteAsync` does; the publish is labelled "(confirmed)".
   - ADR 0017 had no Notes section; one was added for the dated correction.
+- **2026-12-03: Step 4, build script.**
+  - **Pandoc image: `pandoc/extra:3.14.0-ubuntu`, not the Alpine `pandoc/extra`.** The Alpine image is amd64 only, and
+    on this Apple-silicon machine Pandoc was killed under emulation (exit 137, even for `--version`). The Ubuntu variant
+    has an arm64 build and includes the same LaTeX and Eisvogel template. Risk 8 had assumed the reverse (mermaid
+    without arm64); mermaid-cli 12.0.1 has an arm64 build, so the `npx` fallback wasn't needed.
+  - mermaid-cli runs as the image's own user: with `-u <uid>` Chromium doesn't start (no home directory). The script
+    deletes the core dump a Chromium crash leaves in the mounted folder.
+  - `--syntax-highlighting=idiomatic` instead of `--listings` (deprecated in Pandoc 3.14; same LaTeX listings output).
+  - Report sections are numbered in their headings (§0–§7 match the brief), so `--number-sections` isn't used.
+  - Verified with a throwaway diagram and report: `RESULT: PASS`, PDF with the image, a table and a code block.
