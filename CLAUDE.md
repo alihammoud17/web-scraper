@@ -1,7 +1,7 @@
 # CLAUDE.md: context for future sessions
 
 ## Project
-Individual, graded **Distributed Web Scraper** (Phase 1). Every decision must be defensible in a
+Individual, graded **Distributed Web Scraper**. **Phase 1 is complete** (P1–P14, tag `phase-1`, 2026-12-03); Phase 2 (RAG) is next. Every decision must be defensible in a
 report and a narrated video: keep it simple, explain choices, and add nothing that wasn't asked for.
 
 Theme: **Jenkins & CI/CD automation** (since 2026-11-29, ADR 0014; the original GTA theme had no compliant JS-rendered
@@ -159,7 +159,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
 
 ## Milestones and plans
 **P = one plan**, numbered once across the project; **M = a milestone** grouping plans by area (scheme since
-2026-11-28). Index with status and links: [`docs/plans/README.md`](docs/plans/README.md).
+2026-11-28). Phase 1 = M1–M6 below, all done and tagged `phase-1`; Phase 2 plans continue the numbering (P15, …). Index with status and links: [`docs/plans/README.md`](docs/plans/README.md).
 
 - **M1 Foundations**
   - [x] P1: Planning and decisions (theme, sites, stack, layout; ADRs 0001–0009)

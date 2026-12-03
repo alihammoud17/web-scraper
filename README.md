@@ -3,7 +3,7 @@
 A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
 Redis state, results go into PostgreSQL, and a Next.js web UI shows them.
 
-**Status:** Phase 1, P14 autoscaling done (milestone M6, bonus; the video follows after Phase 2): stateless workers consume a
+**Status:** Phase 1 complete (P1–P14, tag `phase-1`, 2026-12-03); Phase 2 (RAG) is next, and the video follows after it. Stateless workers consume a
 RabbitMQ work queue, crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers,
 timeouts, 429s and failing URLs. All three sites are crawled: jenkins.io and the Jenkins community forum over plain HTTP,
 Artifact Hub in a headless Chromium (Playwright, worker only). Every page is cleaned, extracted with CSS selectors,
