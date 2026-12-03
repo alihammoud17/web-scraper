@@ -101,7 +101,7 @@ Read: `CLAUDE.md`, `docs/plans/README.md`, ADRs 0001–0017, `docs/compliance/si
   - Save each script's output, with the date and commit, as `<script>.txt`.
   - The report quotes these files, not the README's expected output.
 
-- [ ] **7. `docs(report): write the report`** (`docs/report/report.md`, about 15–20 pages)
+- [x] **7. `docs(report): write the report`** (`docs/report/report.md`, about 15–20 pages)
 
   | § | Content | Sources in the repo |
   |---|---|---|
@@ -336,3 +336,17 @@ No unit, integration or E2E tests are added (no code changes). The plan's verifi
     without a token, 202 retry, Succeeded; versioning 200 → v2 → 304 → 410 removed → v3; browser 5 pages only after
     rendering, 0 image requests, challenge dead-lettered after 1 request.
   - Colour codes stripped; the files hold no token, password or e-mail (grepped).
+- **2026-12-03: Step 7, the report.**
+  - 21 pages as PDF (the plan said about 15–20), sections §0–§7 plus "How the project was planned", "Limitations" and
+    Appendix A (a stub until step 9). The video link is the placeholder `VIDEO_LINK_PENDING` until step 9.
+  - **§7 follows step 2's decision:** the forum's licence is "none stated", and its export is metadata and links only.
+    The Phase 2 gate is quoted as amended. Not planned: a "Licences limit the export" item in Limitations.
+  - **§5 reasons are quoted from the ADRs.** Two plan rows were reworded to match them: 0010 rejects "the whole block
+    list as one `jsonb` column per version", and 0016 rejects "an external search engine (Elasticsearch, …)".
+  - Facts checked against the code while writing: `NormalizedUrl`'s canonical form, `PageFetch` columns (headers,
+    validators, raw HTML), the session cookie flags (`httpOnly`, `secure`, `sameSite=lax`), the CI service containers
+    (Postgres, RabbitMQ, Redis) and the default retry settings (5 attempts; 5 s, 30 s, 2 min, 10 min).
+  - **Build script changes:** `docs/` is mounted instead of `docs/report/`, so the report can show
+    `docs/benchmark/scaling.png` without a copy. `--syntax-highlighting=idiomatic` was dropped: LaTeX listings failed on
+    `←` in inline code. The report's front matter sets DejaVu Sans / Sans Mono, the image's only fonts, which cover
+    `→ ≤ × ·`. Two tables got wider first columns after a look at the rendered pages.
