@@ -366,7 +366,7 @@ wait before removing workers):
 
 | Part | Observed |
 |------|----------|
-| **585-page crawl** of `testsite-bench`, each page answering in 0.3 s | 181 tasks waiting after 6 s, so the workers went from 2 to 4 (`Scaling worker 2 → 4: queue 167 ready`). The queue drained in about 50 s; 24 s after it was empty the workers went back to 2. 585 of 585 tasks succeeded, 585 fetch records, no duplicate URLs, every task ran once |
+| **585-page crawl** of `testsite-bench`, each page answering in 0.3 s | 175 tasks waiting after 6 s, so the workers went from 2 to 4 (`Scaling worker 2 → 4: queue 175 ready`). The queue drained in about 50 s. One reading near the end still wanted 3 workers, so they went back in two steps: 4 → 3 about 25 s after the drain, then 3 → 2 30 s later. 585 of 585 tasks succeeded, 585 fetch records, no duplicate URLs, every task ran once |
 | **Removing workers in the middle of a crawl:** the autoscaler restarted with a maximum of 2 while 4 workers were busy | It logged `Scaling worker 4 → 2: above the maximum of 2`. Both stopped workers had a task in progress, and both logs say `Finished in-flight task, acked`. The crawl completed: 585 of 585 tasks succeeded, 585 fetch records, every task ran once |
 
 **What it costs.** To run `docker compose`, the container needs the Docker socket, and whoever holds the socket can

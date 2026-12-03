@@ -1235,7 +1235,8 @@ docker compose logs -f autoscaler                            # within ~10 s: "Sc
 ```
 **You should see:** the dashboard's **Autoscaling** panel (http://localhost:8081) shows `Workers 2 → 4`, then `Workers 4`
 while the queue drains (about 45 s), and a minute after the queue is empty
-`Scaling worker 4 → 2: queue 0 ready, 20 per worker, lower for 60 s`. `docker compose stop autoscaler` makes the panel
+`Scaling worker 4 → 2: queue 0 ready, 20 per worker, lower for 60 s` (or two steps, 4 → 3 → 2, when a reading during
+the drain still wanted 3). `docker compose stop autoscaler` makes the panel
 say "Autoscaler stopped; worker count is fixed" within 30 s; `docker compose up -d --no-deps autoscaler` brings it back.
 
 The scripted version (about 3 minutes; short settings: 10 s cooldown, 20 s scale-in delay):
@@ -1244,7 +1245,7 @@ scripts/demo-autoscale.sh
 ```
 **You should see** `RESULT: PASS` after two parts (captured run: [`docs/report/evidence/demo-autoscale.txt`](docs/report/evidence/demo-autoscale.txt)):
 - **Part 1:** workers 2 → 4 during the 585-page crawl, 585/585 tasks succeeded, 585 fetch rows, 0 duplicate URLs,
-  `max(attempt_count) = 1`; then back to 2, with both decisions in the log and in `GET /autoscaler`.
+  `max(attempt_count) = 1`; then back to 2 (directly, or via 3), with the decisions in the log and in `GET /autoscaler`.
 - **Part 2:** while 4 workers crawl, the autoscaler is recreated with `AUTOSCALER_MAX_WORKERS=2` and logs
   `Scaling worker 4 → 2: above the maximum of 2`. Both stopped workers log `Finished in-flight task, acked`, and the
   crawl again completes with every task run exactly once.

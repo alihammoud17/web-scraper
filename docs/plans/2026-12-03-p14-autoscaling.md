@@ -304,3 +304,31 @@ On the .NET side these are `Autoscaler__MinWorkers`, `__MaxWorkers`, `__Messages
     mermaid-cli 12.0.1; `scripts/build-report.sh` PASS.
   - **Not re-run:** the benchmark and the other demos (`lib.sh` only adds the autoscaler stop/start around their pinned
     counts, the same path `demo-worker-kill.sh` exercised). CI runs when the branch is pushed.
+- **2026-12-03: review fixes (branch `p14-review-fixes`, after PR #14 was merged).** A high-effort code review of PR #14
+  found 8 issues, all confirmed. For the four with real options, the chosen fix is named:
+  - **1. Scale-in window kept across an outside change of the worker count** (important). Chosen: `AutoscaleState`
+    remembers the count the window opened at (`WindowWorkers`) and restarts the window when it differs, plus a guard
+    that a scale-in target at or above the current count is a hold. Rejected: only the guard (the window could still mix
+    readings from two counts), and dropping the window's highest target (loses the hysteresis in ADR 0018). 3 unit tests.
+  - **2. Status could expire while the autoscaler was running** (important): only written after a successful poll,
+    after the scale command (a scale-in waits up to about 25 s for the drain). Chosen: write it before the command and
+    again after a failed poll; the TTL stays 30 s. Rejected: a longer TTL (a real stop would show only after minutes) and
+    a separate heartbeat loop (a second timer for a demo feature).
+  - **3 and 4. The change was logged before it ran, and a Redis error while recording it skipped the cooldown.**
+    Chosen: scale first; only on success advance the state, log `Scaling worker X → Y` and record the decision
+    best-effort. Writing the status is best-effort too, so Redis being down never blocks scaling. Rejected: an
+    "attempting" plus "done" log pair (more noise, and the demo and README grep the one line). 5 new service tests.
+  - **5.** `Autoscaler__ProjectDirectory` was read but not documented: `/project` is now a constant (it is fixed by the
+    compose mount), so no new setting is needed.
+  - **6.** `demo-autoscale.sh` failed on Python before 3.11 (7 fractional digits): chosen fix, trim to 6 digits in the
+    script. Rejected: rounding times in the autoscaler (changes stored values) and requiring Python 3.11 through uv.
+  - **7.** The E2E test hard-coded `min 2, max 4`: it now matches any limits.
+  - **8.** Restored the `?? throw` indentation in `DependencyInjection.cs`.
+  - **Also:** P14's CHANGELOG entries moved under `[P14 · M6] … (PR #14)` and the plan index says PR #14.
+  - **Re-run changed the evidence:** `demo-autoscale.sh` PASS (196 s) with `/usr/bin/python3` 3.9.6 first on the PATH.
+    This time the scale-in went 4 → 3 → 2, because a reading during the drain still wanted 3. That is the hysteresis
+    working as designed. The evidence file, report §6.4's sentence (PDF rebuilt, `build-report.sh` PASS), README step 16
+    and the video script now allow for either path.
+  - **Verified:** `dotnet test` with Redis, Postgres and RabbitMQ (694 passed; browser tests skipped locally),
+    `dotnet format --verify-no-changes`, `pnpm lint`, `typecheck`, `test` (110), and `pnpm e2e` (21 passed) with the rebuilt
+    autoscaler image.

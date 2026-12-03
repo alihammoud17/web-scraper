@@ -1,4 +1,4 @@
-# scripts/demo-autoscale.sh, run 2026-12-03 13:09 UTC on branch p14-autoscaling (commit 779b338 plus the step 5 scripts committed with this file)
+# scripts/demo-autoscale.sh, run 2026-12-03 14:37 UTC on branch p14-review-fixes at commit f378503, with /usr/bin/python3 (3.9.6) first on the PATH
 # Compose stack with the P12 database; no other crawl running. Colour codes removed.
 
 
@@ -6,17 +6,17 @@
    ok    workers at the start                                       2
 
 == Part 1: crawl the 585-page tree on testsite-bench, 0.3 s per page
-   job 01a23c06-87e9-7b83-b457-d6892727c83e
-   13:09:50  queue 0 ready, 2 workers
-   13:09:56  queue 181 ready, 4 workers
-   13:10:01  queue 494 ready, 4 workers
-   13:10:06  queue 429 ready, 4 workers
-   13:10:11  queue 365 ready, 4 workers
-   13:10:16  queue 301 ready, 4 workers
-   13:10:21  queue 233 ready, 4 workers
-   13:10:27  queue 169 ready, 4 workers
-   13:10:32  queue 102 ready, 4 workers
-   13:10:37  queue 37 ready, 4 workers
+   job 01a23c56-8cca-755a-b88a-34104d1d1f4b
+   14:37:14  queue 0 ready, 2 workers
+   14:37:20  queue 181 ready, 3 workers
+   14:37:25  queue 494 ready, 4 workers
+   14:37:30  queue 430 ready, 4 workers
+   14:37:35  queue 364 ready, 4 workers
+   14:37:40  queue 298 ready, 4 workers
+   14:37:46  queue 234 ready, 4 workers
+   14:37:51  queue 166 ready, 4 workers
+   14:37:56  queue 102 ready, 4 workers
+   14:38:01  queue 35 ready, 4 workers
    ok    peak workers during the crawl                              4
    ok    job status                                                 Completed
    ok    tasks                                                      585
@@ -28,19 +28,20 @@
 == Queue drained: wait for the scale-in (20 s delay, then the workers' graceful stop)
    ok    workers after the scale-in delay                           2
    autoscaler log:
-     13:09:55 info: Scraper.Autoscaler.AutoscalerService[0] Scaling worker 2 → 4: queue 167 ready, 20 per worker
-     13:11:05 info: Scraper.Autoscaler.AutoscalerService[0] Scaling worker 4 → 2: queue 0 ready, 20 per worker, lower for 24 s
+     14:37:20 info: Scraper.Autoscaler.AutoscalerService[0] Scaling worker 2 → 4: queue 175 ready, 20 per worker
+     14:38:25 info: Scraper.Autoscaler.AutoscalerService[0] Scaling worker 4 → 3: queue 0 ready, 20 per worker, lower for 25 s
+     14:38:55 info: Scraper.Autoscaler.AutoscalerService[0] Scaling worker 3 → 2: queue 0 ready, 20 per worker, lower for 25 s
    ok    scale-out logged (Scaling worker 2 → 3 or 4)             1
    ok    scale-in logged (Scaling worker … → 2)                 1
    ok    GET /autoscaler: a scale-out decision                      1
    ok    GET /autoscaler: a scale-in decision to 2                  1
 
 == Part 2: scale in under load (the autoscaler is recreated with AUTOSCALER_MAX_WORKERS=2 while 4 workers crawl)
-   job 01a23c07-af7b-74de-9b7d-d6412b8a22e7
+   job 01a23c58-15cd-7fdc-86fd-26fa13e168c4
    4 tasks in progress, 448 queued; recreating the autoscaler with max 2
    ok    workers after the forced scale-in                          2
-   stopped worker 3845e91422e1: in flight at SIGTERM: 1, finished and acked: 1
-   stopped worker efc178401c8b: in flight at SIGTERM: 1, finished and acked: 1
+   stopped worker 5fdcbc806489: in flight at SIGTERM: 1, finished and acked: 1
+   stopped worker 7ec601774107: in flight at SIGTERM: 1, finished and acked: 1
    ok    workers stopped by the scale-in                            2
    ok    stopped workers that finished their in-flight task         2
    ok    job status                                                 Completed
@@ -51,4 +52,4 @@
    ok    every task ran once (max attempt count)                    1
    ok    autoscaler logged the forced scale-in                      1
 
-RESULT: PASS (172s)
+RESULT: PASS (196s)
