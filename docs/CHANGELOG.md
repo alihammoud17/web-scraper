@@ -74,6 +74,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - Video script (P14 step 7): the 30 s reserve becomes the autoscaling segment (9:00–9:30, `demo-autoscale.sh` beside
   the dashboard panel); target 10:00; the start and scaling segments mention the autoscaler.
 
+- P14 plan closed (step 8): status done, `## Changes` filled in (above-max rule, extra ports, demo log capture, README
+  step 16, verification), plan index updated.
+
 ### Configuration
 - `autoscaler` service in `docker-compose.yml` (P14): mounts `/var/run/docker.sock` and the repository read-only at
   `/project`, publishes no port, `restart: "no"`. New optional settings in `.env.example` and compose (with defaults):
