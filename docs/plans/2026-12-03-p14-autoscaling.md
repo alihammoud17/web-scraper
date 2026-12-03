@@ -5,7 +5,7 @@
 - **Branch:** `p14-autoscaling` (from `main` at `ee76c9c`)
 - **Goal:** The worker count follows the work queue length automatically, within limits (min, max, messages per
   worker, cooldown, hysteresis), and everything still starts with `docker compose up`.
-- **Status:** in-progress
+- **Status:** done
 - **Approval:** confirmed via /save-plan (2026-12-03)
 
 ## Drift check (read 2026-12-03)
@@ -113,7 +113,7 @@ the dashboard.
   - `scripts/build-report.sh` must print PASS.
   - Video script: the 30 s reserve becomes the autoscale segment (burst → 4 → drain → 2, as seen on the dashboard).
 
-- [ ] **8. `docs: close P14`**
+- [x] **8. `docs: close P14`**
   - Plan status set to done, the plan's `## Changes` filled in, the index updated.
 
 ## Tests
@@ -265,3 +265,42 @@ On the .NET side these are `Autoscaler__MinWorkers`, `__MaxWorkers`, `__Messages
    the bonus isn't oversold.
 
 ## Changes
+- **2026-12-03: implementation (steps 1–8).**
+  - **Policy: above max also goes back at once.** The plan only named "below min". A lowered maximum (or a person's
+    `--scale 8`) now returns to max on the next poll (`above the maximum of N`), symmetric with min. Part 2 of the demo
+    relies on it, so its forced scale-in is immediate and deterministic. Unit-tested (`Above_max_scales_down_at_once`).
+  - **Application files split differently:** `AutoscalerOptions.cs`, `AutoscalePolicy.cs` (with `AutoscaleState` and
+    `ScalingDecision`) and `AutoscalerStatus.cs` (the status and `ScalingEvent` records and the ports), instead of
+    `ScalingDecision.cs` and `IAutoscalerStatusReader.cs`. Two more ports so `AutoscalerService` is unit-testable:
+    `IAutoscalerLog` (written by the autoscaler) and `IWorkQueueStats` (implemented by `RabbitMqQueueStats`).
+  - **Autoscaler extras:** `ProcessRunner.cs` (`IProcessRunner`, a fixed argument list, no shell, 2 min timeout because
+    compose waits for the workers' 30 s drain); single-line console logs with UTC timestamps, so each decision is one
+    line; workers counted with `ps --quiet --status running`. A failed reading (queue or docker) skips that poll with a
+    warning; a failed scale doesn't advance the state, so it is retried on the next poll (tested).
+  - **Infrastructure DI:** `AddAutoscalerInfrastructure()` (Redis, RabbitMQ factory, topology, queue stats, the Redis
+    log) shares the Redis/RabbitMQ registration with `AddInfrastructure()`, which now also registers
+    `IAutoscalerStatusReader` for the API. `RedisAutoscalerLog` takes a key prefix and TTL so the Redis tests are isolated.
+  - **Docker image:** `docker:29.5.2-cli` (the host's engine version), which ships compose plugin v5.1.4.
+  - **API and web:** the response's numbers are null when stopped, and the last decisions stay visible after the
+    autoscaler stops. The dashboard shows the last 5 of the API's 10 decisions, and hides the panel if `/autoscaler`
+    can't be read (the rest of the dashboard still loads). `ApiFactory` gets a `FakeAutoscalerStatus`.
+  - **Architecture test:** `Scraper.Application.Tests` references the Autoscaler project to load it; the rule checks that
+    it references neither `Scraper.Infrastructure.Browser` nor EF Core/Npgsql/Playwright types.
+  - **README:** the new manual step is **16**, not 14 (steps 14 and 15 already existed). Step 9 (8 probe workers) and
+    step 14.3 (`workers 4`) now stop and restart the autoscaler around their pinned counts; Troubleshooting and
+    Reproducing gained autoscaler rows; step 16 has a small policy flowchart. Architecture "current as of P14".
+  - **Demo script:** compose *removes* the containers it scales in, and their logs with them, so part 2 follows every
+    worker's log into a temp file (`docker logs -f`) before the forced scale-in. A stopped worker passes when its count
+    of "Stopping: finishing the in-flight task first" equals its count of "Finished in-flight task, acked" (both had a
+    task in flight in the captured run). New `lib.sh` helpers: `restore_autoscaler`, `worker_count`.
+  - **Video script:** target 10:00; the reserve is now the autoscaling segment, and the scaling segment shows the
+    autoscaler instead of a manual `--scale`.
+  - **Verified:** `dotnet build`, `dotnet format --verify-no-changes`, `dotnet test` with Redis, Postgres and RabbitMQ
+    (687 passed; the browser tests were skipped locally, CI runs them); `pnpm lint`, `typecheck`, `test` (110), `build`,
+    `check:bundle`, `pnpm e2e` (21 passed, including the new Autoscaling panel test) against the rebuilt stack;
+    `scripts/demo-autoscale.sh` PASS (172 s, saved as evidence); `scripts/demo-worker-kill.sh` PASS with the autoscaler
+    stopped and restored; `docker compose up -d` from the host left worker-1 in place, reset the count to 1, and the
+    autoscaler logged `Scaling worker 1 → 2` within 5 s (done criterion 4); all 10 README diagrams render with
+    mermaid-cli 12.0.1; `scripts/build-report.sh` PASS.
+  - **Not re-run:** the benchmark and the other demos (`lib.sh` only adds the autoscaler stop/start around their pinned
+    counts, the same path `demo-worker-kill.sh` exercised). CI runs when the branch is pushed.
