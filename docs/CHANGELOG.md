@@ -11,6 +11,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+## [P14 · M6] Autoscaling on queue length: 2026-12-03 (PR #14, fix PR #15)
+
 ### Fixed
 - **Autoscaler: the scale-in window restarts when the worker count changes outside the autoscaler** (P14 review,
   finding 1). `AutoscaleState` remembers the count the window was opened at (`WindowWorkers`); after a crash or a manual
@@ -33,14 +35,6 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - Small review findings 5 and 8: the autoscaler's project directory `/project` is a constant instead of an undocumented
   `Autoscaler__ProjectDirectory` setting (it is fixed by the compose file's mount); the `?? throw` indentation in
   `DependencyInjection.cs` is restored.
-
-### Changed
-- `docs/report/evidence/demo-autoscale.txt` re-captured after the fixes (PASS, 196 s, with Python 3.9.6). The scale-in
-  went 4 → 3 → 2 this time (a reading during the drain wanted 3), so report §6.4 (PDF rebuilt), README step 16 and the
-  video script allow for either path. ADR 0018 gets a note on the fixes; the P14 plan's `## Changes` records them.
-- P14 closed out: its entries moved under `[P14 · M6] Autoscaling on queue length (PR #14)`; plan index says PR #14.
-
-## [P14 · M6] Autoscaling on queue length: 2026-12-03 (PR #14)
 
 ### Added
 - P14 plan (`docs/plans/2026-12-03-p14-autoscaling.md`): an autoscaler container that keeps the worker count between
@@ -84,6 +78,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   Postgres table, min 1).
 
 ### Changed
+- `docs/report/evidence/demo-autoscale.txt` re-captured after the fixes (PASS, 196 s, with Python 3.9.6). The scale-in
+  went 4 → 3 → 2 this time (a reading during the drain wanted 3), so report §6.4 (PDF rebuilt), README step 16 and the
+  video script allow for either path. ADR 0018 gets a note on the fixes; the P14 plan's `## Changes` records them.
+- P14 closed out: its entries moved under `[P14 · M6] Autoscaling on queue length (PR #14)`; plan index says PR #14.
 - `scripts/lib.sh` (P14): `workers N` stops the autoscaler before pinning a count, and `restore_workers` starts it again
   (new helpers `restore_autoscaler` and `worker_count`), so the demos and the benchmark keep their fixed worker counts.
   `demo-worker-kill.sh` re-run: PASS, with the autoscaler back afterwards.
