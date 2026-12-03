@@ -11,6 +11,14 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+## [Phase 1] Close-out: 2026-12-03
+
+### Changed
+- Phase 1 is closed: P1–P14 (milestones M1–M6) are done and merged (PRs #1–#16). `main` is tagged `phase-1` with a
+  GitHub release, and the merged plan and fix branches were deleted (local and remote); their commits stay reachable
+  from the PRs. README, `CLAUDE.md` and the plans index now say Phase 1 is complete and Phase 2 (RAG) comes next. The
+  video is still recorded after Phase 2.
+
 ## [P14 · M6] Autoscaling on queue length: 2026-12-03 (PR #14, fix PR #15)
 
 ### Fixed

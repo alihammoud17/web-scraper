@@ -13,6 +13,9 @@ text, so they still use the old labels in places; the P5 plan's `## Changes` sec
 to the new numbers.
 
 ## Index
+**Phase 1 closed on 2026-12-03:** every plan below is done and merged, and `main` is tagged `phase-1`. Phase 2 plans
+continue the numbering from P15.
+
 | Milestone | Plan | Status | File |
 |---|---|---|---|
 | **M1 Foundations** | P1 Planning & decisions | ✅ done | none (see below) |
