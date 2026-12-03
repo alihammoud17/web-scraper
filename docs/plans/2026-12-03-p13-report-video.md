@@ -144,7 +144,7 @@ Read: `CLAUDE.md`, `docs/plans/README.md`, ADRs 0001–0017, `docs/compliance/si
     with the theme; Newswire: Terms §2.3 Gen-AI clause; Forge: the operator's `Disallow: /`). Then why the theme
     changed: no compliant JS-rendered GTA site existed.
 
-- [ ] **8. `docs(report): add the video script`** (`docs/report/video-script.md`, details in "Video script" below)
+- [x] **8. `docs(report): add the video script`** (`docs/report/video-script.md`, details in "Video script" below)
 
 - [ ] **9. Record the video, then `docs(report): add the video link and build the PDF`**
   - Rehearse, record and upload the video. Its link goes into the report's §0, the README and the checklist.
@@ -350,3 +350,10 @@ No unit, integration or E2E tests are added (no code changes). The plan's verifi
     `docs/benchmark/scaling.png` without a copy. `--syntax-highlighting=idiomatic` was dropped: LaTeX listings failed on
     `←` in inline code. The report's front matter sets DejaVu Sans / Sans Mono, the image's only fonts, which cover
     `→ ≤ × ·`. Two tables got wider first columns after a look at the rendered pages.
+- **2026-12-03: Step 8, video script.**
+  - Follows the plan's table. Added: narration points per segment, a "Real" column for the rehearsal timings, and an
+    "After recording" checklist.
+  - **New rule from step 2:** forum post text has no stated licence, so forum topics are shown briefly with their URL
+    and never scrolled or zoomed. The full-text compare view uses the TestSite document from `demo-versioning.sh`.
+  - The crawl detail page shows task counts, not status codes, so the 304 figure is given in the narration (from
+    `data/sample/README.md`), not shown as a UI claim.

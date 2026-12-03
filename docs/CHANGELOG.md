@@ -37,6 +37,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - `build-report.sh`: mounts `docs/` (the report shows `docs/benchmark/scaling.png`) and uses Pandoc's default code
   highlighting (LaTeX listings broke on `←` in inline code); the report sets DejaVu fonts, which cover the arrows and
   symbols used.
+- **Video script** (P13 step 8), `docs/report/video-script.md`: 7 segments in 9:30 (one-command start from a fresh clone,
+  the 3 crawls and scaling to 4 workers, the 4 failure scenarios, the incremental re-crawl with versions, the UI, the
+  benchmark), narration points, what never goes on screen (`.env`, and forum post text, which has no stated licence),
+  the recording order and the fallbacks.
 
 ### Changed
 - **Forum topics in the sample export are metadata and links only** (P13 step 2, the user's decision on 2026-12-03).
