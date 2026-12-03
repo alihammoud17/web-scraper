@@ -376,5 +376,4 @@ No unit, integration or E2E tests are added (no code changes). The plan's verifi
     load every 5 s"). §0 and Appendix A now say the video comes after Phase 2 instead of `VIDEO_LINK_PENDING`, and
     Appendix A drops its video-time column. 23 pages.
   - `scripts/build-report.sh`: `RESULT: PASS`; every page checked by eye. `report.pdf` is committed.
-  - P13 is ticked in CLAUDE.md and marked done in the index, with the video noted as after Phase 2. The PR number
-    is added when the PR is opened.
+  - P13 is ticked in CLAUDE.md and marked done in the index, with the video noted as after Phase 2. PR #13.
