@@ -12,7 +12,7 @@ tools such as maven, docker, kubernetes), stored per version and not hashed (Pha
 |---|---|---|---|
 | A `jenkins-io` | Mostly static HTML | jenkins.io (`/doc/`, `/blog/`) | Asciidoctor HTML: docs, the Pipeline steps reference, blog posts; real data **tables** (extra content type) and Jenkinsfile code. No robots.txt (404). Content CC BY-SA 4.0 |
 | B `artifacthub` | JS-rendered | Artifact Hub (`/packages`) | SPA: Tekton tasks and pipelines, Argo templates, rendered with Playwright (one token per navigation, 0.2 req/s; search pages 1–7 seeded). Package READMEs belong to their publishers |
-| C `jenkins-community` | Paginated, 500+ pages | community.jenkins.io (Discourse) | `/latest?page=N` and `/c/…` listings (pagination: they stay at depth 0) plus topics `/t/…` (depth 1), 600 pages; plain crawler HTML, never the `.json` API. Posts CC BY 3.0 (LF terms); author handles only |
+| C `jenkins-community` | Paginated, 500+ pages | community.jenkins.io (Discourse) | `/latest?page=N` and `/c/…` listings (pagination: they stay at depth 0) plus topics `/t/…` (depth 1), 600 pages; plain crawler HTML, never the `.json` API. Posts: no licence stated (checked 2026-12-03), so the public export has metadata and links only; author handles only |
 
 Compliance notes per site: `docs/compliance/sites.md` (never crawl the forum's user pages `/u/` or use its JSON API,
 cite source and licence, never bypass a bot challenge, never crawl Artifact Hub during an announced maintenance window),

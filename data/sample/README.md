@@ -10,11 +10,13 @@ is one JSON object: the site, a licence `notice`, `exportedAt`, `documentCount` 
 |---|---|---|---|---|---|---|---|---|---|
 | [`jenkins-io.json`](jenkins-io.json) | jenkins.io (`/doc/`, `/blog/`) | 182 | 182 | 182 | 21,752 | 277 | 5,869 | 0 (no counters) | 6.8 MB |
 | [`artifacthub.json`](artifacthub.json) | Artifact Hub (Tekton tasks and pipelines, Argo templates) | 136 | **127** | 136 | 2,753 | 68 | 3,468 | 136 (stars) | 1.5 MB |
-| [`jenkins-community.json`](jenkins-community.json) | community.jenkins.io topics | 552 | 552 | **554** | 10,284 | 2 | 15,515 | 554 (likes, views, replies) | 7.0 MB |
+| [`jenkins-community.json`](jenkins-community.json) | community.jenkins.io topics | 552 | **0** (metadata and links only) | **554** | 0 (10,284 in the database) | 0 (2 in the database) | 15,515 | 554 (likes, views, replies) | 4.1 MB |
 | [`testsite-versions.json`](testsite-versions.json) | The project's local TestSite | 1 | 1 | **3** | 9 | 0 | 0 | 0 | 4 KB |
 
-\* **Full** means the document's text (blocks) is included. For Artifact Hub, that requires a licence (see below):
-9 packages have none and are exported as metadata and link only.
+\* **Full** means the document's text (blocks) is included, which requires a licence (see below). Artifact Hub: 9
+packages have none and are exported as metadata and link only. **Forum: since 2026-12-03 (P13) every topic is metadata
+and links only**, because the forum states no licence for its posts. The crawl and the database keep the full blocks
+(the scraper stores structured content for every site); only this public export leaves the text out.
 
 ## Documents with several versions
 - **`testsite-versions.json`: `http://testsite-versions:8080/editable/<key>`, 3 versions.** From
@@ -25,7 +27,8 @@ is one JSON object: the site, a licence `notice`, `exportedAt`, `documentCount` 
   4. the page is deleted (410), marked removed and kept;
   5. it's brought back with new text, which gives version 3 ("Restored content.").
   Versions are kept per distinct content hash; nothing is deleted.
-- **`jenkins-community.json`: 2 topics with 2 versions, from real new replies.** The forum was re-crawled
+- **`jenkins-community.json`: 2 topics with 2 versions, from real new replies.** The export lists both versions with
+  their content hashes, dates and metrics but, like every forum topic, without the post text. The forum was re-crawled
   incrementally 17 h after the live crawl (2026-12-03, 09:18–09:38 UTC, 600 pages, all succeeded):
   - [`…/connection-issue-between-jenkins-server-and-windows-agent/18898`](https://community.jenkins.io/t/connection-issue-between-jenkins-server-and-windows-agent/18898):
     one new post (43 → 48 blocks; replies 8 → 9);
@@ -44,7 +47,8 @@ Each document has:
 - **Current state:** `id`, `url`, `kind`, `title`, `status` (`active` or `removed`), `firstSeenAt`, `removedAt`,
   `currentVersion`, `concepts` (the shared join keys: plugin ids, tools), and `siteFields` (the site-specific fields
   of the current version).
-- **`attribution`:** the credit, the licence, its URL, and the source page (below).
+- **`attribution`:** the credit, the licence, its URL, and the source page (below). `contentIncluded: false` marks a
+  document exported as metadata and link only (its versions have no blocks).
 - **`links`:** the page's outgoing links (`url`, `text`).
 - **`versions`:** one entry per distinct content hash, oldest first. Each has `number`, `contentHash`, `capturedAt`,
   `title`, `publishedAt`, `siteFields` and the ordered **`blocks`**:
@@ -62,13 +66,13 @@ Each document has:
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Every document gives its source URL, and a blog
   post also names its authors. **ShareAlike: `jenkins-io.json` is released under CC BY-SA 4.0 as well.** The content
   was extracted and restructured (blocks, links, concepts).
-- **Forum: CC BY 3.0.** Posts © their authors on community.jenkins.io, under
-  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) as stated by the
-  [Linux Foundation Terms of Use](https://www.linuxfoundation.org/legal/terms).
-  - Every topic credits **each post author by handle** (taken from the post headings) and links the topic.
-  - Only handles are kept: no profiles, avatars or e-mail addresses.
-  - Open point: the forum doesn't link the LF terms itself (`docs/compliance/sites.md`); we give the attribution
-    either way.
+- **Forum: no licence stated, so metadata and links only** (decided 2026-12-03, P13). Posts © their authors on
+  community.jenkins.io. The forum names no content licence, and its "Terms of Service" link leads to the Jenkins Code
+  of Conduct, which has none either. The [Linux Foundation Terms of Use](https://www.linuxfoundation.org/legal/terms)
+  would license posts as CC BY 3.0, but the forum never links or names them, so we don't rely on them (evidence in
+  `docs/compliance/sites.md`). Each topic keeps its title, category, tags, the topic author's handle, dates, links,
+  versions (hashes and dates) and metrics, plus a link to the topic; `contentIncluded` is `false` and no post text or
+  list of post authors is included. Same rule as the unlicensed Artifact Hub packages.
 - **Artifact Hub: each package's own licence.** READMEs and metadata belong to their publishers. Every document
   names the publisher, the repository, the package page and a licence with its SPDX URL (`licenseUrls`):
   - **`licenseSource: "package"`** (8 packages): the publisher's Artifact Hub metadata names the licence.

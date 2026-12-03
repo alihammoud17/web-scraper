@@ -26,6 +26,20 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   and the content pipeline with versioning (`versioning`, ADR 0013 and `PostgresCrawlStore.WriteDocumentAsync`).
   `docs/report/mermaid-config.json` widens text wrapping so the flowcharts fit a PDF page.
 
+### Changed
+- **Forum topics in the sample export are metadata and links only** (P13 step 2, the user's decision on 2026-12-03).
+  community.jenkins.io states no content licence and never links the Linux Foundation Terms of Use (its "Terms of
+  Service" is the Jenkins Code of Conduct), so the LF terms' CC BY 3.0 can't be relied on. `export-sample.sql` now
+  exports forum topics like unlicensed Artifact Hub packages (`contentIncluded: false`, no blocks, no list of post
+  authors; title, category, tags, the topic author's handle, dates, versions, metrics and links kept), with a new
+  notice. `data/sample/jenkins-community.json` was re-exported (552 documents, 554 versions, 0 blocks; 7.0 → 4.1 MB);
+  the crawl and the database are unchanged. `export-sample.sh` takes optional site names and checks the forum for at
+  least 100 documents with no post text.
+- **`docs/compliance/sites.md`:** the forum licence TODO is closed with the evidence read on 2026-12-03 (footer,
+  `/about`, `/guidelines`, `/tos`, `jenkins.io/chat/`, LF Terms of Use) and the decision; the Phase 2 gate no longer
+  names CC BY 3.0 for forum posts. Same-day re-check: the three robots.txt files are unchanged and Artifact Hub
+  announces no maintenance. `data/sample/README.md`, README step 14.2 and CLAUDE.md say the same.
+
 ### Fixed
 - **Blazor wording** in CLAUDE.md, README ("How the code is organised") and ADR 0017: they said the brief prefers Blazor,
   but the brief leaves the UI framework open. Blazor was our own P1 choice (ADR 0006); ADR 0017 gets a dated note.

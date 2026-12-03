@@ -36,7 +36,7 @@ Read: `CLAUDE.md`, `docs/plans/README.md`, ADRs 0001–0017, `docs/compliance/si
     `Unreleased`.
   - Plan index: P13 🔄 with a link to this file.
 
-- [ ] **2. `docs(compliance): close the forum licence TODO and re-check the sites`**
+- [x] **2. `docs(compliance): close the forum licence TODO and re-check the sites`**
   - **Forum licence:** read community.jenkins.io's footer, `/about` and `/faq`, the page `/tos` redirects to,
     jenkins.io's community page that links the forum, and the scope clause of the LF Terms of Use. Record the evidence
     and the date in `sites.md`.
@@ -310,3 +310,22 @@ No unit, integration or E2E tests are added (no code changes). The plan's verifi
     flowcharts shrink from 2.4–2.6 to 1.3–2.1 height/width without changing the copies shared with the README.
   - Verified: `build-report.sh` renders all 7; the 4 shared diagrams are byte-identical to the README blocks; the 3 new
     ones were checked by eye against the code.
+- **2026-12-03: Step 2, forum licence: outcome (b), unclear; the user chose "metadata and links only".**
+  - Evidence (read 2026-12-03): the forum's footer, `/about`, `/faq` (→ `/guidelines`), `/tos` (→ the Jenkins Code of
+    Conduct on jenkins.io), `jenkins.io/chat/` and the LF Terms of Use. The forum never names or links the LF terms;
+    their scope is "Linux Foundation websites"; the forum runs on Discourse's hosting with Jenkins project admins. So
+    the CC BY 3.0 for user submissions can't be shown to apply. Recorded in `sites.md`.
+  - The plan stopped for the user, as written. Decision: the public export carries forum topics as metadata and links
+    only, the same rule as the 9 unlicensed Artifact Hub packages; the TODO is closed with that decision.
+  - **Extra, not in the plan:** `scripts/export-sample.sql` and `export-sample.sh` changed (forum attribution, no blocks,
+    no post-author list, a new notice; optional site arguments; a check that no forum document has text), and
+    `data/sample/jenkins-community.json` was re-exported with `scripts/export-sample.sh jenkins-community` (only that
+    file: the demo runs of step 6 had added TestSite versions, which a full re-export would have picked up). The plan's
+    "Out of scope: re-running the export" is overridden by outcome (b), which the plan itself foresaw. `export-sample.sh`
+    passed: 182 / 127 full documents, 552 forum documents with no text, 3 multi-version documents.
+  - Also updated: `data/sample/README.md` (table, licence section, the "Open point" removed), the Phase 2 gate, README
+    step 14.2 and CLAUDE.md's site table (which said "Posts CC BY 3.0 (LF terms)").
+  - Re-check: robots.txt of the three sites unchanged (forum identical to its fixture); Artifact Hub's `artifacthub:motd`
+    shows a KubeCon notice, no maintenance window.
+  - `grep -n "TODO" docs/compliance/sites.md` finds nothing.
+  - Committed after steps 3–5 (they didn't depend on the answer).

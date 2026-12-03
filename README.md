@@ -1119,18 +1119,21 @@ parallel. On `testsite` the shared Redis token bucket allows 5 requests per seco
 The analysis is in [`docs/benchmark/README.md`](docs/benchmark/README.md).
 
 #### 14.2 The sample export
-**Shows:** 100+ cleaned documents per site as JSON, with blocks, tables, links, versions, metrics and licence notices.
+**Shows:** 100+ documents per site as JSON, with licence notices: cleaned documents (blocks, tables, links, versions,
+metrics) for jenkins.io and Artifact Hub, and metadata and links only for the forum, whose posts have no stated licence.
 It needs crawled data: step 11.3 (or `scripts/demo-live-sites.sh`) and `scripts/demo-versioning.sh`.
 
 ```bash
 scripts/export-sample.sh licences      # Artifact Hub: own licence / source repository's licence / neither
 scripts/export-sample.sh               # writes data/sample/*.json and checks them
+scripts/export-sample.sh jenkins-community   # or only some sites (then checks all four files)
 python3 -c "import json; d = json.load(open('data/sample/artifacthub.json')); print(json.dumps(d['documents'][0]['attribution'], indent=2))"
 ```
 
 **You should see:** the checks end with `RESULT: PASS`:
-- at least 100 full documents for jenkins-io, artifacthub and jenkins-community;
-- 0 documents missing a field, blocks or licence;
+- at least 100 full documents for jenkins-io and artifacthub, and at least 100 documents (metadata and links only) for
+  jenkins-community;
+- 0 documents missing a field, blocks or licence (and no forum document with post text);
 - at least one document with two or more versions (the TestSite `/editable` page with 3).
 
 An Artifact Hub attribution names the publisher, the licence and its SPDX URL, and `licenseSource` (`package`, or
@@ -1139,7 +1142,8 @@ An Artifact Hub attribution names the publisher, the licence and its SPDX URL, a
 **Why:** the export reads the database directly (one read-only SQL query, `scripts/export-sample.sql`), because the API
 has no links. A package whose publisher names no licence takes its source repository's licence from the hand-checked
 [`docs/compliance/artifacthub-repository-licences.csv`](docs/compliance/artifacthub-repository-licences.csv). Without
-either, only its metadata and link are exported. Licences and attribution: [`data/sample/README.md`](data/sample/README.md).
+either, only its metadata and link are exported. The forum names no licence for its posts (checked 2026-12-03,
+`docs/compliance/sites.md`), so every forum topic is exported that way too. Licences and attribution: [`data/sample/README.md`](data/sample/README.md).
 
 #### 14.3 Real version changes from the forum (at least 12 h after the live crawl)
 **Shows:** a re-crawl turns topics with new replies into version 2, while the volatile counters only add metrics
