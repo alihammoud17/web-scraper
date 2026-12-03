@@ -17,6 +17,14 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   stop the old readings no longer count. Before, the window could end in a "change" to the current count, which scaled
   nothing but restarted the cooldown and the delay, or (with min 1) a scale-out from the scale-in branch. A scale-in
   target at or above the current count is now always a hold. 3 new unit tests.
+- **Autoscaler: a change counts only once it is applied, and the status no longer expires while it runs** (P14 review,
+  findings 2–4). The status is written to Redis *before* the scale command (a scale-in waits for the workers' drain, up
+  to about 25 s, which could outlast the 30 s TTL) and written again when a poll fails, so the dashboard says "stopped"
+  only when the process has stopped. The `Scaling worker X → Y` line is logged and the state (cooldown) advanced only
+  after the command succeeded; a failed command logs a warning and is retried next poll. Recording the decision and
+  writing the status are best-effort: a Redis error is a warning and neither loses the cooldown nor blocks scaling.
+  `AutoscalerServiceTests`: 5 new tests (status before the scale, status again after a failed poll, no log line on a
+  failed scale, cooldown kept after a Redis error, scaling while Redis is down).
 
 ## [P14 · M6] Autoscaling on queue length: 2026-12-03 (PR #14)
 
