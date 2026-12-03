@@ -14,6 +14,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ### Added
 - P14 plan (`docs/plans/2026-12-03-p14-autoscaling.md`): an autoscaler container that keeps the worker count between
   min and max from the work queue length (cooldown, scale-in delay), shown on the dashboard.
+- **Autoscaling policy** (P14 step 2), `Scraper.Application/Scaling/`: `AutoscalePolicy.Decide` is a pure function from
+  the ready-message count, the running workers and the time to a target: wanted = clamp(ceil(ready / messages per
+  worker), min, max); scale out on one reading; scale in only after a lower count has been wanted for the whole
+  scale-in delay, to the highest count wanted in that window (hysteresis); no change within the cooldown; outside
+  min..max it goes back inside at once. `AutoscalerOptions` validates min ≥ 1, max ≥ min, messages per worker ≥ 1.
+  Ports for the next steps: `IAutoscalerLog`, `IAutoscalerStatusReader`, `IWorkQueueStats`. 22 unit tests.
 
 ## [P13 · M5] Report & video script: 2026-12-03 (PR #13)
 
