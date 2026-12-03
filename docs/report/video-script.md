@@ -48,5 +48,5 @@ column is filled in at the rehearsal, the day before recording.
 ## After recording
 
 - Upload (unlisted is fine), check that the link works **logged out**, and check the length is under 10:00.
-- Put the link in the report's §0 (`VIDEO_LINK_PENDING`), the README and Appendix A, with the timestamps above (as
+- Put the link in the report's §0 and Appendix A (both say the video comes after Phase 2) and in the README, with the timestamps above (as
   recorded). Then run `scripts/build-report.sh` and commit `report.pdf` (P13 step 9).
