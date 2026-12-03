@@ -41,6 +41,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   the 3 crawls and scaling to 4 workers, the 4 failure scenarios, the incremental re-crawl with versions, the UI, the
   benchmark), narration points, what never goes on screen (`.env`, and forum post text, which has no stated licence),
   the recording order and the fallbacks.
+- **Report Appendix A, the brief coverage checklist** (P13 step 9, ahead of the recording): one row per graded area
+  and deliverable with the report section, the planned video time and the evidence file or test; the bonus
+  (autoscaling, P14) is marked not done. Video link and checked times follow after the recording.
+- **README and CLAUDE.md for P13** (step 10, ahead of the recording): status sentence, Manual testing "current: P13"
+  and a new **step 15, "Build the report"** (`scripts/build-report.sh` → `RESULT: PASS`), `docs/report/` in the
+  Documentation table and the layout, the build command, and `export-sample.sh`'s new site arguments.
 
 ### Changed
 - **Forum topics in the sample export are metadata and links only** (P13 step 2, the user's decision on 2026-12-03).

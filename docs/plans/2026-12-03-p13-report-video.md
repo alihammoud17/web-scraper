@@ -357,3 +357,13 @@ No unit, integration or E2E tests are added (no code changes). The plan's verifi
     and never scrolled or zoomed. The full-text compare view uses the TestSite document from `demo-versioning.sh`.
   - The crawl detail page shows task counts, not status codes, so the 304 figure is given in the narration (from
     `data/sample/README.md`), not shown as a UI claim.
+- **2026-12-03: Steps 9 and 10, the parts that don't need the video, done ahead of the recording.**
+  - Appendix A is filled in with the planned segment times from `video-script.md`, marked `VIDEO_TIMES_PENDING`, and
+    the link placeholder `VIDEO_LINK_PENDING` stays in §0 and Appendix A. The rows follow the brief's areas as the
+    plan and the report sections list them.
+  - README (status, Manual testing "current: P13", new step 15, Documentation row) and CLAUDE.md (layout, commands)
+    are updated now because they're already true. P13 stays unticked in CLAUDE.md, and the plan stays in-progress,
+    until the video is recorded and linked.
+  - Still to do (needs the user): rehearse and record the video, upload it, then replace both placeholders (report §0
+    and Appendix A, and add the link to the README), fill in the real times, run `scripts/build-report.sh` and commit
+    `report.pdf`; then tick P13, set this plan to done and add the PR number.

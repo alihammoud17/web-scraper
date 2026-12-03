@@ -3,7 +3,7 @@
 A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
 Redis state, results go into PostgreSQL, and a Next.js web UI shows them.
 
-**Status:** Phase 1, P12 benchmark and sample data done (milestone M5, evaluation and delivery): stateless workers consume a
+**Status:** Phase 1, P13 report and video in progress (milestone M5, evaluation and delivery): stateless workers consume a
 RabbitMQ work queue, crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers,
 timeouts, 429s and failing URLs. All three sites are crawled: jenkins.io and the Jenkins community forum over plain HTTP,
 Artifact Hub in a headless Chromium (Playwright, worker only). Every page is cleaned, extracted with CSS selectors,
@@ -16,7 +16,8 @@ keeps the API token in an encrypted cookie: a live dashboard (crawls, queue, hea
 admins), search with highlighted snippets, and document pages with highlighted code, tables, metrics and a block diff
 between versions. A scaling benchmark (1, 2 and 4 workers, timed from the database, with a chart) is in
 [`docs/benchmark/`](docs/benchmark/), and a sample export of 100+ cleaned documents per site with licence notices is in
-[`data/sample/`](data/sample/). Next: the report and video (P13). Plans and milestones:
+[`data/sample/`](data/sample/). The report (Markdown and Mermaid, built into a PDF) and the video script are in
+[`docs/report/`](docs/report/). Plans and milestones:
 [`docs/plans/README.md`](docs/plans/README.md).
 
 ## Contents
@@ -244,7 +245,7 @@ stack; and the Docker image builds.
 
 ## Manual testing
 
-These are the hands-on checks for everything built so far (current: **P12, benchmark and sample data**). Each step says
+These are the hands-on checks for everything built so far (current: **P13, report and video**). Each step says
 **what it shows**, the **commands**, **what you should see**, and **why** it works that way. That way you can follow what's
 happening, not just copy commands. Start with a running stack ([Getting started](#getting-started)) and the
 [automated tests](#tests) passing. SQL runs in the shell from [Everyday commands](#everyday-commands)
@@ -1168,6 +1169,20 @@ bash -c 'source scripts/lib.sh && sql "select f.status_code, count(*) from page_
 # 304 | ~550
 ```
 
+### 15. Build the report (P13)
+**Shows:** the report PDF is built from the repository: Mermaid diagrams rendered to PNG, then Markdown to PDF. No
+stack and no `.env` are needed, only Docker.
+```bash
+scripts/build-report.sh
+```
+**You should see:** `ok` for each of the 7 diagrams (`docs/report/img/*.png`), "every linked image exists",
+`docs/report/report.pdf` written, then `RESULT: PASS`. The first run pulls two images (`minlag/mermaid-cli:12.0.1`,
+`pandoc/extra:3.14.0-ubuntu`, about 1.2 GB together).
+
+**Why:** the report is Markdown in the repository, so it diffs in pull requests and its diagrams are code. Both tools
+run from pinned Docker images, so nothing is installed locally and the PDF is the same on any machine. The fault-tolerance
+results it quotes are the captured script outputs in `docs/report/evidence/`, not the expected outputs above.
+
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 
 ## Reproducing the results
@@ -1212,6 +1227,7 @@ Resources) limits how far scaling can go; `environment.txt` records it.
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0017) |
 | [`docs/benchmark/`](docs/benchmark/) | The scaling benchmark: results, chart, analysis (P12) |
 | [`data/sample/`](data/sample/) | Sample export: cleaned documents per site as JSON, with licence notices (P12) |
+| [`docs/report/`](docs/report/) | The report (`report.md` → `report.pdf`), its diagrams, the captured demo evidence and the video script (P13) |
 | [`scraper.http`](scraper.http) | The API walkthrough used in the video (VS Code REST Client) |
 | [`docs/plans/`](docs/plans/) | Approved plan for each step, with what changed during implementation; [index and numbering](docs/plans/README.md) |
 | [`docs/compliance/sites.md`](docs/compliance/sites.md) | robots.txt, terms and rate limits per site |
