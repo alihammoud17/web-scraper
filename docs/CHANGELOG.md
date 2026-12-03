@@ -25,6 +25,14 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   writing the status are best-effort: a Redis error is a warning and neither loses the cooldown nor blocks scaling.
   `AutoscalerServiceTests`: 5 new tests (status before the scale, status again after a failed poll, no log line on a
   failed scale, cooldown kept after a Redis error, scaling while Redis is down).
+- **`demo-autoscale.sh` on Python before 3.11** (P14 review, finding 6): the API's timestamps have 7 fractional digits,
+  which `datetime.fromisoformat` only accepts from 3.11, so the demo aborted on macOS's `/usr/bin/python3` (3.9). The
+  script trims them to 6 digits before parsing.
+- **E2E autoscaler test** (finding 7): checks `min N, max N` instead of the default `min 2, max 4`, so it passes with
+  other limits in `.env`.
+- Small review findings 5 and 8: the autoscaler's project directory `/project` is a constant instead of an undocumented
+  `Autoscaler__ProjectDirectory` setting (it is fixed by the compose file's mount); the `?? throw` indentation in
+  `DependencyInjection.cs` is restored.
 
 ## [P14 · M6] Autoscaling on queue length: 2026-12-03 (PR #14)
 

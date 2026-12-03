@@ -23,7 +23,7 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var postgres = configuration.GetConnectionString("Postgres")
-        ?? throw new InvalidOperationException("ConnectionStrings__Postgres is not set.");
+            ?? throw new InvalidOperationException("ConnectionStrings__Postgres is not set.");
         services.AddDbContext<ScraperDbContext>(options => options.UseNpgsql(postgres));
         services.AddScoped<ICrawlStore, PostgresCrawlStore>();
 

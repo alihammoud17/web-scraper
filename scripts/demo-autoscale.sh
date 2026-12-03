@@ -16,10 +16,12 @@ autoscaler_json() { api_curl -sf localhost:8080/autoscaler; }
 # decisions_since <iso time> <python condition on d> → how many decisions after that time match.
 decisions_since() {
   autoscaler_json | python3 -c '
-import json, sys
+import json, re, sys
 from datetime import datetime
-since = datetime.fromisoformat(sys.argv[1])
-decisions = [d for d in json.load(sys.stdin)["recentDecisions"] if datetime.fromisoformat(d["at"]) >= since]
+# .NET writes 7 fractional digits; Python before 3.11 parses at most 6.
+parse = lambda t: datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", t))
+since = parse(sys.argv[1])
+decisions = [d for d in json.load(sys.stdin)["recentDecisions"] if parse(d["at"]) >= since]
 print(sum(1 for d in decisions if eval(sys.argv[2])))' "$1" "$2"
 }
 

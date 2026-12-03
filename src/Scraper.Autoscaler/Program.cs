@@ -22,8 +22,9 @@ var options = new AutoscalerOptions(
     config.GetValue("CooldownSeconds", (int)defaults.Cooldown.TotalSeconds),
     config.GetValue("ScaleInDelaySeconds", (int)defaults.ScaleInDelay.TotalSeconds));
 
-// The repository is mounted read-only at /project, so compose reads the same docker-compose.yml and .env as the host.
-var projectDirectory = config.GetValue("ProjectDirectory", "/project")!;
+// docker-compose.yml mounts the repository read-only at /project, so compose reads the same compose file and .env as the
+// host. A fixed path, not a setting: it is part of the compose file, not something to configure.
+const string projectDirectory = "/project";
 var runner = new ProcessRunner();
 var projectName = await ComposeScaler.DetectProjectNameAsync(runner, Environment.MachineName, CancellationToken.None);
 
