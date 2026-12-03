@@ -66,3 +66,10 @@ messages in `crawl.tasks` and the running workers, decides a target with a pure 
   (P12). Autoscaling pays off on a site that allows more, like `testsite-bench`.
 - Evidence: `scripts/demo-autoscale.sh` (scale out, drain, scale in; scale-in under load with every task run once),
   captured in `docs/report/evidence/demo-autoscale.txt`.
+
+## Notes
+- **2026-12-03 (P14 review fixes): status and changes made more robust.** The status is written before the scale
+  command and again after a failed poll, so a scale-in that waits for the workers' drain, or a short broker or Docker
+  failure, no longer lets the 30 s TTL expire. "Stopped" on the dashboard now means the process stopped. A change only
+  counts (log line, cooldown, decision) once the command succeeded. The scale-in window restarts when the worker count
+  changes outside the autoscaler. The decisions and defaults above are unchanged.
