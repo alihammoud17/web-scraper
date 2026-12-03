@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the report (P13): renders every docs/report/diagrams/*.mmd to docs/report/img/*.png (scale 3) with
-# mermaid-cli, then docs/report/report.md to docs/report/report.pdf with Pandoc + LaTeX (Eisvogel template).
+# mermaid-cli (settings in docs/report/mermaid-config.json: wider text wrapping, so tall flowcharts fit a page),
+# then docs/report/report.md to docs/report/report.pdf with Pandoc + LaTeX (Eisvogel template).
 # Both tools run from pinned Docker images; nothing is installed locally. No stack and no .env needed.
 # Usage: scripts/build-report.sh
 # Expected: every diagram rendered, report.pdf written, no missing image in report.md, then "RESULT: PASS".
@@ -28,7 +29,7 @@ for source in "${diagrams[@]}"; do
   rm -f "$REPORT/img/$name.png"
   # Runs as the image's own user: Chromium doesn't start under another uid (no home directory).
   if docker run --rm -v "$PWD/$REPORT:/data" "$MERMAID_IMAGE" \
-      -i "diagrams/$name.mmd" -o "img/$name.png" -s 3 -b white -q >/dev/null 2>&1 \
+      -i "diagrams/$name.mmd" -o "img/$name.png" -c mermaid-config.json -s 3 -b white -q >/dev/null 2>&1 \
       && [ -s "$REPORT/img/$name.png" ]; then
     info "ok   $name.png"
   else

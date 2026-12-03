@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    participant API
+    participant MQ as RabbitMQ crawl.tasks
+    participant A as Worker A
+    participant B as Worker B
+    participant PG as PostgreSQL
+    API->>PG: insert job + task T1 (one transaction)
+    API->>MQ: publish T1 (persistent, confirmed)
+    MQ->>A: deliver T1 (prefetch 1)
+    A->>PG: TryStart T1: InProgress, attempt 1
+    Note over A: fetching (rate-limited)
+    Note over A: docker kill A (SIGKILL):<br/>connection drops, T1 never acked
+    MQ->>MQ: T1 back to Ready (delivery count 1)
+    MQ->>B: redeliver T1 (redelivered = true)
+    B->>PG: TryStart T1: stale InProgress, restart, attempt 2
+    Note over B: fetch
+    B->>PG: ONE transaction: page upsert, fetch (unique per task),<br/>links, children (unique per job + URL), T1 Succeeded, COMMIT
+    B->>MQ: publish the children (confirmed)
+    B->>MQ: ack T1 (only after the commit)
+    Note over A,PG: Variant: A died AFTER its commit, before its ack.<br/>B's TryStart finds T1 Succeeded (a duplicate), re-publishes<br/>T1's still-queued children, then acks. Nothing lost, no duplicate rows.

@@ -1,0 +1,27 @@
+flowchart TD
+    found["Link found on a page<br/>normalised (NormalizedUrl)"] --> checks["checks, in order:<br/>1 depth allowed (ChildDepth:<br/>listing → listing keeps the depth)<br/>2 in scope, not an excluded path<br/>3 not yet seen in this job (Redis)<br/>4 page budget reserved (Redis)"]
+    checks -->|any fails| drop["dropped"]
+    checks -->|all pass| child["child crawl_task, in the<br/>parent's transaction"]
+    child -->|"after the commit:<br/>mark seen, publish (confirmed)"| q[["crawl.tasks"]]
+    q --> start{"worker: TryStart<br/>task already finished?"}
+    start -->|"yes (duplicate)"| dup["re-publish its queued<br/>children, ack"]
+    start -->|no| robots{"robots.txt allows?<br/>(Redis cache)"}
+    robots -->|no| skipped["Skipped"]
+    robots -->|yes| token["token from the site's<br/>shared bucket (Redis)"]
+    token --> fetch["fetch: HTTP or Chromium<br/>≤ 3 retries inside the attempt<br/>backoff + jitter, Retry-After ≤ 60 s"]
+    fetch --> outcome{"outcome"}
+    outcome -->|2xx| content["extract + validate:<br/>new version or rejection"]
+    outcome -->|304| nochange["fetch row only"]
+    outcome -->|"404 / 410"| removed["pages.removed_at set"]
+    outcome -->|3xx| redirect["target becomes<br/>a new link"]
+    redirect -.-> found
+    outcome -->|"retryable,<br/>attempts left"| retry[["crawl.retry.&lt;tier&gt;<br/>5 s · 30 s · 2 min · 10 min"]]
+    retry -->|TTL expires| q
+    outcome -->|"permanent or<br/>out of attempts"| dlx[["crawl.dlx → crawl.dead"]]
+    dlx --> dle["dead_letter_entries"]
+    dle -->|"admin: POST /dlq/{id}/retry"| q
+    content --> commit["ONE transaction, commit,<br/>publish children, then ack"]
+    nochange --> commit
+    removed --> commit
+    redirect --> commit
+    fetch -.->|"worker killed before the ack:<br/>the broker redelivers"| q
