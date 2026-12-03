@@ -89,7 +89,7 @@ public class AutoscalePolicyTests
     [Fact]
     public void Cooldown_blocks_scale_out()
     {
-        var state = new AutoscaleState(LastChangeAt: T0, LowerTargetSince: null, HighestTargetInWindow: 0);
+        var state = new AutoscaleState(LastChangeAt: T0, LowerTargetSince: null, HighestTargetInWindow: 0, WindowWorkers: 0);
 
         var during = AutoscalePolicy.Decide(Options, state, readyMessages: 137, currentWorkers: 3, T0.AddSeconds(29));
         var after = AutoscalePolicy.Decide(Options, state, readyMessages: 137, currentWorkers: 3, T0.AddSeconds(30));
@@ -103,7 +103,7 @@ public class AutoscalePolicyTests
     public void Cooldown_blocks_scale_in_after_the_delay()
     {
         var options = new AutoscalerOptions(2, 4, 20, cooldownSeconds: 120, scaleInDelaySeconds: 60);
-        var state = new AutoscaleState(LastChangeAt: T0, LowerTargetSince: T0, HighestTargetInWindow: 2);
+        var state = new AutoscaleState(LastChangeAt: T0, LowerTargetSince: T0, HighestTargetInWindow: 2, WindowWorkers: 4);
 
         var during = AutoscalePolicy.Decide(options, state, readyMessages: 0, currentWorkers: 4, T0.AddSeconds(90));
         var after = AutoscalePolicy.Decide(options, during.State, readyMessages: 0, currentWorkers: 4, T0.AddSeconds(120));
@@ -115,7 +115,7 @@ public class AutoscalePolicyTests
     [Fact]
     public void Below_min_scales_up_at_once_even_in_cooldown()
     {
-        var state = new AutoscaleState(LastChangeAt: T0, LowerTargetSince: null, HighestTargetInWindow: 0);
+        var state = new AutoscaleState(LastChangeAt: T0, LowerTargetSince: null, HighestTargetInWindow: 0, WindowWorkers: 0);
 
         var decision = AutoscalePolicy.Decide(Options, state, readyMessages: 0, currentWorkers: 1, T0.AddSeconds(1));
 
@@ -142,6 +142,44 @@ public class AutoscalePolicyTests
         var decision = AutoscalePolicy.Decide(Options, state, readyMessages: 0, currentWorkers: 4, T0.AddSeconds(60));
 
         Assert.Equal(2, decision.Target);
+    }
+
+    [Fact]
+    public void A_worker_count_changed_outside_the_autoscaler_restarts_the_window()
+    {
+        var options = new AutoscalerOptions(1, 4, 20, 30, 60);
+        var state = AutoscalePolicy.Decide(options, AutoscaleState.Initial, readyMessages: 55, currentWorkers: 4, T0).State; // wants 3
+        // A worker crashes: 3 run now, and the queue wants 1.
+        var after = AutoscalePolicy.Decide(options, state, readyMessages: 0, currentWorkers: 3, T0.AddSeconds(30));
+        var delayOver = AutoscalePolicy.Decide(options, after.State, readyMessages: 0, currentWorkers: 3, T0.AddSeconds(60));
+
+        Assert.False(after.Changes);
+        Assert.Equal((T0.AddSeconds(30), 1, 3), (after.State.LowerTargetSince, after.State.HighestTargetInWindow, after.State.WindowWorkers));
+        Assert.False(delayOver.Changes); // 30 s at 3 workers, not 60: the old readings don't count
+        Assert.Null(delayOver.State.LastChangeAt); // a hold never starts a cooldown
+    }
+
+    [Fact]
+    public void A_window_at_another_count_never_turns_scale_in_into_scale_out()
+    {
+        var options = new AutoscalerOptions(1, 4, 20, 30, 60);
+        var stale = new AutoscaleState(LastChangeAt: null, LowerTargetSince: T0, HighestTargetInWindow: 3, WindowWorkers: 4);
+
+        var decision = AutoscalePolicy.Decide(options, stale, readyMessages: 0, currentWorkers: 2, T0.AddSeconds(120));
+
+        Assert.False(decision.Changes);
+        Assert.Equal(2, decision.State.WindowWorkers);
+    }
+
+    [Fact]
+    public void A_scale_in_target_equal_to_the_current_count_is_a_hold_that_keeps_the_cooldown_clock()
+    {
+        var corrupt = new AutoscaleState(LastChangeAt: null, LowerTargetSince: T0, HighestTargetInWindow: 4, WindowWorkers: 4);
+
+        var decision = AutoscalePolicy.Decide(Options, corrupt, readyMessages: 0, currentWorkers: 4, T0.AddSeconds(60));
+
+        Assert.False(decision.Changes);
+        Assert.Null(decision.State.LastChangeAt);
     }
 
     [Theory]
