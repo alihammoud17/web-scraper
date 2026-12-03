@@ -39,14 +39,25 @@ api_curl() {
 }
 
 # Recreates the workers with the given environment overrides, e.g.: workers 2 QUEUE_MAX_ATTEMPTS=3
+# Stops the autoscaler first (P14): it would otherwise change the pinned count. restore_workers starts it again.
 workers() {
   local count=$1; shift
+  docker compose stop autoscaler >/dev/null 2>&1 || true
   env "$@" docker compose up -d --no-build --force-recreate --scale worker="$count" worker >/dev/null 2>&1
   wait_until "$count workers consuming" 90 "[ \$(docker compose logs worker 2>&1 | grep -c 'Consuming crawl.tasks') -ge $count ]"
 }
 
-# Back to the defaults from .env / compose.
-restore_workers() { docker compose up -d --no-build --force-recreate --scale worker="${1:-2}" worker >/dev/null 2>&1 || true; }
+# Back to the defaults from .env / compose, then the autoscaler takes over again (with its settings from .env).
+restore_workers() {
+  docker compose up -d --no-build --force-recreate --scale worker="${1:-2}" worker >/dev/null 2>&1 || true
+  restore_autoscaler
+}
+
+# Recreates the autoscaler with the given environment overrides (none: the .env defaults), without touching the workers.
+restore_autoscaler() { env "$@" docker compose up -d --no-build --no-deps --force-recreate autoscaler >/dev/null 2>&1 || true; }
+
+# Running worker containers (what the autoscaler counts).
+worker_count() { docker compose ps -q --status running worker | wc -l | tr -d ' '; }
 
 # wait_until "description" timeout_seconds "shell condition"
 wait_until() {

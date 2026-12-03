@@ -77,7 +77,7 @@ the dashboard.
     and a short decision list. When the autoscaler is stopped, the panel says "Autoscaler stopped; worker count is
     fixed".
 
-- [ ] **5. `feat(scripts): add the autoscaling demo and keep the other demos on fixed workers`**
+- [x] **5. `feat(scripts): add the autoscaling demo and keep the other demos on fixed workers`**
   - `lib.sh`: `workers()` runs `docker compose stop autoscaler` first, and `restore_workers` starts it again. The
     benchmark gets this through `lib.sh`.
   - New `scripts/demo-autoscale.sh`, which prints PASS/FAIL:

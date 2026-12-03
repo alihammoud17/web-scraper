@@ -40,6 +40,18 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   "Autoscaler stopped; worker count is fixed". `loadDashboard` fetches `/autoscaler` and hides the panel if it can't be
   read. Vitest for the panel's running, holding, stopped and no-decision states and the dashboard loader; an E2E test
   checks the panel against the compose stack.
+- **`scripts/demo-autoscale.sh`** (P14 step 5), prints PASS/FAIL. Part 1: a 585-page crawl of
+  `testsite-bench:8080/delay/300/tree/…` scales the workers 2 → 4, the queue drains, and after the scale-in delay they
+  go back to 2; the job completes with 585 tasks succeeded, 585 fetch rows, no duplicate URLs and `max(attempt_count) = 1`,
+  and the decisions show in the log and in `GET /autoscaler`. Part 2: the autoscaler is recreated with
+  `AUTOSCALER_MAX_WORKERS=2` while 4 workers crawl; the 2 stopped workers each finish and ack their in-flight task, and
+  the job again completes with every task run once. Demo settings: cooldown 10 s, scale-in delay 20 s. Output saved in
+  `docs/report/evidence/demo-autoscale.txt` (PASS in 172 s).
+
+### Changed
+- `scripts/lib.sh` (P14): `workers N` stops the autoscaler before pinning a count, and `restore_workers` starts it again
+  (new helpers `restore_autoscaler` and `worker_count`), so the demos and the benchmark keep their fixed worker counts.
+  `demo-worker-kill.sh` re-run: PASS, with the autoscaler back afterwards.
 
 ### Configuration
 - `autoscaler` service in `docker-compose.yml` (P14): mounts `/var/run/docker.sock` and the repository read-only at
