@@ -137,7 +137,7 @@ flowchart BT
 ```
 Arrows point to what a project depends on. **Domain and Application never reference a database, queue, browser or web
 framework.** The web UI (`src/Scraper.Web`) is not a .NET project: it's a Next.js app that talks to the API over HTTP and
-gets its types from the API's OpenAPI document (dotted arrows). **The brief prefers Blazor; the UI is Next.js instead**,
+gets its types from the API's OpenAPI document (dotted arrows). **The brief leaves the UI framework open; P1 chose Blazor (ADR 0006), and P11 built the UI in Next.js instead**,
 which keeps the API token on the server and has a far larger UI and testing ecosystem (ADR 0017 supersedes ADR 0006). Only the Worker references the browser project, which keeps Playwright out of the API image. An
 architecture test (`ArchitectureTests.cs`) enforces these rules.
 
@@ -276,7 +276,8 @@ sequenceDiagram
     W->>W: extract links + content, validate, hash
     W->>R: new links not seen in this job? within the page budget?
     W->>PG: ONE transaction: fetch, links, document version or rejection, metrics, child tasks
-    W->>MQ: ack the task, then publish the child tasks
+    W->>R: mark the child URLs seen
+    W->>MQ: publish the child tasks (confirmed), then ack the task
     Note over W,MQ: On failure: retry later through a crawl.retry queue, or dead-letter (step 8)
 ```
 - **Workers are stateless.** All shared state lives in PostgreSQL (results), Redis (rate limits, seen URLs, budgets,

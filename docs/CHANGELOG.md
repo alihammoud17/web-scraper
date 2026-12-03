@@ -16,6 +16,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   and Mermaid with Pandoc and mermaid-cli in Docker) and the narrated video (at most 10 min), with a drift check, the
   compliance re-check and a brief coverage checklist.
 
+### Fixed
+- **Blazor wording** in CLAUDE.md, README ("How the code is organised") and ADR 0017: they said the brief prefers Blazor,
+  but the brief leaves the UI framework open. Blazor was our own P1 choice (ADR 0006); ADR 0017 gets a dated note.
+- **README "How a crawl works"**: the diagram said "ack the task, then publish the child tasks". The code commits, marks
+  the child URLs seen, publishes the children with confirms and only then acks (`ProcessCrawlTask.CompleteAsync`,
+  `CrawlTaskConsumerService`), as ADR 0012 says. The diagram now shows that order.
+
 ## [P12 · M5] Benchmark & sample data: 2026-12-03 (PR #11, fix PR #12)
 
 ### Fixed
