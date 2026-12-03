@@ -11,6 +11,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Added
+- P13 plan (`docs/plans/2026-12-03-p13-report-video.md`): the report PDF (the brief's 7 sections, built from Markdown
+  and Mermaid with Pandoc and mermaid-cli in Docker) and the narrated video (at most 10 min), with a drift check, the
+  compliance re-check and a brief coverage checklist.
+
+## [P12 · M5] Benchmark & sample data: 2026-12-03 (PR #11, fix PR #12)
+
 ### Fixed
 - **The browser fetcher's first navigation no longer loses its deadline to the browser start-up.** The per-navigation
   deadline (`Crawler__AttemptTimeoutSeconds`) started before the browser context was fetched, so the first fetch in a
