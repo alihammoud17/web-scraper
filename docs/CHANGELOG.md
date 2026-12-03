@@ -15,6 +15,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - P13 plan (`docs/plans/2026-12-03-p13-report-video.md`): the report PDF (the brief's 7 sections, built from Markdown
   and Mermaid with Pandoc and mermaid-cli in Docker) and the narrated video (at most 10 min), with a drift check, the
   compliance re-check and a brief coverage checklist.
+- **`scripts/build-report.sh`** (P13 step 4): renders `docs/report/diagrams/*.mmd` to `docs/report/img/*.png` (scale 3)
+  with `minlag/mermaid-cli:12.0.1`, builds `docs/report/report.md` into `report.pdf` with Pandoc + LaTeX (Eisvogel
+  template, `pandoc/extra:3.14.0-ubuntu`), checks that no image link is missing and prints PASS/FAIL. Both tools run
+  from pinned Docker images; nothing is installed locally.
 
 ### Fixed
 - **Blazor wording** in CLAUDE.md, README ("How the code is organised") and ADR 0017: they said the brief prefers Blazor,
