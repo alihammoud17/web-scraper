@@ -52,9 +52,10 @@ fi
 say "Building report.pdf ($PANDOC_IMAGE)"
 rm -f "$REPORT/report.pdf"
 if [ -f "$REPORT/report.md" ]; then
-  # --resource-path=. : image paths in report.md are relative to docs/report.
-  docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/$REPORT:/data" -w /data "$PANDOC_IMAGE" \
-    report.md -o report.pdf --from markdown --template eisvogel --syntax-highlighting=idiomatic --toc \
+  # docs/ is mounted (the report also uses docs/benchmark/scaling.png); image paths in report.md are relative to
+  # docs/report.
+  docker run --rm -u "$(id -u):$(id -g)" -v "$PWD/docs:/data" -w /data/report "$PANDOC_IMAGE" \
+    report.md -o report.pdf --from markdown --template eisvogel --toc \
     --resource-path=. --pdf-engine=xelatex || true
 fi
 if [ -s "$REPORT/report.pdf" ]; then

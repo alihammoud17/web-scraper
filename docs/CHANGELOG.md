@@ -29,6 +29,14 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `demo-timeout.sh`, `demo-429.sh`, `demo-dlq.sh`, `demo-versioning.sh` and `demo-browser.sh`, run on 2026-12-03 on the
   compose stack with no crawl in progress, each with its date and commit; all six `RESULT: PASS`. The report quotes
   these files.
+- **The report** (P13 step 7), `docs/report/report.md` (21 pages as PDF): summary, the theme and the three sites,
+  architecture and a URL's life, worker crash and recovery, the data model and versioning, technology choices (one row
+  per ADR with a rejected alternative), fault tolerance (the four scenarios quoted from `evidence/`) and the benchmark,
+  compliance per site with how the sites were chosen and the Phase 2 gate, how the project was planned, and
+  limitations. Every number names its source file. The video link and Appendix A follow in step 9.
+- `build-report.sh`: mounts `docs/` (the report shows `docs/benchmark/scaling.png`) and uses Pandoc's default code
+  highlighting (LaTeX listings broke on `←` in inline code); the report sets DejaVu fonts, which cover the arrows and
+  symbols used.
 
 ### Changed
 - **Forum topics in the sample export are metadata and links only** (P13 step 2, the user's decision on 2026-12-03).
