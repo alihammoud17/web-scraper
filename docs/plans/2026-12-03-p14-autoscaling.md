@@ -31,7 +31,7 @@ the dashboard.
     `Unreleased` is added.
   - Plan index: P14 🔄, linked to this file.
 
-- [ ] **2. `feat(application): add the autoscaling policy`**
+- [x] **2. `feat(application): add the autoscaling policy`**
   - `Scraper.Application/Scaling/AutoscalePolicy.cs` is a pure function:
     `Decide(options, state, readyMessages, currentWorkers, now)` returns a `ScalingDecision` (target, reason).
   - Wanted count: `needed = clamp(ceil(ready / MessagesPerWorker), Min, Max)`.
