@@ -171,7 +171,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P11: Web UI in Next.js (login, dashboard, search, document pages; BFF session; replaces the Blazor template)
 - **M5 Evaluation & delivery**
   - [x] P12: Benchmark (1/2/4 workers) and sample data export
-  - [ ] P13: Report and video
+  - [x] P13: Report (the video is recorded after Phase 2; script in `docs/report/video-script.md`)
 - **M6 Bonus**
   - [ ] P14: Autoscaling on queue length
 

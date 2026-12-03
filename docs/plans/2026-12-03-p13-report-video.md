@@ -5,7 +5,7 @@
 - **Branch:** `p13-report-video` (from `main` at `7edc8e2`)
 - **Goal:** Both deliverables, built from the repo: a report PDF covering the brief's 7 sections, and a narrated video of
   at most 10 minutes. Every claim in them is backed by a file in the repo.
-- **Status:** in-progress
+- **Status:** done (report; the video is recorded after Phase 2)
 - **Approval:** confirmed via /save-plan (2026-12-03), with two decisions taken during planning: the Blazor wording is
   corrected (the brief states no Blazor preference), and gta.wiki and LibertyCity stay out of the report (no evidence
   in the repo)
@@ -367,3 +367,14 @@ No unit, integration or E2E tests are added (no code changes). The plan's verifi
   - Still to do (needs the user): rehearse and record the video, upload it, then replace both placeholders (report §0
     and Appendix A, and add the link to the README), fill in the real times, run `scripts/build-report.sh` and commit
     `report.pdf`; then tick P13, set this plan to done and add the PR number.
+- **2026-12-03: The video moves to after Phase 2; the report is rewritten in plainer language.**
+  - **The user's decision:** the report alone is enough for Phase 1, and the video will be recorded once Phase 2 is
+    finished (about two weeks later). `docs/report/video-script.md` stays as it is (only its "After recording" line
+    no longer names the removed placeholder). Step 9's recording and the video's done criteria move with it.
+  - **Report rewrite (user request):** the same content, structure, diagrams and numbers, in shorter, plainer
+    sentences with less jargon (for example "confirm" for "ack", "safe to repeat" for "idempotent", rates as "1 page
+    load every 5 s"). §0 and Appendix A now say the video comes after Phase 2 instead of `VIDEO_LINK_PENDING`, and
+    Appendix A drops its video-time column. 23 pages.
+  - `scripts/build-report.sh`: `RESULT: PASS`; every page checked by eye. `report.pdf` is committed.
+  - P13 is ticked in CLAUDE.md and marked done in the index, with the video noted as after Phase 2. The PR number
+    is added when the PR is opened.

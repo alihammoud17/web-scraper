@@ -49,6 +49,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   Documentation table and the layout, the build command, and `export-sample.sh`'s new site arguments.
 
 ### Changed
+- **The report is rewritten in plainer language** (same content, diagrams and numbers; shorter sentences, less
+  jargon), and **`docs/report/report.pdf` is committed** (23 pages). The video is recorded after Phase 2 (the user's
+  decision): §0 and Appendix A say so, and `docs/report/video-script.md` is kept for it. P13 is marked done; README
+  status updated.
 - **Forum topics in the sample export are metadata and links only** (P13 step 2, the user's decision on 2026-12-03).
   community.jenkins.io states no content licence and never links the Linux Foundation Terms of Use (its "Terms of
   Service" is the Jenkins Code of Conduct), so the LF terms' CC BY 3.0 can't be relied on. `export-sample.sql` now

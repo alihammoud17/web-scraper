@@ -3,7 +3,7 @@
 A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
 Redis state, results go into PostgreSQL, and a Next.js web UI shows them.
 
-**Status:** Phase 1, P13 report and video in progress (milestone M5, evaluation and delivery): stateless workers consume a
+**Status:** Phase 1, P13 report done (milestone M5, evaluation and delivery; the video follows after Phase 2): stateless workers consume a
 RabbitMQ work queue, crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers,
 timeouts, 429s and failing URLs. All three sites are crawled: jenkins.io and the Jenkins community forum over plain HTTP,
 Artifact Hub in a headless Chromium (Playwright, worker only). Every page is cleaned, extracted with CSS selectors,
@@ -16,8 +16,8 @@ keeps the API token in an encrypted cookie: a live dashboard (crawls, queue, hea
 admins), search with highlighted snippets, and document pages with highlighted code, tables, metrics and a block diff
 between versions. A scaling benchmark (1, 2 and 4 workers, timed from the database, with a chart) is in
 [`docs/benchmark/`](docs/benchmark/), and a sample export of 100+ cleaned documents per site with licence notices is in
-[`data/sample/`](data/sample/). The report (Markdown and Mermaid, built into a PDF) and the video script are in
-[`docs/report/`](docs/report/). Plans and milestones:
+[`data/sample/`](data/sample/). The report ([`docs/report/report.pdf`](docs/report/report.pdf), built from Markdown and Mermaid) and the video script
+are in [`docs/report/`](docs/report/). Plans and milestones:
 [`docs/plans/README.md`](docs/plans/README.md).
 
 ## Contents
@@ -245,7 +245,7 @@ stack; and the Docker image builds.
 
 ## Manual testing
 
-These are the hands-on checks for everything built so far (current: **P13, report and video**). Each step says
+These are the hands-on checks for everything built so far (current: **P13, report**). Each step says
 **what it shows**, the **commands**, **what you should see**, and **why** it works that way. That way you can follow what's
 happening, not just copy commands. Start with a running stack ([Getting started](#getting-started)) and the
 [automated tests](#tests) passing. SQL runs in the shell from [Everyday commands](#everyday-commands)

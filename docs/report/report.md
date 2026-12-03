@@ -19,50 +19,59 @@ listings-disable-line-numbers: true
 
 # 0 Summary
 
-- **Repository:** <https://github.com/alihammoud17/web-scraper> (public; CI green on `main`).
-- **Video (narrated, under 10 minutes):** VIDEO_LINK_PENDING
-- **Built from:** this report is `docs/report/report.md` in the repository, with its diagrams as Mermaid sources in
-  `docs/report/diagrams/`. `scripts/build-report.sh` turns it into this PDF. Every number below names the file it
-  comes from.
+- **Repository:** <https://github.com/alihammoud17/web-scraper> (public; CI passes on `main`).
+- **Video:** it will be recorded at the end of Phase 2. Its script is ready in `docs/report/video-script.md`.
+- **Sources:** this report is `docs/report/report.md` in the repository. Its diagrams are Mermaid files in
+  `docs/report/diagrams/`, and `scripts/build-report.sh` turns everything into this PDF. Each number in the report
+  says which file it comes from.
 
-The project is a distributed crawler for **Jenkins & CI/CD automation** content, written in C# on .NET 10. Stateless
-worker containers take crawl tasks from one RabbitMQ queue. They share their state in Redis: per-site rate limits,
-the URLs already seen, page budgets and the robots.txt cache. Every result goes into PostgreSQL. Each page is fetched
-politely (robots.txt, one rate limit per site shared by all workers, retries with backoff), then cleaned and extracted
-with CSS selectors into structured blocks: headings, paragraphs, lists, code and tables. It is validated and stored as
-a versioned document. A message is acknowledged only after its database transaction commits, and every write is an
-idempotent upsert. So a worker can be killed at any moment without losing or duplicating a task. Three real sites are
-crawled: a static one (jenkins.io), a JavaScript-rendered one (Artifact Hub, through headless Chromium) and a paginated
-one with 500+ pages (the Discourse forum community.jenkins.io). An API with JWT roles serves crawls, documents,
-versions, the dead-letter queue and full-text search. A Next.js web UI shows them. The repository holds the
-fault-tolerance demos and their captured output, a 1/2/4-worker benchmark and a sample export of 100+ documents per
-site.
+I built a web crawler for **Jenkins and CI/CD** content, in C# on .NET 10. It runs as several worker containers that
+take their work from a shared RabbitMQ queue. The workers keep no state of their own. Shared state lives in Redis:
+the rate limit for each site, the URLs already seen, page budgets and cached robots.txt files. All results go into
+PostgreSQL.
+
+For each page, a worker:
+
+1. checks robots.txt and waits for its turn under the site's rate limit;
+2. downloads the page, retrying if the site is slow or busy;
+3. cleans it and extracts its content as structured blocks (headings, paragraphs, lists, code and tables);
+4. validates the result and saves it as a new version of the document if the content changed.
+
+A worker confirms a task to the queue only after the result is saved. If anything is written twice, the second write
+changes nothing. So a worker can crash at any moment, and no page is lost or stored twice.
+
+The crawler covers three real sites: jenkins.io (static pages), Artifact Hub (a JavaScript app, opened in a headless
+Chromium browser) and the Jenkins community forum (a paginated forum with more than 500 pages). An API with two roles
+(admin and viewer) serves crawls, documents, versions, failed tasks and full-text search, and a web UI built with
+Next.js sits on top of it. The repository also holds scripted failure demos with their recorded output, a benchmark
+with 1, 2 and 4 workers, and a sample export of more than 100 documents per site.
 
 # 1 Theme and the three sites
 
-**Theme: Jenkins & CI/CD automation** (ADR 0014). Jenkins is an open-source automation server. Its documentation, its
-community forum and the CI/CD packages on Artifact Hub (Tekton tasks and pipelines, Argo workflow templates) cover the
-same subject from three angles: the reference, the questions people ask, and reusable building blocks. Phase 2 will
-run retrieval-augmented generation (RAG) over this content. So the documents are linked across sites by **concepts**:
-Jenkins plugin ids (from plugins.jenkins.io links) and CI/CD tools from a fixed dictionary (maven, docker,
-kubernetes, git, credentials, …). They are found by rules (`ConceptTagger`), stored per version and kept out of the
-content hash (ADR 0014).
+**The theme is Jenkins and CI/CD automation** (ADR 0014). Jenkins is an open-source automation server. Its
+documentation, its forum and the CI/CD packages on Artifact Hub (Tekton tasks and pipelines, Argo workflow templates)
+cover the same subject from three sides: the reference docs, the questions people ask, and reusable building blocks.
 
-| Site | Brief requirement | What it gives | How it's fetched |
+Phase 2 will add question answering over this content (RAG). To make that possible, documents from different sites
+are linked by **concepts**. Concepts are Jenkins plugin ids (taken from plugins.jenkins.io links) and CI/CD tools
+from a fixed list (maven, docker, kubernetes, git, credentials, …). Simple rules find them (`ConceptTagger`). They are
+stored with each version but don't count as content changes (ADR 0014).
+
+| Site | Brief requirement | What it has | How it's fetched |
 |----------------------|--------------|----------------------------------|----------------------------------|
-| **A: jenkins.io** (`jenkins-io`) | Mostly static HTML | Asciidoctor pages under `/doc/` and `/blog/`: user docs, the Pipeline steps reference, blog posts, with real data **tables** and Jenkinsfile **code** | Plain HTTP, **1 req/s**, budget 300 pages |
-| **B: Artifact Hub** (`artifacthub`) | JavaScript-rendered | A single-page app: the HTTP response is an empty shell. Tekton tasks and pipelines and Argo templates, each with a README, metadata and a star count | **Headless Chromium** (Playwright), **0.2 navigations/s**, search pages 1–7 seeded (search pagination is buttons, not links) |
-| **C: community.jenkins.io** (`jenkins-community`) | Paginated, 500+ pages | Discourse listings (`/latest?page=N`, `/c/…`, 30 topics each) and topics `/t/…` with every post | Plain HTTP (Discourse's crawler HTML, **never the JSON API**), **0.5 req/s**, 600 pages; listings stay at depth 0, topics are depth 1 |
+| **A: jenkins.io** (`jenkins-io`) | Mostly static HTML | Pages under `/doc/` and `/blog/`: user docs, the Pipeline steps reference and blog posts, with real **tables** and Jenkinsfile **code** | Plain HTTP, **1 request/s**, up to 300 pages |
+| **B: Artifact Hub** (`artifacthub`) | JavaScript-rendered | A single-page app: the raw HTML is an empty shell. Tekton tasks and pipelines and Argo templates, each with a README, details and a star count | **Headless Chromium** (Playwright), **one page load every 5 s**, search pages 1–7 as starting points (its pagination uses buttons, not links) |
+| **C: community.jenkins.io** (`jenkins-community`) | Paginated, 500+ pages | Discourse topic lists (`/latest?page=N`, `/c/…`, 30 topics each) and the topics themselves (`/t/…`) | Plain HTTP (the HTML Discourse serves to crawlers, **never its JSON API**), **1 request every 2 s**, 600 pages |
 
 Sources: README "Target sites", `docs/compliance/sites.md`, ADRs 0014 and 0015.
 
-**Pagination and depth (ADR 0015).** Counting every hop as depth meant a forum crawl with `maxDepth 1` reached one
-listing and its topics: 76 pages in P8's run. Since P9, a link from a listing page to another listing page keeps the
-parent's depth (`SiteConfig.ChildDepth`, driven by the site's pagination path patterns). The crawler pages through
-the listings at depth 0 and takes their topics at depth 1. The P12 live crawl fetched 600 forum pages (48 listings,
-552 topics) in one job (P12 plan, Changes).
+**Pagination and depth (ADR 0015).** At first, every link followed counted as one level of depth. With a depth limit
+of 1, a forum crawl reached one topic list and its topics: 76 pages in P8's run. Since P9, going from one list page to
+the next keeps the same depth (`SiteConfig.ChildDepth`). The crawler can then walk through all the list pages at
+depth 0 and pick up their topics at depth 1. The P12 live crawl fetched 600 forum pages (48 lists and 552 topics) in
+one run (P12 plan, Changes).
 
-**How the sites were chosen** is a compliance story; it's told in §7.
+How I chose the sites is mostly a compliance question, so it's covered in §7.
 
 # 2 Architecture
 
@@ -70,99 +79,100 @@ the listings at depth 0 and takes their topics at depth 1. The P12 live crawl fe
 
 ![Containers, shared state and target sites (README "Architecture", current as of P11).](img/architecture.png){height=19cm}
 
-Everything runs in Docker Compose (`docker compose up --build -d`):
+Everything runs in Docker Compose and starts with one command (`docker compose up --build -d`):
 
-- **api** (ASP.NET Core minimal API, `:8080`): issues JWTs, starts and cancels crawls (it inserts the job and its seed
-  tasks, then publishes the seeds with publisher confirms), and serves the read endpoints.
-- **worker × N** (.NET Worker Service): consumes `crawl.tasks`, fetches, extracts, writes. Workers are **stateless**:
-  `docker compose up -d --scale worker=4` adds workers, and killing one loses nothing (§3). Each worker starts one
-  headless Chromium, but only when its first browser task arrives.
-- **web** (Next.js, `:8081`): the UI, which calls the API from its own server only (§5).
-- **migrator** (the API image with `--migrate-only`): applies the EF Core migrations, seeds the users, then exits.
-- **RabbitMQ 4** (quorum queues, a dead-letter exchange), **Redis 7** (rate limits, seen sets, budgets, robots.txt
-  cache, worker heartbeats), **PostgreSQL 17** (everything else).
-- **testsite**: the project's own local site for the demos and the benchmark. It has robots.txt, a 585-page tree,
-  failure endpoints (`/delay`, `/flaky`, `/hang`, `/fail`), editable pages and pages whose links are added by
-  JavaScript. It answers under four compose aliases, each a separate site with its own rate limit.
+- **api** (ASP.NET Core, port 8080): issues login tokens, starts and cancels crawls, and serves the data. To start a
+  crawl, it saves the job and its first tasks in the database, then puts those tasks on the queue.
+- **worker** (one or more): takes tasks from the queue, fetches pages, extracts content and saves it. Workers keep
+  nothing locally, so `docker compose up -d --scale worker=4` adds workers, and stopping or killing one loses nothing
+  (§3). A worker starts its own headless Chromium only when it gets its first Artifact Hub task.
+- **web** (Next.js, port 8081): the user interface. It talks to the API from its own server, never from the browser
+  (§5).
+- **migrator**: sets up the database schema and the two users, then exits.
+- **RabbitMQ 4** for the task queue, **Redis 7** for shared state, **PostgreSQL 17** for all stored data.
+- **testsite**: a small local site I wrote for the demos and the benchmark. It has robots.txt, a 585-page tree, pages
+  that fail on purpose (slow, flaky, hanging, broken), pages that can be edited, and pages whose links only appear after
+  JavaScript runs. It runs under four names, each treated as a separate site with its own rate limit.
 
 ## 2.2 How the code is organised
 
-![.NET projects and the dependency rule (README "How the code is organised").](img/code-layers.png){width=95%}
+![.NET projects and the rule for which may depend on which (README "How the code is organised").](img/code-layers.png){width=95%}
 
-`Domain ← Application ← Infrastructure / Infrastructure.Browser / hosts`. Domain and Application never reference EF
-Core, Npgsql, Redis, RabbitMQ, Playwright, AngleSharp or ASP.NET Core. Only the Worker references the browser project,
-so the API image carries no Playwright. `ArchitectureTests.cs` enforces these rules in CI (ADR 0007).
+The core projects (Domain and Application) hold the logic and don't depend on any database, queue, browser or web
+framework. Infrastructure plugs those in. Only the Worker uses the browser project, so the API image doesn't include
+Playwright. A test (`ArchitectureTests.cs`) checks these rules on every build (ADR 0007).
 
 ## 2.3 A URL's life
 
-![A URL from discovery to its outcome, taken from `ProcessCrawlTask`, `PoliteFetcher`, `RetryPolicy` and ADR 0012.](img/url-lifecycle.png){height=21cm}
+![The path of a URL from the moment it's found to its final result. Taken from `ProcessCrawlTask`, `PoliteFetcher`, `RetryPolicy` and ADR 0012.](img/url-lifecycle.png){height=21cm}
 
-Step by step, as the code does it:
-
-1. **Discovery.** Links on a fetched page are normalised (`NormalizedUrl`: one canonical form for host case, default
-   port, fragment, tracking parameters and query order). They go through four checks in order (`ProcessCrawlTask.ChooseChildrenAsync`):
-   - the depth (`ChildDepth`: one level deeper, except listing → listing);
-   - the site's scope, including its excluded paths (the forum's `/u/` user pages and `.rss`/`.md` alternates are
-     never requested, even though robots.txt allows them);
-   - the job's **seen set** in Redis;
-   - a reservation against the job's **page budget** in Redis.
-2. **Enqueue.** Survivors become child `crawl_tasks` **inside the parent's transaction**. Only after the commit are
-   they marked seen and published to `crawl.tasks`, with publisher confirms. Marking them seen before the insert could
-   leave URLs marked but never stored if the transaction rolled back (ADR 0012).
-3. **Claim.** A worker takes the message (prefetch 1, manual ack) and calls `TryStart`. If the task is already
-   finished, this delivery is a duplicate: its still-queued children are re-published and the message is acked (§3).
-4. **robots.txt** (RFC 9309, cached 24 h in Redis): a disallowed URL is **Skipped** and never requested.
-5. **Rate limit.** The worker takes a token from the site's bucket: an atomic Lua script in Redis that uses Redis's
-   own clock, so all workers share one budget and one clock (ADR 0011). Then it fetches: plain HTTP, or Chromium for
-   Browser sites (one token per navigation). Inside one attempt, up to 3 retries with exponential backoff and jitter
-   handle short blips, honouring `Retry-After` up to 60 s. Every retry takes a token.
-6. **Outcome** (`RetryPolicy`):
-   - **2xx:** extract, validate, version (§4);
-   - **304:** a fetch row only;
-   - **404 / 410:** the page gets `removed_at`, nothing is deleted;
-   - **3xx:** redirects aren't followed automatically; the target becomes a new link and goes through scope,
-     robots.txt and the rate limit like any URL;
-   - **retryable** (408, 429, 5xx, timeouts, network errors, a briefly unavailable database or cache) with attempts
-     left: published to the `crawl.retry.<tier>` queue (5 s, 30 s, 2 min, 10 min). When its TTL expires, the message
-     goes back to `crawl.tasks`;
-   - **permanent** (other 4xx, too large, a bot challenge) or out of attempts (5): to `crawl.dlx` → `crawl.dead`.
-     The `DeadLetterRecorder` stores a `dead_letter_entries` row, and an admin can re-queue it with
+1. **Found.** When a page is fetched, its links are put into one standard form (`NormalizedUrl`), so that different
+   spellings of the same address count as one. Each link then has to pass four checks, in this order:
+   - it isn't too deep;
+   - it belongs to the site's allowed area. The forum's user profiles (`/u/`) and its `.rss` and `.md` copies are
+     never requested, even though robots.txt allows them;
+   - it hasn't been seen before in this crawl (checked in Redis);
+   - the crawl hasn't used up its page budget (also in Redis).
+2. **Queued.** A link that passes becomes a new task, saved together with the parent page's results. Only after that
+   save succeeds is it marked as seen and sent to the queue. If it were marked first and the save then failed, the URL
+   would be skipped forever (ADR 0012).
+3. **Picked up.** A worker takes one task at a time from the queue. If the task turns out to be finished already, the
+   message is a duplicate. The worker re-sends any of that task's child tasks still waiting, and confirms the message.
+4. **robots.txt** (cached in Redis for 24 h): if the site doesn't allow the URL, the task is marked skipped and no
+   request is made.
+5. **Rate limit.** The worker waits for its turn in the site's shared rate limit, which lives in Redis. Every worker
+   draws from the same limit, so the site never sees more than its set rate (ADR 0011). Then the page is fetched,
+   either over plain HTTP or in Chromium. Short problems are retried up to 3 times in the same attempt, with growing,
+   slightly random pauses, and a site's `Retry-After` header is followed up to 60 s. Each retry also waits for its turn.
+6. **Result:**
+   - **200 OK:** the content is extracted, checked and saved (§4);
+   - **304 Not Modified:** only the fetch is recorded;
+   - **404 or 410:** the page is marked as removed, but nothing is deleted;
+   - **redirect:** the new address is treated as a newly found link, so it goes through the same checks;
+   - **a temporary error** (a timeout, 429, a 5xx error, or the database briefly unavailable), with attempts left: the
+     task waits in a retry queue (5 s, 30 s, 2 min, then 10 min) and comes back;
+   - **a permanent error** (another 4xx, a page that's too large, a bot challenge), or 5 failed attempts: the task goes
+     to the dead-letter queue. It's recorded in `dead_letter_entries`, and an admin can send it back with
      `POST /dlq/{id}/retry`.
-7. **Complete.** One transaction holds the page, fetch, links, document version or rejection, metrics and child tasks.
-   After it commits, the children are published, and **only then** is the message acked.
-8. **A worker killed before the ack:** the broker redelivers the task to another worker.
+7. **Done.** All results for the page are saved in a single database transaction. After that, the new tasks go to
+   the queue, and only then is the message confirmed.
+8. **If the worker dies before confirming,** RabbitMQ gives the task to another worker.
 
-**Why one retry queue per delay tier (ADR 0012).** RabbitMQ only expires messages at the head of a queue. With
-per-message TTLs on one delay queue, a 10-minute retry at the head would hold back a 5-second retry behind it. With one
-queue per tier, every message in a queue has the same TTL, so the head is always the next one due.
+**Why one retry queue per delay (ADR 0012).** RabbitMQ only expires the message at the front of a queue. If retries
+with different delays shared one queue, a 10-minute retry at the front would hold up a 5-second retry behind it. With
+one queue per delay, all messages in a queue wait the same time, so the one at the front is always the next one due.
 
 # 3 Worker crash and recovery
 
-![A worker killed mid-task, and the variant "died after the commit, before the ack" (ADR 0012).](img/worker-crash-sequence.png){width=100%}
+![A worker is killed in the middle of a task, plus the case where it dies right after saving (ADR 0012).](img/worker-crash-sequence.png){width=100%}
 
-**The rule: acknowledge only after the commit, and make every write idempotent** (ADR 0012).
+**The basic rule is to confirm a task only after its results are saved, and to make every write safe to repeat**
+(ADR 0012).
 
-- **Killed mid-task** (SIGKILL, `docker kill`): the message was never acked, so when the connection drops, RabbitMQ
-  puts it back and delivers it to another worker with `redelivered = true`. `TryStart` sees a stale `InProgress` and
-  restarts it (attempt 2). The site gets a second request for that page; it is rate-limited like any other request.
-- **Killed after the commit, before the ack:** the redelivered task is found `Succeeded`. The child rows were
-  committed with the parent, so they act as an **outbox**: the worker re-publishes the ones still `Queued`, then acks.
-  Acking *before* publishing the children would lose the whole subtree on a crash.
-- **No duplicates:** every write is `INSERT … ON CONFLICT` on a natural key. A fetch is unique per task, a child task
-  per (job, URL), a version per (document, content hash), a metrics snapshot per task. Redoing a task changes nothing.
-- **A message that keeps killing its workers** is dead-lettered after 5 deliveries: the quorum queue's
-  `x-delivery-limit` is the **crash-loop guard**. Ordinary retries are counted by the application (the attempt
-  number travels in the message), because a delayed retry republishes the message and resets the broker's count.
-- **Graceful stop** (SIGTERM, `docker compose stop`): the worker cancels its subscription, finishes and acks the task
-  in flight, then exits within 25 s (under compose's 30 s grace period).
+- **A worker is killed mid-task** (`docker kill`): it never confirmed the message, so when its connection drops,
+  RabbitMQ gives the task to another worker and marks it as redelivered. The new worker sees the task was left
+  unfinished and starts it again as attempt 2. The site gets a second request for that page, which still waits for
+  its turn under the rate limit.
+- **A worker dies after saving but before confirming:** the next worker finds the task already finished. The child
+  tasks were saved in the same transaction as the parent, so they're safe in the database. The worker sends any that
+  are still waiting to the queue, then confirms. Confirming *before* sending the child tasks would have lost every
+  page below this one.
+- **Nothing is stored twice:** each table has a unique key, such as one fetch per task, one task per URL in a crawl,
+  one version per content hash, and one metrics record per task. Every write uses `INSERT … ON CONFLICT`, so running
+  a task again changes nothing.
+- **A task that keeps crashing its workers** is moved to the dead-letter queue after 5 deliveries (RabbitMQ's delivery
+  limit). Normal retries are counted by the application instead, because sending a message to a retry queue resets
+  RabbitMQ's count.
+- **A normal stop** (`docker compose stop`): the worker stops taking new tasks, finishes and confirms the current one,
+  then exits within 25 s, inside Docker's 30 s grace period.
 
-Observed on 2026-12-03 (`docs/report/evidence/demo-worker-kill.txt`): 3 workers crawled a 13-page tree where every
-page takes 2 s to answer. The worker processing a task was killed with `docker kill`. The job completed with 13/13
-tasks succeeded, 13 fetch rows, 0 duplicate URLs, and the killed task restarted (attempt count ≥ 2) and was received by
-another worker with `redelivered=True`. In part 2, a worker stopped with SIGTERM finished and acked its task: attempt
-count 1, so it ran exactly once.
+**What I observed** on 2026-12-03 (`docs/report/evidence/demo-worker-kill.txt`): 3 workers crawled a 13-page tree in
+which every page takes 2 s to answer. I killed the worker that was processing a task. The crawl still finished: all
+13 tasks succeeded, there were 13 fetch records and no duplicate URLs, and the killed task was picked up again by
+another worker (attempt count of 2 or more, `redelivered=True`). In the second part, a worker stopped normally finished
+its task first; that task ran exactly once.
 
-The same guarantees are integration-tested in CI against real RabbitMQ and PostgreSQL, for example:
+The same behaviour is covered by integration tests that run in CI against real RabbitMQ and PostgreSQL, for example
 `An_unacked_message_is_redelivered_to_another_worker_when_the_first_one_dies`,
 `A_message_that_keeps_killing_its_worker_is_dead_lettered_at_the_delivery_limit`,
 `A_graceful_stop_finishes_and_acks_the_in_flight_message` (`RabbitMqConsumerTests.cs`),
@@ -171,123 +181,127 @@ The same guarantees are integration-tested in CI against real RabbitMQ and Postg
 
 # 4 Data model
 
-![The database (README step 2, current as of P11).](img/data-model.png){width=100%}
+![The database tables and how they relate (README step 2, current as of P11).](img/data-model.png){width=100%}
 
-- **Crawl state vs content (ADR 0010).** `pages` holds crawl state per (site, normalised URL). `documents` holds the
-  content of a content page (1:1; listing pages have none). `document_versions` are **immutable** snapshots, unique
-  per (document, content hash). `crawl_jobs` and `crawl_tasks` record each run; `page_fetches` records every fetch
-  (status, headers, validators, raw body for `GET /pages/{id}/raw`).
-- **Natural keys and idempotent upserts:** every table a worker writes has a unique constraint. Every write is
-  `INSERT … ON CONFLICT`, never check-then-insert. Keys are Guid v7, created in the domain.
-- **Structured content for Phase 2:** **one row per block** in `content_blocks` (heading, paragraph, list, code or
-  table, with its ordinal), never only flattened text. List items are `text[]`, table headers and cells `jsonb`.
-  Site-specific fields go in `document_versions.site_fields` (`jsonb`), written only through typed records
-  (`JenkinsDocFields`, `ForumTopicFields`, `ArtifactHubPackageFields`).
-- **Never delete:** a page that disappears gets `pages.removed_at`; a later 200 clears it. Every foreign key is
-  `ON DELETE RESTRICT`, so an accidental delete fails instead of cascading.
-- **Links** (`links`, unique per source page and target URL) and **concepts** (`document_versions.concepts`, a
-  GIN-indexed `text[]`) are what Phase 2 will join on.
-- **Full-text search (ADR 0016):** a weighted `tsvector` per version (title A, headings B, body C, code included),
-  computed once in the same transaction as the version's blocks, with a GIN index. Search uses
-  `websearch_to_tsquery`, `ts_rank` and `ts_headline` snippets.
+- **Pages and documents are separate (ADR 0010).** `pages` tracks crawling: one row per site and URL. `documents` holds
+  the content of a page, if it has any (list pages don't). `document_versions` stores each distinct version of that
+  content, and a saved version never changes. `crawl_jobs` and `crawl_tasks` record each crawl, and `page_fetches`
+  records every fetch with its status, headers and raw HTML.
+- **Unique keys everywhere:** every table the workers write to has a unique key, and every write is an
+  `INSERT … ON CONFLICT`. The code never checks first and inserts second, because two workers could both pass the
+  check at the same time.
+- **Structured content for Phase 2:** each block (heading, paragraph, list, code or table) is its own row in
+  `content_blocks`, in page order. Phase 2 gets real structure, not one long string of text. Fields specific to one
+  site go in a `jsonb` column, written only through typed classes.
+- **Nothing is deleted:** a page that disappears gets a `removed_at` date, which is cleared if it comes back. Foreign
+  keys use `ON DELETE RESTRICT`, so an accidental delete fails instead of removing related rows.
+- **Links and concepts** are stored too, because Phase 2 will use them to connect documents.
+- **Search (ADR 0016):** each version has a PostgreSQL full-text search vector, with the title weighted highest, then
+  headings, then the body (code included). It's computed once, when the version is saved. Results are ranked, and
+  matching words are highlighted in short snippets.
 
-## 4.1 Change detection and versions
+## 4.1 Detecting changes and keeping versions
 
-![Extraction, validation and versioning inside the task's transaction (ADR 0013, `PostgresCrawlStore.WriteDocumentAsync`).](img/versioning.png){height=19cm}
+![How a fetched page becomes a document version, inside the task's transaction (ADR 0013, `PostgresCrawlStore.WriteDocumentAsync`).](img/versioning.png){height=19cm}
 
-- **What is hashed (ADR 0009):** a SHA-256 over the cleaned title, the typed site fields and the ordered blocks,
-  normalised for whitespace. Raw HTML would change on every load (ads, timestamps, build ids) and create fake versions.
-  Links, times, concepts and **volatile counters** (forum likes, views and replies; Artifact Hub stars) are never
-  hashed.
-- **Counters are metrics snapshots:** one `metrics_snapshots` row per task. A re-crawl adds an observation, never a
-  version.
-- **Versions:** a new hash gets `version_number = max + 1` under a row lock on the document. A known hash (unchanged
-  content, or a revert A → B → A) reuses its version. **The newest fetch wins:** an older fetch that commits late
-  records its metrics but doesn't move the current version back.
-- **Incremental crawls** fetch every known page with `If-None-Match` / `If-Modified-Since`. A 304 adds a fetch row
-  only; a 404/410 marks the page removed.
-- **Rejections:** a candidate that fails validation is stored in `document_rejections` with every reason. A parser
-  bug becomes a rejection, not a dead letter, so a good fetch is never lost.
+- **What counts as a change (ADR 0009):** the crawler computes a hash (SHA-256) of the cleaned title, the site
+  fields and the blocks. Hashing the raw HTML wouldn't work: ads, timestamps and build ids change on every load, so
+  every crawl would look like a new version. Links, dates, concepts and **counters** (forum likes, views and replies;
+  Artifact Hub stars) are left out of the hash.
+- **Counters get their own records:** each fetch adds one row to `metrics_snapshots`. A re-crawl can update the
+  counters without creating a new version.
+- **Version numbers:** new content gets the next number. Content seen before (no change, or a change that was later
+  undone) reuses its existing version. If two fetches of the same page finish out of order, the older one can't
+  replace the newer version.
+- **Re-crawls only download what changed:** the crawler sends the `If-None-Match` and `If-Modified-Since` headers. An
+  unchanged page answers 304 and only the fetch is recorded. A page that's gone answers 404 or 410 and is marked
+  removed.
+- **Rejected pages:** if extraction or validation fails, the page and every reason are saved in
+  `document_rejections`. A bug in a parser therefore doesn't throw away a good fetch.
 
-Observed (`evidence/demo-versioning.txt`, 2026-12-03, TestSite): a full crawl gives version 1. After an edit, an
-incremental crawl gives version 2 (version 1 kept). A crawl without a change answers **304** and adds no version. A
-deleted page (**410**) is marked removed, and its document and versions are kept. Restored, it becomes **version 3**.
-On real data, an incremental forum re-crawl 17 h after the live crawl (2026-12-03) found 2 topics with new replies;
-they became version 2. 550 of 600 pages answered 304 (`data/sample/README.md`).
+**What I observed** (`evidence/demo-versioning.txt`, 2026-12-03, on TestSite): the first crawl creates version 1. I
+edited the page, and the next crawl created version 2, keeping version 1. A crawl with no change got a 304 and added
+nothing. I deleted the page: it answered 410 and was marked removed, with its versions kept. When I put it back with
+new text, it became version 3. On real data, re-crawling the forum 17 h after the first crawl (2026-12-03) found 2
+topics with new replies, which became version 2. 550 of the 600 pages answered 304 (`data/sample/README.md`).
 
 # 5 Technology choices
 
-Each row is one decision with its ADR (`docs/decisions/`), and one alternative that was considered and rejected.
+Each choice has its own decision record (ADR) in `docs/decisions/`, with the alternative I considered and why I didn't
+pick it.
 
-| Decision | Rejected alternative, and why | ADR |
+| Choice | Alternative and why not | ADR |
 |--------------------|------------------------------------------------------------|------|
-| **C# / .NET 10** for API and worker | **Node.js:** the instructor's suggestion, but .NET is the stack I know and must defend alone. It also covers hosted workers with graceful shutdown, JWT, OpenAPI and migrations on one platform. The rate limit, not the runtime, sets the pace | 0001 |
-| **RabbitMQ 4**, quorum queues, DLX, raw `RabbitMQ.Client` | **Redis Streams:** unacked entries need hand-written `XPENDING`/`XAUTOCLAIM` recovery and there is no built-in DLQ. (**MassTransit** was rejected too: it hides the ack mechanics this report explains, and v9 is commercial) | 0002 |
-| **PostgreSQL 17** + EF Core | **MongoDB:** suits document-shaped blocks, but loses relational constraints on links and versions, and has nothing like `ts_headline` | 0003 |
-| **Redis** for shared state | **Counters and locks in PostgreSQL:** row locks and round trips on the primary store for every URL; an atomic token bucket is awkward in SQL | 0004 |
-| **Playwright** (worker only) | **Selenium:** a separate driver, no auto-waiting, a weaker .NET experience | 0005 |
-| **Solution layout**: a separate browser project, DTO-only `Contracts` | **One Infrastructure project:** every host would carry Playwright | 0007 |
-| **Self-issued JWT** with `admin`/`viewer` roles | **Keycloak:** one more container plus realm configuration, for two roles | 0008 |
-| **Hash of the cleaned content**, counters as snapshots | **Hash of the raw HTML:** nearly every crawl would create a "new version" made of noise | 0009 |
-| **One row per block** | **The whole block list as one `jsonb` column per version:** blocks get no stable id that Phase 2 chunks can cite, and per-block queries get awkward | 0010 |
-| **Redis token bucket** shared by all workers | **A delay in each worker:** N workers would send N times the rate | 0011 |
-| **One retry queue per delay tier** | **Per-message TTL on one queue:** head-of-line blocking makes short retries wait for long ones | 0012 |
-| **Processing inside the completion transaction** | **A separate "process" queue:** a second topology and outbox, and a window with a fetch but no document, for no throughput gain | 0013 |
-| **Theme switch** to Jenkins & CI/CD | **Keep GTA with a scraping sandbox as Site B:** not a real site, and it sidesteps the compliance work | 0014 |
-| **Wait for a per-site ready selector** | **Network idle:** slow and unreliable on pages that keep polling | 0015 |
-| **PostgreSQL full-text search** | **An external search engine** (Elasticsearch): another container and another copy of the data to keep in sync, for a corpus PostgreSQL searches in milliseconds | 0016 |
-| **Next.js** web UI with a server-side session (BFF) | **Blazor** (ADR 0006, my own P1 choice, replaced): Interactive Server holds a SignalR circuit per tab, and its component and testing ecosystem is far smaller. The brief leaves the framework open | 0017 |
+| **C# / .NET 10** | **Node.js:** suggested by the instructor, but I know .NET well and have to defend every part of this alone. .NET also covers background workers, clean shutdown, JWT, OpenAPI and migrations out of the box. Speed isn't the issue: the rate limits set the pace | 0001 |
+| **RabbitMQ 4** (quorum queues, dead-lettering) with the plain client library | **Redis Streams:** recovering unconfirmed messages needs hand-written code, and there's no built-in dead-letter queue. I also skipped **MassTransit**: it hides the confirm and redelivery details this report explains, and version 9 is commercial | 0002 |
+| **PostgreSQL 17** with EF Core | **MongoDB:** fits document-shaped content, but loses foreign keys for links and versions, and its text search has nothing like PostgreSQL's highlighted snippets | 0003 |
+| **Redis** for shared state | **Counters and locks in PostgreSQL:** extra locking and round trips on the main database for every URL, and a rate limiter is awkward to write in SQL | 0004 |
+| **Playwright** (in the worker only) | **Selenium:** needs a separate driver, has no automatic waiting, and its .NET support is weaker | 0005 |
+| **Project layout:** a separate browser project and a DTO-only contracts project | **One infrastructure project:** every service would ship with Playwright | 0007 |
+| **The API issues its own JWTs**, with admin and viewer roles | **Keycloak:** another container and its configuration, just for two roles | 0008 |
+| **Hash of the cleaned content**, counters stored separately | **Hash of the raw HTML:** almost every crawl would create a "new version" made of noise | 0009 |
+| **One row per content block** | **All blocks as one `jsonb` value per version:** blocks would have no stable id for Phase 2 to cite, and querying single blocks gets awkward | 0010 |
+| **One shared rate limit in Redis** | **A pause inside each worker:** 4 workers would send 4 times the rate | 0011 |
+| **One retry queue per delay** | **One queue with a different delay per message:** short retries would get stuck behind long ones | 0012 |
+| **Extraction in the same transaction as the fetch** | **A second queue for processing:** another queue to run and keep consistent, and a gap where a page is fetched but has no document, with no speed gain | 0013 |
+| **Switching the theme** to Jenkins and CI/CD | **Keeping GTA with a practice scraping site as Site B:** not a real site, and it avoids the compliance work | 0014 |
+| **Waiting for a specific element** on each site | **Waiting for the network to go quiet:** slow and unreliable on pages that keep making requests | 0015 |
+| **PostgreSQL full-text search** | **A separate search engine** (Elasticsearch): another container and another copy of the data to keep in sync, for an amount of data PostgreSQL searches in milliseconds | 0016 |
+| **Next.js** for the UI, with the login session kept on its server | **Blazor** (my own first choice in ADR 0006, later replaced): it keeps a live connection open per browser tab, and it has far fewer components and testing tools. The brief leaves the framework open | 0017 |
 
-**The UI (ADR 0017).** The Next.js server signs users in with the API and keeps the JWT in an encrypted, HTTP-only
-cookie (iron-session), so the token never reaches the browser. Pages are rendered on the server; mutations are Server
-Actions. The dashboard polls every 5 s and shows crawls, queue length, health, active workers and dead letters, with
-start, cancel and DLQ retry for admins. Search shows highlighted snippets. Document pages show highlighted code
-(Shiki, on the server), tables, metrics and a block diff between versions. Viewers see no admin pages (`/crawls` is
-403 for them). Types come from the API's committed OpenAPI document, which a snapshot test keeps current.
+**About the UI (ADR 0017).** When a user logs in, the Next.js server gets the API token and keeps it in an encrypted
+cookie that scripts can't read, so the token never reaches the browser. Pages are rendered on the server. The
+dashboard refreshes every 5 s and shows crawls, the queue length, the health of each service, active workers and
+failed tasks. Admins can also start and stop crawls and retry failed tasks. Search highlights the matching words.
+Document pages show tables, highlighted code, counters and a side-by-side comparison of two versions. Viewers don't
+see the admin pages (`/crawls` returns 403 for them). The UI's types are generated from the API's OpenAPI file, and a
+test keeps that file up to date.
 
 # 6 Fault tolerance and benchmark
 
 ## 6.1 Task states
 
-![A task's life (README step 8).](img/task-states.png){width=100%}
+![The states a task goes through (README step 8).](img/task-states.png){width=100%}
 
 ## 6.2 The four failure scenarios
 
-Each scenario is a script in `scripts/` that sets up its case on TestSite, checks the database and the site's request
-log, and prints PASS or FAIL. The *observed* column quotes `docs/report/evidence/<script>.txt`, run on 2026-12-03 at
-commit `c9de61a` (no code changes since `main`), with no crawl in progress.
+Each scenario is a script in `scripts/`. It sets up the failure on TestSite, then checks the database and the site's
+request log, and prints PASS or FAIL. The **Observed** column quotes the saved output in
+`docs/report/evidence/<script>.txt`. The scripts ran on 2026-12-03 at commit `c9de61a` (no code changes since `main`),
+with no crawl running.
 
-| Scenario | Expected | Observed (evidence file) | Mechanism |
+| Scenario | Expected | Observed | How it works |
 |--------------|---------------------------|--------------------------------|---------------------------|
-| **Worker killed** mid-task (`demo-worker-kill.sh`) | No task lost, none stored twice | 13/13 tasks succeeded, 13 fetch rows, 0 duplicate URLs, killed task redelivered (`redelivered=True`, attempt ≥ 2). SIGTERM: the task ran once | Ack after commit, redelivery, idempotent upserts, children as outbox (§3) |
-| **Timeout** (`demo-timeout.sh`, 2 s attempt timeout) | Short hangs retried inside one attempt; a page that always hangs is dead-lettered, not retried forever | Hangs twice then answers: Succeeded in 1 attempt, 3 requests (0.0, 4.3, 9.5 s). Always hangs: DeadLettered after 2 queue attempts × 4 timed-out tries = 8 requests, reason `TimeoutRejectedException` | Per-attempt timeout + in-attempt retries (Polly), then queue attempts, then the DLQ |
-| **429 with `Retry-After: 3`** (`demo-429.sh`) | Wait at least as long as the site asks, then succeed | Requests at 0.0, 3.0, 6.0 s (429, 429, 200); task Succeeded, fetch stored with 200 | `Retry-After` honoured up to 60 s, every retry takes a token |
-| **Permanent failure → DLQ → retry** (`demo-dlq.sh`, tiers 2/4/8 s, 4 attempts) | Retried with growing delays, then dead-lettered; an admin can retry it once fixed | 500 at 0.0, 2.5, 6.6, 14.6 s, then DeadLettered ("gave up after 4 attempts: HTTP 500"). `GET /dlq` lists it; retry without a token: 401; `POST /dlq/{id}/retry` as admin: 202, task Succeeded, job Completed again | Retry tier queues, `crawl.dead` recorder, admin endpoint |
+| **A worker is killed** mid-task (`demo-worker-kill.sh`) | No task lost, none stored twice | 13 of 13 tasks succeeded, 13 fetch records, no duplicate URLs; the killed task was redelivered (`redelivered=True`, attempt 2 or more). A normal stop: the task ran once | Confirm after saving, redelivery, writes that are safe to repeat (§3) |
+| **Timeout** (`demo-timeout.sh`, 2 s limit per try) | Short hangs are retried; a page that always hangs ends in the dead-letter queue instead of retrying forever | Hangs twice, then answers: succeeded in 1 attempt with 3 requests (at 0.0, 4.3 and 9.5 s). Always hangs: dead-lettered after 2 attempts of 4 tries each, 8 requests, reason `TimeoutRejectedException` | A time limit per try, retries within an attempt, then retry queues, then the dead-letter queue |
+| **429 with `Retry-After: 3`** (`demo-429.sh`) | Wait as long as the site asks, then succeed | Requests at 0.0, 3.0 and 6.0 s (429, 429, 200); the task succeeded and the page was saved with 200 | `Retry-After` is followed up to 60 s, and each retry waits for the rate limit |
+| **Permanent failure, dead-letter queue, retry** (`demo-dlq.sh`, delays 2/4/8 s, 4 attempts) | Retried with longer and longer pauses, then dead-lettered; an admin can retry it once the page is fixed | 500 errors at 0.0, 2.5, 6.6 and 14.6 s, then dead-lettered ("gave up after 4 attempts: HTTP 500"). `GET /dlq` lists it; a retry without logging in gets 401; `POST /dlq/{id}/retry` as admin gets 202, then the task succeeds and the crawl completes again | Retry queues, the dead-letter recorder, the admin endpoint |
 
-**More evidence:**
+**Other evidence:**
 
-- **The rate limit holds however many workers run.** In the P12 politeness run, 4 workers crawled `testsite` (5 req/s)
-  for 123.7 s. `tools/check-rate.sh` counted TestSite's own log: at most 5 requests in any 1 s window (6 allowed by the
-  checker), 49 in any 10 s (51 allowed), an average of 4.794 req/s, and a smallest gap of 0.194 s against a nominal
-  0.200 s. Result: PASS (`docs/benchmark/check-rate.txt`).
-- **The browser path** (`evidence/demo-browser.txt`): plain HTTP sees 0 links on `/js/1`. A browser crawl finds 5 pages
-  (1 + 2 + 2, by depth) that exist only after rendering. All 5 fetches are recorded as Browser, 0 image requests are
-  made (images are blocked), robots.txt is requested at most once, and the busiest second has 3 navigations (limit 5).
-- **Bot challenges are never bypassed** (same file): a challenge page is dead-lettered after **1** request, with the
-  challenge named in the error.
-- **Idempotency in CI:** the integration tests named in §3 run on every push against real RabbitMQ, PostgreSQL and
-  Redis service containers, plus the browser tests with Chromium (`.github/workflows/ci.yml`).
-- **Graceful stop:** part 2 of `demo-worker-kill.sh` (above), and the consumer test on graceful stop named in §3.
+- **The rate limit holds no matter how many workers run.** In the P12 test, 4 workers crawled `testsite` (limit
+  5 requests/s) for 123.7 s. `tools/check-rate.sh` read TestSite's own request log: at most 5 requests in any 1 s
+  window (6 allowed by the checker), 49 in any 10 s window (51 allowed), 4.794 requests/s on average, and a shortest
+  gap of 0.194 s against the expected 0.200 s. Result: PASS (`docs/benchmark/check-rate.txt`).
+- **Pages that need JavaScript** (`evidence/demo-browser.txt`): over plain HTTP, the page `/js/1` shows no links. In
+  the browser, the crawler finds 5 pages that only exist after the JavaScript runs. All 5 are recorded as browser
+  fetches, no images are downloaded (they're blocked), robots.txt is fetched at most once, and the busiest second has
+  3 page loads (limit 5).
+- **Bot checks are never bypassed** (same file): a bot-check page goes to the dead-letter queue after a **single**
+  request, with the reason in the error.
+- **Repeat-safety is tested in CI:** the integration tests listed in §3 run on every push against real RabbitMQ,
+  PostgreSQL and Redis, along with the browser tests in Chromium (`.github/workflows/ci.yml`).
+- **A normal stop:** part 2 of `demo-worker-kill.sh` above, and the stop test listed in §3.
 
 ## 6.3 Benchmark: 1, 2 and 4 workers
 
-![Crawl time and throughput against the worker count (`docs/benchmark/scaling.png`).](../benchmark/scaling.png){width=100%}
+![Crawl time and pages per minute for each number of workers (`docs/benchmark/scaling.png`).](../benchmark/scaling.png){width=100%}
 
-**Method** (`docs/benchmark/README.md`). Every run crawled the same 585-page tree on `testsite-bench`: the TestSite
-under its benchmark alias, with a 200 req/s limit and 50 ms of simulated latency per page. Each run used a new key, so
-it had a new job, a fresh seen set and a fresh budget. There were 5 interleaved rounds of 1, 2 and 4 workers. The
-workers were recreated before each run, and a warm-up crawl ran first. Time is measured from the database: the last
-`page_fetches.fetched_at` minus `crawl_jobs.started_at`. Every run had 585/585 tasks succeeded and 0 duplicate URLs.
+**How I measured it** (`docs/benchmark/README.md`). Every run crawled the same 585-page tree on `testsite-bench`, a
+copy of TestSite with a limit of 200 requests/s and a 50 ms delay on every page. Each run started a new crawl with
+fresh URLs, so nothing was cached from the run before. I ran 5 rounds of 1, 2 and 4 workers, mixed in turn, restarted
+the workers before each run, and ran a short warm-up crawl first. The time is taken from the database: from the start
+of the crawl to the last page fetched. Every run fetched all 585 pages with no duplicates.
 
 | Workers | Runs | Time (s), mean ± SD | Pages/min, mean ± SD | Speedup | Efficiency | Time per page per worker |
 |---|---|---|---|---|---|---|
@@ -296,156 +310,164 @@ workers were recreated before each run, and a warm-up crawl ran first. Time is m
 | 4 | 5 | 8.73 ± 0.10 | 4023 ± 44 | 4.28 | 1.07 | 59.7 ms |
 | 4 (`testsite`, 5 req/s) | 1 | 120.72 | 291 | | | 825 ms |
 
-Source: `docs/benchmark/summary.csv`. Mean CPU of all workers: 19 / 36 / 88 % of one of the Docker VM's 4 CPUs;
-PostgreSQL 7 / 8 / 7 %.
+Source: `docs/benchmark/summary.csv`. Average CPU of all workers together: 19 %, 36 % and 88 % of one of Docker's 4
+CPUs; PostgreSQL stayed at 7–8 %.
 
-**Where the speedup flattens, and why.**
+**Where the gains stop, and why:**
 
-- **Up to 4 workers it doesn't flatten on `testsite-bench`.** A worker handles one task at a time, so its throughput
-  is 1 / (latency + overhead). The overhead per page is 10–14 ms against 50 ms of waiting, and N workers wait in
-  parallel. The overhead *shrinks* as workers are added (13.8 → 10.9 → 9.7 ms), so nothing is contended yet. Why the
-  result is slightly better than linear was not measured. My hypothesis is idle vCPUs waking up when a lone worker
-  leaves the VM mostly idle.
-- **The rate limit binds first, and on real sites it's the only limit that matters.** On `testsite` (5 req/s =
-  300 pages/min), 4 workers reach 291 pages/min, about 97 % of the limit; one worker alone could do about 940.
-  Real sites run at 1, 0.5 and 0.2 req/s, so one or two workers already saturate a site. More workers help only when
-  several sites are crawled at once, because each site has its own bucket. On `testsite-bench` the 200 req/s cap
-  would bind at about 12 workers (an extrapolation).
-- **The database doesn't limit it up to 4 workers:** PostgreSQL stays at 7–8 % CPU.
-- **The machine's CPU is the next limit:** the VM has 4 CPUs. A linear projection reaches 400 % at about 17 workers,
-  sharing the VM with PostgreSQL, RabbitMQ and the target site itself.
-- **Browser workers would hit memory and the site's limit first** (not benchmarked; P9's measurements): about 280 MiB
-  per Chromium worker (median, up to 463 MiB) against 84–99 MiB for an HTTP worker, and 13–33 requests per Artifact Hub
-  navigation.
+- **Up to 4 workers, they don't stop on `testsite-bench`.** Each worker handles one page at a time. Of the roughly
+  60 ms a page takes, 50 ms is spent waiting for the site, and only 10–14 ms is the crawler's own work. Workers
+  mostly wait, and they can all wait at the same time. The crawler's own time per page even went down as I added
+  workers (13.8, 10.9, then 9.7 ms), so nothing was competing for resources yet. The result is slightly better than
+  linear. I didn't measure why; my guess is that a single worker leaves the machine idle enough that it reacts a bit
+  more slowly.
+- **The rate limit is the first real limit, and on the real sites it's the only one that matters.** On `testsite`
+  (5 requests/s, so 300 pages/min), 4 workers reached 291 pages/min, about 97 % of the limit; one worker alone could
+  do about 940. The real sites are limited to 1, 0.5 and 0.2 requests/s, so one or two workers already use their full
+  allowance. More workers only help when several sites are crawled at the same time, since each site has its own
+  limit. On `testsite-bench`, the 200 requests/s limit would kick in at about 12 workers (an estimate, not measured).
+- **The database isn't the limit up to 4 workers:** PostgreSQL stayed at 7–8 % CPU.
+- **The machine's CPU comes next:** Docker had 4 CPUs. At this rate, the workers would use all of them at about 17
+  workers, while sharing them with PostgreSQL, RabbitMQ and the test site.
+- **Browser workers would run out of memory, and hit the site's limit, much sooner.** I didn't benchmark them, but P9
+  measured about 280 MiB per Chromium worker (median, up to 463 MiB), against 84–99 MiB for a plain HTTP worker. One
+  Artifact Hub page load also makes 13–33 requests.
 
-**Threats to validity** (`docs/benchmark/README.md`): everything shares one Docker VM, crawler and target included;
-the latency is a constant 50 ms on small pages; the sample is 5 runs per configuration with no significance test; the
-tree ramps up from 1 page; the database grew during the session (the interleaved order spreads that); background load
-on macOS wasn't controlled; the browser path is argued, not measured.
+**Limits of this benchmark** (`docs/benchmark/README.md`): everything, including the test site, runs on one machine;
+the delay is a fixed 50 ms and the pages are small; there are 5 runs per setup and no significance test; the tree
+starts with a single page, so some workers wait at the start; the database grew during the session (mixing the runs
+spreads that out); background activity on the Mac wasn't controlled; and the browser numbers come from P9, not from
+this benchmark.
 
 # 7 Compliance per site
 
-Full notes, with every check's date and evidence: `docs/compliance/sites.md`. The crawler identifies itself with a
-User-Agent naming the project and a contact e-mail address (`Crawler__UserAgent`, set in `.env`).
+The full notes, with the date of every check, are in `docs/compliance/sites.md`. The crawler identifies itself with
+a User-Agent that names the project and gives a contact e-mail address (`Crawler__UserAgent`, set in `.env`).
 
 | | jenkins.io | Artifact Hub | community.jenkins.io |
 |------------|------------------------|------------------------|------------------------|
-| **robots.txt** (re-checked 2026-12-03) | None: `/robots.txt` is 404, which RFC 9309 treats as "allow all" | `/robots.txt` returns the app's HTML page (200, `text/html`): no groups, so no rules | `User-agent: *` disallows `/admin/`, `/search`, `/session`, … ; `/t/`, `/latest`, `/c/` are allowed. Unchanged since 2026-11-29 |
-| **Terms** | Linux Foundation Terms of Use (no clause on robots, scraping or AI) | LF Terms of Use (no such clause); no terms page of its own | "Terms of Service" leads to the Jenkins Code of Conduct (behaviour only) |
-| **Licence** | Content **CC BY-SA 4.0** (the site's source repository); attribute and share alike | Each package's **publisher**: the package's licence, else its source repository's (hand-checked) | **None stated** (checked 2026-12-03, below) |
-| **Rate** (our own; none published) | **1 req/s**: CDN-served static pages, the common courtesy rate | **0.2 navigations/s**: one navigation loads 13–33 requests, so the site sees about **6 req/s at peak** | **0.5 req/s**: a community-run Discourse instance |
-| **Scope rules** | `/doc/`, `/blog/` | Tekton/Argo package and search pages; never during an announced maintenance window (banner checked first) | Never `/u/` (personal data), never the `.json` API; author handles only |
+| **robots.txt** (checked again 2026-12-03) | None: `/robots.txt` returns 404, which the robots.txt standard (RFC 9309) treats as "everything allowed" | `/robots.txt` returns the app's HTML page instead of rules, so nothing is disallowed | Disallows `/admin/`, `/search`, `/session` and a few others; topics and topic lists are allowed. Unchanged since 2026-11-29 |
+| **Terms** | Linux Foundation Terms of Use (nothing on robots, scraping or AI) | Linux Foundation Terms of Use (same); no terms page of its own | Its "Terms of Service" link goes to the Jenkins Code of Conduct, which covers behaviour only |
+| **Licence** | Content **CC BY-SA 4.0**: give credit and share alike | Each **publisher's** licence: the package's own, or else its source repository's (checked by hand) | **None stated** (checked 2026-12-03; see below) |
+| **Rate** (my choice; no site publishes one) | **1 request/s**: static pages behind a CDN, a common polite rate | **1 page load every 5 s**: each load makes 13–33 requests, so the site sees about **6 requests/s at most** | **1 request every 2 s**: a forum run by the community |
+| **Scope** | `/doc/` and `/blog/` | Tekton and Argo package and search pages; never during an announced maintenance window (I check the site's banner first) | Never user profiles (`/u/`) or the JSON API; only author usernames are kept |
 
-**Why these rates.** None of the sites publishes a rate limit or a `Crawl-delay`. The values are deliberately gentle
-and stored per site (`SiteSeed.cs`); a model test keeps every real site at ≤ 1 req/s. Because the bucket is shared by
-all workers (§6.2), adding workers never makes a site see more requests.
+**Why these rates.** None of the sites publishes a rate limit or a `Crawl-delay`. I picked deliberately slow rates
+and stored them per site (`SiteSeed.cs`), and a test makes sure no real site is set above 1 request/s. Because the
+limit is shared by all workers (§6.2), adding workers never sends a site more requests.
 
-**Bot challenges.** A challenge page (Cloudflare "Just a moment", a captcha frame) is never bypassed. It throws
-`BotChallengeException`, the task is dead-lettered and the host is refused (ADR 0015, `demo-browser.txt`).
+**Bot checks.** If a site shows a bot check (Cloudflare's "Just a moment" page, a captcha), the crawler never tries to
+get around it. The task goes to the dead-letter queue and that host is not crawled again (ADR 0015,
+`demo-browser.txt`).
 
-**Licences when republishing (`data/sample/`).**
+**Licences in the published sample data (`data/sample/`):**
 
-- jenkins.io: every document links its source and names CC BY-SA 4.0. `jenkins-io.json` is released under CC BY-SA
-  4.0 as well (share-alike).
-- Artifact Hub: only 8 of 136 packages name a licence in their metadata. For 119 more, the licence of the package's
-  source repository was checked by hand on GitHub, with evidence
-  (`docs/compliance/artifacthub-repository-licences.csv`; marked `licenseSource: "repository"`). The remaining
-  **9 packages are exported as metadata and link only**, without README text.
-- **The forum: metadata and links only.** community.jenkins.io names no content licence. Its "Terms of Service" link
-  goes to the Jenkins Code of Conduct, which has none either. The LF Terms of Use would license posts under CC BY 3.0,
-  but they cover "Linux Foundation websites", and the forum, hosted on Discourse and run by Jenkins project admins,
-  never names or links them. The check was recorded on 2026-12-03, and the decision was to treat the posts as
-  unlicensed. The crawl is unaffected (robots.txt allows it and no clause forbids it), but the public export of the
-  552 topics keeps titles, categories, tags, the topic author's handle, dates, versions, metrics and links, without
-  post text.
+- **jenkins.io:** every document links its source page and names CC BY-SA 4.0. Because of the share-alike condition,
+  `jenkins-io.json` is published under CC BY-SA 4.0 too.
+- **Artifact Hub:** only 8 of the 136 packages name a licence. For 119 others, I checked the licence of the package's
+  source repository on GitHub by hand and recorded the evidence
+  (`docs/compliance/artifacthub-repository-licences.csv`; those documents are marked `licenseSource: "repository"`).
+  The **remaining 9 packages are exported as details and a link only**, without their README text.
+- **The forum: details and links only.** community.jenkins.io doesn't state a licence for its posts. Its "Terms of
+  Service" link goes to the Jenkins Code of Conduct, which doesn't mention one either. The Linux Foundation Terms of
+  Use would put posts under CC BY 3.0, but they apply to "Linux Foundation websites". The forum, hosted by Discourse
+  and run by the Jenkins project's admins, never mentions or links them. So on 2026-12-03 I decided to treat the posts
+  as unlicensed. Crawling the forum is still fine: robots.txt allows it and no rule forbids it. But the published
+  export of the 552 topics only keeps titles, categories, tags, the topic author's username, dates, versions, counters
+  and links, without the post text.
 
-## 7.1 How the sites were chosen
+## 7.1 How I chose the sites
 
-The project started with GTA V vehicles and updates (2026-11-23). Every candidate, from `sites.md` "Theme history":
+The project started with a GTA V theme (vehicles and game updates) on 2026-11-23. These are all the sites I looked
+at, from `sites.md` "Theme history":
 
 | Site | Outcome |
 |------------|--------------------------------------------------------------|
 | GTA Wiki (Fandom) | **Ruled out:** its Terms of Use forbid robots, spiders and scrapers without written permission |
-| GTALens | **Ruled out:** behind a Cloudflare challenge page |
-| GTACars.net | Site A until 2026-11-29, then **replaced:** no terms page, so its content's licence was unknown |
-| GTA BOOM | Site A for P7 (CC BY-NC-SA 4.0). Compliant; **dropped with the theme** |
-| GTA5-Mods.com | Site C (no clause on automated access or AI). Compliant; **dropped with the theme** |
-| Rockstar Newswire | **Ruled out:** Terms §2.3 forbid using the content as "source material for … any Generative AI Tools", which is exactly what Phase 2 does |
-| Plebmasters Forge | **Ruled out:** the operator's own robots.txt section ends with `User-agent: *` / `Disallow: /`. RFC 9309's tie-break would technically let us in, but the operator's intent is a disallow |
+| GTALens | **Ruled out:** behind a Cloudflare bot check |
+| GTACars.net | Site A until 2026-11-29, then **replaced:** it has no terms page, so the licence of its content was unknown |
+| GTA BOOM | Site A for P7 (CC BY-NC-SA 4.0). Fine to use; **dropped with the theme** |
+| GTA5-Mods.com | Site C (nothing against automated access or AI). Fine to use; **dropped with the theme** |
+| Rockstar Newswire | **Ruled out:** its Terms (§2.3) forbid using the content as "source material for … any Generative AI Tools", which is exactly what Phase 2 does |
+| Plebmasters Forge | **Ruled out:** the site owner's own section of robots.txt ends with `User-agent: *` / `Disallow: /`. A strict reading of the standard would let me in, but the owner clearly doesn't want crawlers |
 
-**Why the theme changed (2026-11-29, ADR 0014):** the brief needs one JavaScript-rendered site, and no compliant
-JavaScript-rendered GTA site was found. Jenkins & CI/CD automation has three real sites with permissive robots rules,
-including a JavaScript-rendered one. The generic pipeline was kept (crawl core, queue, cleaner, validator, versioning,
-incremental crawls); only the site-specific parts were replaced (P8).
+**Why I changed the theme (2026-11-29, ADR 0014):** the brief needs one JavaScript-rendered site, and I couldn't
+find a JavaScript-rendered GTA site that allowed crawling. Jenkins and CI/CD has three real sites that allow it,
+including a JavaScript-rendered one. The general parts of the crawler (crawl engine, queue, cleaning, validation,
+versioning, re-crawls) stayed as they were; only the parts specific to each site were replaced (P8).
 
-## 7.2 The Phase 2 compliance gate
+## 7.2 Rules for using the data in Phase 2
 
-A site's content may feed Phase 2 (RAG) only if: (1) robots.txt and the terms allow crawling it, checked and dated;
-(2) no clause forbids AI use or text and data mining; (3) every answer **cites the source page and its licence**, and
-forum posts, which have no stated licence, are used only as short quotes with the topic's link, never republished;
-(4) **nothing is used to train or fine-tune a model**; (5) personal data is minimised (forum handles only, no `/u/`
-pages); (6) use stays non-commercial and academic. All three sites pass points 1–2 (re-checked 2026-12-03); points
-3–6 are obligations on Phase 2.
+A site's content can be used in Phase 2 only if:
+
+1. robots.txt and the terms allow crawling it (checked, with dates);
+2. nothing forbids AI use or text and data mining;
+3. every answer **cites the source page and its licence**. Forum posts, which have no stated licence, may only be
+   quoted briefly with a link to the topic, never copied in bulk;
+4. **nothing is used to train or fine-tune a model**;
+5. personal data is kept to a minimum: forum usernames only, no profile pages;
+6. use stays non-commercial and academic.
+
+All three sites meet points 1 and 2 (checked again 2026-12-03). Points 3–6 are rules Phase 2 has to follow.
 
 # How the project was planned
 
-Every step had one written plan, approved before it was built, with a `## Changes` section recording what was done
-differently and why. Every decision has an ADR, and every change a CHANGELOG entry
-(index: `docs/plans/README.md`).
+Each step had a written plan that was approved before I started it. While implementing, I recorded in the plan
+anything I did differently, and why. Each design decision has an ADR, and each change has a CHANGELOG entry. The plan
+index is `docs/plans/README.md`.
 
-- **M1 Foundations:** P1 planning and decisions (ADRs 0001–0009); P2 skeleton, Docker Compose, CI.
-- **M2 Distributed crawl core:** P3 domain model and persistence; P4 crawl core and politeness (robots.txt, shared
-  rate limit, resilient fetch); P5 queue, workers and fault tolerance (quorum queues, retry tiers, DLQ, ack after
-  commit, demo scripts); P6 alignment (numbering, the benchmark site).
-- **M3 Content pipeline:** P7 cleaning, extraction, validation, versioning; P8 theme switch to Jenkins & CI/CD; P9 JS
-  rendering (Playwright) and pagination-aware depth.
-- **M4 Serving:** P10 API with JWT roles and full-text search; P11 web UI in Next.js.
-- **M5 Evaluation & delivery:** P12 benchmark and sample data; P13 this report and the video.
-- **M6 Bonus:** P14 autoscaling on queue length (planned, not done).
+- **M1 Foundations:** P1 planning and first decisions (ADRs 0001–0009); P2 project skeleton, Docker Compose and CI.
+- **M2 Distributed crawl core:** P3 data model and database; P4 polite crawling (robots.txt, shared rate limit,
+  retries); P5 queue, workers and fault tolerance (retry queues, dead-letter queue, confirm after saving, demo
+  scripts); P6 clean-up (numbering, the benchmark site).
+- **M3 Content pipeline:** P7 cleaning, extraction, validation and versioning; P8 the switch to the Jenkins theme;
+  P9 JavaScript rendering with Playwright, and depth that ignores pagination.
+- **M4 Serving:** P10 the API with roles and full-text search; P11 the Next.js web UI.
+- **M5 Evaluation and delivery:** P12 benchmark and sample data; P13 this report (the video follows after Phase 2).
+- **M6 Bonus:** P14 autoscaling based on queue length (not done).
 
 # Limitations and next steps
 
-- **Head-of-line blocking across sites** (ADR 0015). There is one task queue with prefetch 1. A worker holding a slow
-  site's task waits for that site's token while other sites' tasks queue behind it. Measured on 2026-11-30: Artifact
-  Hub took 12.1 min alone, but 47.5 min while sharing the queue with the other two sites. A queue per site, or
-  skipping tasks whose site has no token, would fix it.
-- **One RabbitMQ node:** quorum queues give durability, the delivery limit and at-least-once dead-lettering here, but
-  no replication. A production setup would run three nodes (ADR 0012).
-- **Queue-level retry delays aren't jittered** (fixed tiers); the shared rate limiter and the in-attempt jitter cover
-  what jitter would protect (ADR 0012).
-- **Browser cost not benchmarked:** the benchmark is HTTP only; the Chromium figures come from P9's measurements.
-- **3 Artifact Hub packages have a metrics snapshot without stars:** their rendered pages have no star control
-  (`data/sample/README.md`).
-- **Licences limit the export:** 9 Artifact Hub packages and every forum topic are exported as metadata and links only
-  (§7).
-- **Counters of unchanged forum topics** are refreshed only by a full crawl: a 304 carries no body, so an incremental
-  crawl takes no new snapshot.
-- **Autoscaling** on queue length (the bonus, P14) is not done.
+- **One slow site can hold up the others** (ADR 0015). All sites share one queue, and each worker holds one task at a
+  time. A worker waiting for its turn on a slow site can't help with the other sites in the meantime. On 2026-11-30,
+  Artifact Hub took 12.1 min when crawled alone, but 47.5 min when crawled together with the other two sites. A queue
+  per site, or skipping tasks for a site that isn't ready, would fix this.
+- **One RabbitMQ server:** the queues survive restarts, but there's no copy on a second server. A production setup
+  would use three (ADR 0012).
+- **Retry delays are fixed,** with no randomness. The shared rate limit and the random pauses within an attempt
+  already prevent bursts (ADR 0012).
+- **Browser workers weren't benchmarked:** the benchmark uses plain HTTP, and the Chromium numbers come from P9.
+- **3 Artifact Hub packages have no star count:** their pages have no star button (`data/sample/README.md`).
+- **Licences limit what I can publish:** 9 Artifact Hub packages and all forum topics are exported as details and
+  links only (§7).
+- **Counters on unchanged forum topics** only update on a full crawl: a 304 response has no content, so a re-crawl
+  can't read new counts.
+- **Autoscaling** based on queue length (the bonus, P14) isn't done.
 
 # Appendix A: Brief coverage checklist
 
-One row per graded area and deliverable: where it is shown and what backs it up. Video times are the planned segment
-times (`docs/report/video-script.md`); VIDEO_TIMES_PENDING marks them until the recording is checked.
+Where each part of the brief is covered in this report and in the repository. The video will be recorded at the end
+of Phase 2, following `docs/report/video-script.md`.
 
-| Requirement | Report | Video | Evidence in the repository |
-|------------------|--------|--------|----------------------------------------|
-| Three real sites: static, JavaScript-rendered, paginated 500+ pages | §1 | 0:00, 1:30 | README "Target sites"; P12 live crawl: 600 forum pages (P12 plan, Changes); `data/sample/` (182 / 136 / 552 documents) |
-| Distributed workers on a shared queue; scale up | §2.1, §6.3 | 1:30 | `docker compose up -d --scale worker=4`; `docs/benchmark/` |
-| A URL's life, retries and the DLQ | §2.3 | 3:00 | `url-lifecycle.mmd`; `ProcessCrawlTask.cs`, `RetryPolicy.cs`; ADR 0012 |
-| Worker crash: nothing lost, nothing duplicated | §3 | 3:00 | `evidence/demo-worker-kill.txt`; `RabbitMqConsumerTests.cs`, `PostgresCrawlStoreTests.cs` (CI) |
-| Timeout, 429, permanent failure → DLQ → retry | §6.2 | 3:00 | `evidence/demo-timeout.txt`, `demo-429.txt`, `demo-dlq.txt` |
-| Politeness: robots.txt, shared rate limit, User-Agent with contact | §2.3, §6.2, §7 | 1:30 | `docs/benchmark/check-rate.txt` (PASS); `docs/compliance/sites.md`; ADR 0011 |
-| JavaScript rendering | §1, §6.2 | 1:30 | `evidence/demo-browser.txt`; ADR 0015 |
-| Structured storage, versions, change detection, removed pages | §4 | 6:00 | `evidence/demo-versioning.txt`; `data/sample/README.md` (forum topics with version 2); ADRs 0009, 0010, 0013 |
-| Incremental re-crawl | §4.1 | 6:00 | `data/sample/README.md` (550 of 600 pages answered 304) |
-| API with roles, search | §4, §5 | 7:30 | `tests/Scraper.Api.Tests` (auth × role matrix); ADRs 0008, 0016 |
-| Web UI | §5 | 7:30 | `docs/screenshots/`; Playwright E2E in CI (`src/Scraper.Web/e2e/`); ADR 0017 |
-| Technology choices with alternatives | §5 | n/a | ADRs 0001–0017 |
-| Benchmark: 1/2/4 workers, where it flattens, why | §6.3 | 9:00 | `docs/benchmark/README.md`, `summary.csv`, `scaling.png` |
-| Compliance per site; how the sites were chosen | §7 | n/a | `docs/compliance/sites.md` (dated checks, theme history, Phase 2 gate) |
-| Sample data with licences | §7 | n/a | `data/sample/*.json`, `data/sample/README.md` |
-| Repository link, CI passing | §0 | 0:00 | <https://github.com/alihammoud17/web-scraper>, `.github/workflows/ci.yml` |
-| One-command start | §2.1 | 0:30 | README "Getting started"; `docker-compose.yml` |
-| Report (PDF) | this file | n/a | `docs/report/report.pdf`, built by `scripts/build-report.sh` |
-| Narrated video, at most 10 minutes | §0 | all | VIDEO_LINK_PENDING; `docs/report/video-script.md` |
-| **Bonus:** autoscaling on queue length | Limitations | n/a | **Not done** (P14) |
+| Requirement | Report | Evidence in the repository |
+|------------------|--------|------------------------------------------------|
+| Three real sites: static, JavaScript-rendered, paginated with 500+ pages | §1 | README "Target sites"; P12 live crawl: 600 forum pages (P12 plan, Changes); `data/sample/` (182, 136 and 552 documents) |
+| Several workers on a shared queue; adding workers | §2.1, §6.3 | `docker compose up -d --scale worker=4`; `docs/benchmark/` |
+| A URL's life, retries and the dead-letter queue | §2.3 | `url-lifecycle.mmd`; `ProcessCrawlTask.cs`, `RetryPolicy.cs`; ADR 0012 |
+| Worker crash: nothing lost or duplicated | §3 | `evidence/demo-worker-kill.txt`; `RabbitMqConsumerTests.cs`, `PostgresCrawlStoreTests.cs` (in CI) |
+| Timeout, 429, permanent failure and retry from the dead-letter queue | §6.2 | `evidence/demo-timeout.txt`, `demo-429.txt`, `demo-dlq.txt` |
+| Polite crawling: robots.txt, a shared rate limit, a User-Agent with contact details | §2.3, §6.2, §7 | `docs/benchmark/check-rate.txt` (PASS); `docs/compliance/sites.md`; ADR 0011 |
+| JavaScript rendering | §1, §6.2 | `evidence/demo-browser.txt`; ADR 0015 |
+| Structured storage, versions, change detection, removed pages | §4 | `evidence/demo-versioning.txt`; `data/sample/README.md` (forum topics with a version 2); ADRs 0009, 0010, 0013 |
+| Re-crawls that skip unchanged pages | §4.1 | `data/sample/README.md` (550 of 600 pages answered 304) |
+| API with roles, and search | §4, §5 | `tests/Scraper.Api.Tests` (every endpoint tested for each role); ADRs 0008, 0016 |
+| Web UI | §5 | `docs/screenshots/`; end-to-end tests in CI (`src/Scraper.Web/e2e/`); ADR 0017 |
+| Technology choices with alternatives | §5 | ADRs 0001–0017 |
+| Benchmark with 1, 2 and 4 workers: where the gains stop and why | §6.3 | `docs/benchmark/README.md`, `summary.csv`, `scaling.png` |
+| Compliance per site, and how the sites were chosen | §7 | `docs/compliance/sites.md` (dated checks, theme history, Phase 2 rules) |
+| Sample data with licences | §7 | `data/sample/*.json`, `data/sample/README.md` |
+| Repository link, CI passing | §0 | <https://github.com/alihammoud17/web-scraper>, `.github/workflows/ci.yml` |
+| Starting everything with one command | §2.1 | README "Getting started"; `docker-compose.yml` |
+| Report (PDF) | this document | `docs/report/report.pdf`, built by `scripts/build-report.sh` |
+| Narrated video, 10 minutes at most | §0 | **After Phase 2**; script ready in `docs/report/video-script.md` |
+| **Bonus:** autoscaling based on queue length | Limitations | **Not done** (P14) |
