@@ -19,7 +19,7 @@ cite source and licence, never bypass a bot challenge, never crawl Artifact Hub 
 including the **Phase 2 compliance gate**.
 
 Stack: .NET 10 / C# 14, ASP.NET Core minimal API, Worker Service; web UI in Next.js 16 (TypeScript, Node 26, pnpm;
-P11, replacing the never-built Blazor app the brief prefers; ADR 0017 supersedes ADR 0006), RabbitMQ 4 (quorum queues + DLX) via raw `RabbitMQ.Client` 7 (no MassTransit), Redis,
+P11, replacing the never-built Blazor app chosen in P1; the brief leaves the framework open; ADR 0017 supersedes ADR 0006), RabbitMQ 4 (quorum queues + DLX) via raw `RabbitMQ.Client` 7 (no MassTransit), Redis,
 PostgreSQL 17 + EF Core (Npgsql), Microsoft.Playwright (worker only), AngleSharp, xUnit (plain
 asserts, **no FluentAssertions**), GitHub Actions. Auth (P10, ADR 0008): API-issued JWT with `admin` /
 `viewer` roles, users seeded (PBKDF2 hashes) by the migrator from env vars. Search (P10, ADR 0016): PostgreSQL `tsvector`

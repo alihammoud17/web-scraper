@@ -28,7 +28,7 @@ and shipped as its own container (`web`, port 8081).
 
 ## Rejected alternatives
 - **Blazor Web App (ADR 0006).** It keeps one language, but Interactive Server holds a SignalR circuit per tab and its
-  component and testing ecosystem is far smaller. The brief prefers Blazor in wording only; it doesn't require it. With
+  component and testing ecosystem is far smaller. The brief leaves the framework open ("a framework of your choice"); Blazor was our own P1 choice. With
   the API finished and typed through OpenAPI, sharing C# DTOs no longer outweighs a mature UI stack.
 - **A browser-only SPA (React + Vite).** The token would have to live in the browser (memory or storage), which is what
   the BFF avoids, and every page would need client-side data loading.
@@ -40,3 +40,8 @@ and shipped as its own container (`web`, port 8081).
 - `Scraper.Contracts` is shared with the UI through the OpenAPI document, not by project reference (ADR 0007's note).
 - The Blazor template project is gone; the architecture test no longer lists a .NET web project.
 - One more secret (`SESSION_SECRET`, at least 32 characters) in `.env` and compose.
+
+## Notes
+- **2026-12-03 (P13): wording corrected.** "Rejected alternatives" said the brief prefers Blazor. It doesn't: the brief
+  asks for a web UI in "a framework of your choice". Blazor was our own choice in P1 (ADR 0006). The decision and its
+  reasons are unchanged; README and CLAUDE.md were corrected the same way.

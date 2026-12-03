@@ -48,7 +48,7 @@ Read: `CLAUDE.md`, `docs/plans/README.md`, ADRs 0001–0017, `docs/compliance/si
     window. Update the dates in `sites.md`.
   - Done when `grep -n "TODO" docs/compliance/sites.md` finds nothing.
 
-- [ ] **3. `docs: correct the Blazor wording and the ack order in the crawl diagram`**
+- [x] **3. `docs: correct the Blazor wording and the ack order in the crawl diagram`**
   - CLAUDE.md, README:140 and ADR 0017 get the corrected wording. ADR 0017 also gets a dated Notes entry saying what
     was corrected.
   - README's "How a crawl works" gets the right order: commit, publish the children, ack.
@@ -284,3 +284,9 @@ No unit, integration or E2E tests are added (no code changes). The plan's verifi
   - The P12 heading also names fix PR #12 (`[P12 · M5] Benchmark & sample data: 2026-12-03 (PR #11, fix PR #12)`),
     because the browser-deadline fix in `Unreleased` was merged as PR #12 during P12, the same way P11's heading names
     its fix PR #10.
+- **2026-12-03: Step 3, Blazor wording and ack order.**
+  - Committed before step 2: step 2 waits for the user's decision on the forum licence (outcome b, "unclear"), and
+    step 3 doesn't depend on it.
+  - README's crawl diagram gained a step "mark the child URLs seen" (Redis) between the commit and the publish, since
+    that's what `CompleteAsync` does; the publish is labelled "(confirmed)".
+  - ADR 0017 had no Notes section; one was added for the dated correction.
