@@ -2,7 +2,7 @@
   "site": "jenkins-io",
   "name": "jenkins.io",
   "baseUrl": "https://www.jenkins.io/",
-  "exportedAt": "2026-12-02T16:28:41Z",
+  "exportedAt": "2026-12-03T09:49:32Z",
   "notice": "Content © Jenkins project, licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Each document links its source page. ShareAlike: this file is released under CC BY-SA 4.0 as well. Extracted and restructured (blocks, links, concepts) by the Distributed Web Scraper project.",
   "documentCount": 182,
   "documents": [

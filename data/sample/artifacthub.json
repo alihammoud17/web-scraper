@@ -2,7 +2,7 @@
   "site": "artifacthub",
   "name": "Artifact Hub",
   "baseUrl": "https://artifacthub.io/",
-  "exportedAt": "2026-12-02T16:28:41Z",
+  "exportedAt": "2026-12-03T09:49:32Z",
   "notice": "Package READMEs and metadata belong to their publishers. Each document credits the publisher and repository, names the package's own licence with its SPDX URL, and links the package page on Artifact Hub (artifacthub.io). When the publisher states no licence, the licence of the package's source repository is used, from a hand-checked list (docs/compliance/artifacthub-repository-licences.csv in the project; \"licenseSource\": \"repository\", with the LICENSE file and the check date). Packages with neither are included as metadata and link only, without their README text. Licence texts: see each licenseUrls entry. Extracted and restructured (blocks, links) by the Distributed Web Scraper project.",
   "documentCount": 136,
   "documents": [

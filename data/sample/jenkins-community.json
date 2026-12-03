@@ -2,7 +2,7 @@
   "site": "jenkins-community",
   "name": "Jenkins community forum",
   "baseUrl": "https://community.jenkins.io/",
-  "exportedAt": "2026-12-02T16:28:41Z",
+  "exportedAt": "2026-12-03T09:49:32Z",
   "notice": "Posts © their authors on community.jenkins.io, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) as stated by the Linux Foundation Terms of Use (https://www.linuxfoundation.org/legal/terms). Each document links its topic and credits every post author by handle. Extracted and restructured by the Distributed Web Scraper project.",
   "documentCount": 552,
   "documents": [
@@ -21383,7 +21383,7 @@
       "status": "active",
       "firstSeenAt": "2026-12-02T15:50:32.651889+00:00",
       "removedAt": null,
-      "currentVersion": 1,
+      "currentVersion": 2,
       "concepts": [
         "agent"
       ],
@@ -21737,6 +21737,288 @@
               "text": "Also worth checking Task Scheduler for that script — if it’s on a 7-hour trigger, the timing should line up exactly with the drops in the agent log. And no WinDbg needed for that part, just the timestamps."
             }
           ]
+        },
+        {
+          "number": 2,
+          "contentHash": "aebd99e823219a410444923963a952c7bee0f80675786c4236614943a8024c30",
+          "capturedAt": "2026-12-03T09:19:55.966971+00:00",
+          "title": "Connection Issue Between Jenkins Server and Windows Agent",
+          "publishedAt": "2024-08-31T09:25:06+00:00",
+          "siteFields": {
+            "site": "jenkins-community",
+            "tags": [],
+            "category": "Using Jenkins",
+            "createdAt": "2024-08-31T09:25:06+00:00",
+            "authorHandle": "Zehra",
+            "acceptedAnswerPost": null
+          },
+          "blocks": [
+            {
+              "ordinal": 0,
+              "type": "heading",
+              "text": "#1 · Zehra · 2024-08-31",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 1,
+              "type": "paragraph",
+              "text": "Hi, I’m facing issue with a Jenkins agent running on a Windows 2022 machine is intermittently disconnecting from the Jenkins server. The agent initially connects successfully, but the connection is terminated after a short period. The error messages on both the server and agent indicate connection issues, but the exact cause remains unclear."
+            },
+            {
+              "ordinal": 2,
+              "type": "paragraph",
+              "text": "Windows Logs: jenkins-agent.err.log: Aug 31, 2024 8:05:24 AM io.jenkins.remoting.shaded.org.glassfish.tyrus.container.jdk.client.ClientFilter processError SEVERE: Connection error has occurred java.io.IOException: The I/O operation has been aborted because of either a thread exit or an application request ** at java.base/sun.nio.ch.Iocp.translateErrorToIOException(Iocp.java:299)** ** at java.base/sun.nio.ch.Iocp$EventHandlerTask.run(Iocp.java:389)** ** at java.base/java.lang.Thread.run(Thread.java:840)**"
+            },
+            {
+              "ordinal": 3,
+              "type": "paragraph",
+              "text": "Aug 31, 2024 8:05:24 AM hudson.remoting.Launcher$CuiListener status INFO: Read side closed Aug 31, 2024 8:05:24 AM hudson.remoting.Launcher$CuiListener status INFO: Terminated Aug 31, 2024 8:05:35 AM hudson.remoting.Launcher$CuiListener status INFO: Performing onReconnect operation. Aug 31, 2024 8:05:35 AM jenkins.slaves.restarter.JnlpSlaveRestarterInstaller$EngineListenerAdapterImpl onReconnect INFO: Restarting agent via jenkins.slaves.restarter.WinswSlaveRestarter@24a85935 Aug 31, 2024 8:05:37 AM org.jenkinsci.remoting.engine.WorkDirManager initializeWorkDir INFO: Using C:\\jenkins\\remoting as a remoting work directory Aug 31, 2024 8:05:37 AM org.jenkinsci.remoting.engine.WorkDirManager setupLogging INFO: Both error and output logs will be printed to C:\\jenkins\\remoting Aug 31, 2024 8:05:37 AM hudson.remoting.Launcher createEngine INFO: Setting up agent: itf-ja48asuc-95 Aug 31, 2024 8:05:37 AM hudson.remoting.Engine startEngine INFO: Using Remoting version: 3248.3250.v3277a_8e88c9b_ Aug 31, 2024 8:05:37 AM org.jenkinsci.remoting.engine.WorkDirManager initializeWorkDir INFO: Using C:\\jenkins\\remoting as a remoting work directory Aug 31, 2024 8:05:37 AM hudson.remoting.Launcher$CuiListener status INFO: WebSocket connection open Aug 31, 2024 8:05:37 AM hudson.remoting.Launcher$CuiListener status INFO: Connected"
+            },
+            {
+              "ordinal": 4,
+              "type": "paragraph",
+              "text": "In jenkins console log: Cannot contact : hudson.remoting.ChannelClosedException: Channel “hudson.remoting.Channel@1a8e489b:”: Remote call on failed. The channel is closing down or has closed down"
+            },
+            {
+              "ordinal": 5,
+              "type": "paragraph",
+              "text": "On jenkins Machine: JENKINS_HOME/logs/slaves/machine/agent.log Inbound agent connected from 10.228.200.21 Remoting version: 3248.3250.v3277a_8e88c9b_ Launcher: JNLPLauncher Communication Protocol: WebSocket This is a Windows agent Agent successfully connected and online ERROR: Connection terminated java.nio.channels.ClosedChannelException at jenkins.agents.WebSocketAgents$Session.closed(WebSocketAgents.java:157) at jenkins.websocket.WebSockets$1.onWebSocketClose(WebSockets.java:99) at jenkins.websocket.WebSockets$1.onWebSocketError(WebSockets.java:105) at jenkins.websocket.Jetty10Provider$2.onWebSocketError(Jetty10Provider.java:174) at Jenkins Main ClassLoader//org.eclipse.jetty.websocket.common.JettyWebSocketFrameHandler.onError(JettyWebSocketFrameHandler.java:261) at Jenkins Main ClassLoader//org.eclipse.jetty.websocket.core.internal.WebSocketCoreSession.lambda$closeConnection$2(WebSocketCoreSession.java:284) at Jenkins Main ClassLoader//org.eclipse.jetty.server.handler.ContextHandler.handle(ContextHandler.java:1469) at Jenkins Main ClassLoader//org.eclipse.jetty.server.handler.ContextHandler.handle(ContextHandler.java:1488) at Jenkins Main ClassLoader//org.eclipse.jetty.websocket.core.server.internal.AbstractHandshaker$1.handle(AbstractHandshaker.java:212) at Jenkins Main ClassLoader//org.eclipse.jetty.websocket.core.internal.WebSocketCoreSession.closeConnection(WebSocketCoreSession.java:284) at Jenkins Main ClassLoader//org.eclipse.jetty.websocket.core.internal.WebSocketCoreSession.onEof(WebSocketCoreSession.java:254) at Jenkins Main ClassLoader//org.eclipse.jetty.websocket.core.internal.WebSocketConnection.fillAndParse(WebSocketConnection.java:491) at Jenkins Main ClassLoader//org.eclipse.jetty.websocket.core.internal.WebSocketConnection.onFillable(WebSocketConnection.java:349) at Jenkins Main ClassLoader//org.eclipse.jetty.io.AbstractConnection$ReadCallback.succeeded(AbstractConnection.java:314) at Jenkins Main ClassLoader//org.eclipse.jetty.io.FillInterest.fillable(FillInterest.java:100) at Jenkins Main ClassLoader//org.eclipse.jetty.io.SelectableChannelEndPoint$1.run(SelectableChannelEndPoint.java:53) at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.strategy.AdaptiveExecutionStrategy.runTask(AdaptiveExecutionStrategy.java:421) at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.strategy.AdaptiveExecutionStrategy.consumeTask(AdaptiveExecutionStrategy.java:390) at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.strategy.AdaptiveExecutionStrategy.tryProduce(AdaptiveExecutionStrategy.java:277) at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.strategy.AdaptiveExecutionStrategy.run(AdaptiveExecutionStrategy.java:199) at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.ReservedThreadExecutor$ReservedThread.run(ReservedThreadExecutor.java:411) at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.QueuedThreadPool.runJob(QueuedThreadPool.java:969) at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.doRunJob(QueuedThreadPool.java:1194) at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1149) at java.base/java.lang.Thread.run(Thread.java:840) ERROR: Connection terminated"
+            },
+            {
+              "ordinal": 6,
+              "type": "heading",
+              "text": "#2 · mushon-okami · 2024-09-02",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 7,
+              "type": "paragraph",
+              "text": "upgrade to the latest Long-Term Support (LTS) version of Jenkins and utilize SSH to connect the agent."
+            },
+            {
+              "ordinal": 8,
+              "type": "paragraph",
+              "text": "The issue might be related to network configuration or firewall settings. Ensure that the network configuration between the machines is consistent and that the firewall rules are the same on both Jenkins controllers. Additionally, it could be linked to an existing issue tracked in Jenkins Jira."
+            },
+            {
+              "ordinal": 9,
+              "type": "paragraph",
+              "text": "To resolve the issue of Jenkins agent on Windows intermittently disconnecting, you can try changing the TCP parameters in the registry as described in the CloudBees troubleshooting guide and then restart the machine. This solution was found effective for a similar issue."
+            },
+            {
+              "ordinal": 10,
+              "type": "paragraph",
+              "text": "also look at this -"
+            },
+            {
+              "ordinal": 11,
+              "type": "paragraph",
+              "text": "also make agene online as much as possible you can do that from here: Navigate to Jenkins >> Manage Jenkins >> Manage Nodes >> your node >> Configure. Change the Availability setting from ‘Take this agent online when in demand, and offline when idle’ to ‘Keep this agent online as much as possible’."
+            },
+            {
+              "ordinal": 12,
+              "type": "heading",
+              "text": "#3 · Zehra · 2024-09-28",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 13,
+              "type": "paragraph",
+              "text": "Hi @mushon-okami,"
+            },
+            {
+              "ordinal": 14,
+              "type": "paragraph",
+              "text": "Thanks for your response. I’ve tried and checked all the points you suggested, but unfortunately, none of them have resolved the issue."
+            },
+            {
+              "ordinal": 15,
+              "type": "paragraph",
+              "text": "The jobs are working correctly with Windows 2019 agents, but we are encountering problems specifically with the Windows 2022 agents. Everything was working fine prior to upgrading to the latest Jenkins LTS version. However, after the upgrade, the issue started appearing within 2-3 days. Even tried downgrading to previous working version but same issue persists"
+            },
+            {
+              "ordinal": 16,
+              "type": "heading",
+              "text": "#4 · barath_jk · 2025-02-05",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 17,
+              "type": "paragraph",
+              "text": "Hi Zehra,"
+            },
+            {
+              "ordinal": 18,
+              "type": "paragraph",
+              "text": "Do you have the fix for agents are getting disconnected in windows 2022 agents? Is it issue with the network or methods of connection between agent and controller…"
+            },
+            {
+              "ordinal": 19,
+              "type": "paragraph",
+              "text": "Thanks in advance!"
+            },
+            {
+              "ordinal": 20,
+              "type": "heading",
+              "text": "#5 · Monishguru · 2026-11-16",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 21,
+              "type": "paragraph",
+              "text": "@barath_jk @zehra by any chance, did you get the root cause and fix for this issue"
+            },
+            {
+              "ordinal": 22,
+              "type": "heading",
+              "text": "#6 · krotname · 2026-11-18",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 23,
+              "type": "paragraph",
+              "text": "Both logs already identify the transport as WebSocket: the agent reports WebSocket connection open, and the controller says Communication Protocol: WebSocket. The inbound TCP agent port is therefore not the connection shown in this trace."
+            },
+            {
+              "ordinal": 24,
+              "type": "paragraph",
+              "text": "The controller’s ClosedChannelException records the closed connection; it does not by itself identify which side initiated the failure. I would line up the controller and any reverse-proxy logs with the first agent error at 08:05:24, before the reconnect at 08:05:37. If a proxy is involved, comparing the same WebSocket launch through a direct controller URL on a permitted internal route would help isolate that extra hop."
+            },
+            {
+              "ordinal": 25,
+              "type": "paragraph",
+              "text": "For the Windows 2019/2022 comparison, keep the controller, agent.jar, Java version and launch method identical. Since reverting the Jenkins version did not remove the problem, the timing of the LTS upgrade alone does not establish the cause. Changing TCP registry settings before identifying the failing hop would add another variable."
+            },
+            {
+              "ordinal": 26,
+              "type": "heading",
+              "text": "#7 · lazarinelaker316 · 2026-11-18",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 27,
+              "type": "paragraph",
+              "text": "The Iocp “operation aborted” error on Windows often means the local socket/JVM was closed rather than a clean proxy timeout. Since the log shows WinswSlaveRestarter, check the winsw service log and Windows Event Viewer at 08:05:24 for a service stop or crash, and confirm only one agent JVM is running. If those are clean, a packet capture on the agent for the 08:05:24–08:05:37 window should show whether the FIN/RST comes from the controller, a proxy, or the local process."
+            },
+            {
+              "ordinal": 28,
+              "type": "heading",
+              "text": "#8 · r-asiebert · 2026-11-30",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 29,
+              "type": "paragraph",
+              "text": "Since this thread has been bumped recently I’ll add I’ve been investigating a similar issue with WebSocket agents on Windows Server and desktop, seen with both the latest version (2.580.2 on Java 25) and older ones."
+            },
+            {
+              "ordinal": 30,
+              "type": "paragraph",
+              "text": "In our case the agents connection gets interrupted nearly every 7 hours (6h59m55s) with an error identical to OP and breaking ongoing builds:"
+            },
+            {
+              "ordinal": 31,
+              "type": "code",
+              "text": "Nov 30, 2026 1:37:53 P.M. io.jenkins.remoting.shaded.org.glassfish.tyrus.container.jdk.client.ClientFilter processError\nSEVERE: Connection error has occurred\njava.io.IOException: The I/O operation has been aborted because of either a thread exit or an application request\n\tat java.base/sun.nio.ch.Iocp.translateErrorToIOException(Iocp.java:299)\n\tat java.base/sun.nio.ch.Iocp$EventHandlerTask.run(Iocp.java:389)\n\tat java.base/java.lang.Thread.run(Thread.java:1474)\n\tat java.base/jdk.internal.misc.InnocuousThread.run(InnocuousThread.java:148)\n\nNov 30, 2026 1:37:53 P.M. hudson.remoting.Engine$1AgentEndpoint onClose\nFINE: onClose: CloseReason[1006,Closed abnormally.]\nNov 30, 2026 1:37:53 P.M. hudson.remoting.Launcher$CuiListener status\nINFO: Read side closed\nNov 30, 2026 1:37:53 P.M. io.jenkins.remoting.shaded.org.glassfish.tyrus.core.TyrusRemoteEndpoint close\nFINE: Close public void close(CloseReason cr): CloseReason[1000]\nNov 30, 2026 1:37:53 P.M. hudson.remoting.Launcher$CuiListener status\nINFO: Terminated\nNov 30, 2026 1:37:53 P.M. hudson.remoting.Launcher$CuiListener status\nINFO: Performing onReconnect operation.\nNov 30, 2026 1:37:53 P.M. hudson.remoting.Launcher$CuiListener status\nINFO: onReconnect operation completed.\nNov 30, 2026 1:37:53 P.M. hudson.slaves.ChannelPinger$2 onClosed\nFINE: Terminating ping thread for AGENT-NAME\nNov 30, 2026 1:37:53 P.M. hudson.remoting.PingThread run\nFINE: Ping thread for channel hudson.remoting.Channel@182afd4a:AGENT-NAME is interrupted. Terminating"
+            },
+            {
+              "ordinal": 32,
+              "type": "paragraph",
+              "text": "Difference to OP is our agent reconnects. The next verbose logs just show the new connection being established. And from running the agent with \"-Djavax.net.debug=ssl\":"
+            },
+            {
+              "ordinal": 33,
+              "type": "code",
+              "text": "javax.net.ssl|DEBUG|64| tyrus-jdk-client-6|2026-11-30 13:37:13.054 GMT-07:00|SSLEngineInputRecord.java:213|READ: TLSv1.2 application_data, length = 19  ✅\njavax.net.ssl|DEBUG|64| tyrus-jdk-client-6|2026-11-30 13:37:13.054 GMT-07:00|SSLEngineOutputRecord.java:279|WRITE: TLSv1.3 application_data, length = 6  ✅\njavax.net.ssl|DEBUG|84| tyrus-jdk-client-8|2026-11-30 13:37:43.053 GMT-07:00|SSLEngineInputRecord.java:213|READ: TLSv1.2 application_data, length = 19  ✅\njavax.net.ssl|DEBUG|84| tyrus-jdk-client-8|2026-11-30 13:37:43.053 GMT-07:00|SSLEngineOutputRecord.java:279|WRITE: TLSv1.3 application_data, length = 6  ✅\njavax.net.ssl|DEBUG|84| tyrus-jdk-client-8|2026-11-30 13:37:43.053 GMT-07:00|SSLEngineOutputRecord.java:279|WRITE: TLSv1.3 application_data, length = 6\njavax.net.ssl|ALL|A4| tyrus-jdk-client-10|2026-11-30 13:37:53.057 GMT-07:00|SSLEngineImpl.java:823|Closing outbound of SSLEngine\njavax.net.ssl|WARNING|A4| tyrus-jdk-client-10|2026-11-30 13:37:53.057 GMT-07:00|SSLEngineOutputRecord.java:182|outbound has closed, ignore outbound application data\njavax.net.ssl|DEBUG|A4| tyrus-jdk-client-10|2026-11-30 13:37:53.058 GMT-07:00|SSLEngineOutputRecord.java:529|WRITE: TLSv1.3 alert, length = 2"
+            },
+            {
+              "ordinal": 34,
+              "type": "paragraph",
+              "text": "After getting those debug logs and packet captures it seems:"
+            },
+            {
+              "ordinal": 35,
+              "type": "list",
+              "items": [
+                "The agent is “cleanly” closing the TCP /Websocket connection: it sends a TLS alert with close_notify to the server (then normal closure: server replies with TCP ACK, FIN, then same from client, then server final ACK).",
+                "Edit: this isn’t quite ‘clean’ as it interrupts the WebSocket connection as suggested by the log CloseReason[1006,Closed abnormally.] (Websocket error codes)",
+                "In all the traces I got, it happens nearly exactly 10 seconds after the last WebSocket ping-pong while these are typically 30s apart.",
+                "Process Monitor suggests a couple threads always exits at the start of this sequence; in one instance it’s a couple of generic tyrus-jdk-client-* threads ending when their parent thread \"InnocuousThread-1\" throws that Win32 error code 995 with Iocp.translateErrorToIOException(). Then new threads are spawned to close the connection."
+              ],
+              "ordered": false
+            },
+            {
+              "ordinal": 36,
+              "type": "paragraph",
+              "text": "There’s a good chance this isn’t caused by Jenkins though that Java stack obscures the trigger/root cause. There might not even be any network problem since it can TLS-close the socket afterwards!"
+            },
+            {
+              "ordinal": 37,
+              "type": "paragraph",
+              "text": "In our case there is a strong correlation with one specific Microsoft Defender script running at exactly the same time with identical cadence (seen on multiple affected machines). It also doesn’t matter when the Jenkins agent was launched; minutes, hours, or days before."
+            },
+            {
+              "ordinal": 38,
+              "type": "paragraph",
+              "text": "I’ll keep investigating (it’s fun waiting 7h between occurrences) but will take any advice that’s hopefully not “run WinDbg”"
+            },
+            {
+              "ordinal": 39,
+              "type": "heading",
+              "text": "#9 · lazarbukejlovic330 · 2026-12-02",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 40,
+              "type": "paragraph",
+              "text": "That 7-hour regularity plus the Defender script at the same time is a strong lead — I wouldn’t chase the Jenkins side much further until that one’s ruled out."
+            },
+            {
+              "ordinal": 41,
+              "type": "paragraph",
+              "text": "If you can, try adding the agent’s work directory and the Java process to Defender exclusions on one affected machine as a test, just for a day. If the disconnects stop on that machine and keep happening on the others, you’ve found it."
+            },
+            {
+              "ordinal": 42,
+              "type": "paragraph",
+              "text": "Also worth checking Task Scheduler for that script — if it’s on a 7-hour trigger, the timing should line up exactly with the drops in the agent log. And no WinDbg needed for that part, just the timestamps."
+            },
+            {
+              "ordinal": 43,
+              "type": "heading",
+              "text": "#10 · r-asiebert · 2026-12-02",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 44,
+              "type": "paragraph",
+              "text": "That’s where I depart from OP’s report. Before I do: it can be argued the agent should recover from such connection blips without failing builds as ongoing “durable” tasks are supposed to survive such events, like controller restarts. But I need more data on our end about those failures."
+            },
+            {
+              "ordinal": 45,
+              "type": "paragraph",
+              "text": "Our correlation with MS Defender is indeed very strong, though I don’t have a clear cause-to-effect trace."
+            },
+            {
+              "ordinal": 46,
+              "type": "list",
+              "items": [
+                "This script runs every 7 hours on affected nodes: C:\\ProgramData\\Microsoft\\Windows Defender Advanced Threat Protection\\DataCollection\\<some versioned folder>\\0e3d6d2d-06cc-486d-9465-9ef3bee75444.ps1",
+                "No trace of this or any Defender stuff in Task Scheduler / schtasks, or anything else scheduled at the same times.",
+                "Interestingly, the script runs OpenHandleCollector.exe from the same folder (temporary and proprietary EXE). ProcMon shows it scans a lot of JARs, including the agent’s. That very EXE made the news years ago when it got flagged as malware while scanning for Log4Shell. It doesn’t scan only JARs but it certainly seems very Java-oriented.",
+                "Sampled non-affected nodes either have something wrong with MDE, or their agents are not using WebSocket (legacy TCP port or SSH; those methods have other problems).",
+                "Roughly 30 seconds later the agent runs into that Win32 error 995.",
+                "The Powershell script runs for about a minute total, so Jenkins is affected in the middle of it.",
+                "Defender exclusions (on java.exe process + JDK folder + agent folder) didn’t work."
+              ],
+              "ordered": false
+            },
+            {
+              "ordinal": 47,
+              "type": "paragraph",
+              "text": "Ultimately we’ll likely take this to Microsoft Support, but from experience we need more substance for them to chew on. It could be something else in Defender. I’m also hoping to find why such events can break steps running on the agent."
+            }
+          ]
         }
       ],
       "metrics": [
@@ -21744,6 +22026,11 @@
           "capturedAt": "2026-12-02T15:50:32.651889+00:00",
           "likes": 1,
           "replies": 8
+        },
+        {
+          "capturedAt": "2026-12-03T09:19:55.966971+00:00",
+          "likes": 1,
+          "replies": 9
         }
       ]
     },
@@ -110794,7 +111081,7 @@
       "status": "active",
       "firstSeenAt": "2026-12-02T15:50:02.480404+00:00",
       "removedAt": null,
-      "currentVersion": 1,
+      "currentVersion": 2,
       "concepts": [
         "github"
       ],
@@ -110870,6 +111157,10 @@
         {
           "url": "https://community.jenkins.io/t/introduction-gsoc-2026/35939",
           "text": "Introduction - GSoC-2026"
+        },
+        {
+          "url": "https://community.jenkins.io/t/introduction-starting-my-jenkins-contribution-journey-gsoc-2027/37667",
+          "text": "Introduction — Starting My Jenkins Contribution Journey | GSoC 2027"
         },
         {
           "url": "https://community.jenkins.io/t/need-guidance-to-start-contributing-as-a-beginner-gsoc-2026/35923",
@@ -111025,6 +111316,141 @@
               "text": "Thanks, this is really helpful! Will check these out and get started."
             }
           ]
+        },
+        {
+          "number": 2,
+          "contentHash": "ac57eee20f01242ef69b887bc7de0fbc467160c41de0575a3742cab0f64ec828",
+          "capturedAt": "2026-12-03T09:19:35.87942+00:00",
+          "title": "Introduction: Laraib Tariq, interested in contributing (GSoC 2027)",
+          "publishedAt": "2026-12-01T15:35:54+00:00",
+          "siteFields": {
+            "site": "jenkins-community",
+            "tags": [],
+            "category": "GSoC",
+            "createdAt": "2026-12-01T15:35:54+00:00",
+            "authorHandle": "laraibtariq1303",
+            "acceptedAnswerPost": null
+          },
+          "blocks": [
+            {
+              "ordinal": 0,
+              "type": "heading",
+              "text": "#1 · laraibtariq1303 · 2026-12-01",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 1,
+              "type": "paragraph",
+              "text": "Hello everyone,"
+            },
+            {
+              "ordinal": 2,
+              "type": "paragraph",
+              "text": "My name is Laraib Tariq. I am a fourth-year BS Computer Science student at Govt. Post Graduate College for Women, Haripur, Pakistan."
+            },
+            {
+              "ordinal": 3,
+              "type": "paragraph",
+              "text": "I work mainly with Java and Python, and I also know C++, SQL and JavaScript. For my final year project I am building an Android app called BloodAlert (a blood donation app) using Java, Android Studio and Firebase."
+            },
+            {
+              "ordinal": 4,
+              "type": "paragraph",
+              "text": "I am planning to apply for GSoC 2027 if Jenkins participates, and I want to start contributing before the application period. I have set up Jenkins locally and created a simple freestyle job to understand how it works. My next step is to make a first documentation contribution to jenkins.io and then look at newbie-friendly issues in the email-ext plugin."
+            },
+            {
+              "ordinal": 5,
+              "type": "paragraph",
+              "text": "Is there anything else beginners should read before starting? I would also be grateful for any advice on good first issues."
+            },
+            {
+              "ordinal": 6,
+              "type": "paragraph",
+              "text": "Thank you! GitHub: laraibtariq5272421 (Laraib Tariq) · GitHub"
+            },
+            {
+              "ordinal": 7,
+              "type": "heading",
+              "text": "#2 · krotname · 2026-12-02",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 8,
+              "type": "paragraph",
+              "text": "For the documentation contribution, you could start with the setup steps you just followed: was anything unclear when creating that first freestyle job? A small correction there would be a useful first PR with a concrete before-and-after. For email-ext, I’d check the issue’s latest discussion before picking it up, so you don’t duplicate work somebody has already started."
+            },
+            {
+              "ordinal": 9,
+              "type": "heading",
+              "text": "#3 · laraibtariq1303 · 2026-12-02",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 10,
+              "type": "paragraph",
+              "text": "Hi Andrei Ovcharenko, thank you for the suggestion. I went through the setup steps again (running Jenkins 2.580.3 LTS from jenkins.war on Windows and creating a Freestyle job with a Windows batch step). Everything worked for me without problems, so I don’t have a correction from that part yet.I have also been looking for a first issue in jenkins-infra/jenkins.io. The “good first issue” label has only one open issue (#8134), and it already has a linked pull request. In the “documentation” label, the issues I checked were either large, waiting on a design decision, or already being worked on by others. Could you suggest a small, unclaimed task (for example a typo, a broken link, or a short docs fix) or tell me where such tasks are usually listed? I’m happy to start with something very small."
+            },
+            {
+              "ordinal": 11,
+              "type": "paragraph",
+              "text": "Thank you."
+            },
+            {
+              "ordinal": 12,
+              "type": "heading",
+              "text": "#4 · palSayan1000 · 2026-12-02",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 13,
+              "type": "paragraph",
+              "text": "And to start contributing to jenkins →"
+            },
+            {
+              "ordinal": 14,
+              "type": "list",
+              "items": [
+                "check the developer docs.",
+                "join the jenkin communities.",
+                "you could read this blog on how to start contributing and this one as well.",
+                "and the essential things to keep in mind"
+              ],
+              "ordered": false
+            },
+            {
+              "ordinal": 15,
+              "type": "heading",
+              "text": "#5 · laraibtariq1303 · 2026-12-02",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 16,
+              "type": "paragraph",
+              "text": "Thanks, this is really helpful! Will check these out and get started."
+            },
+            {
+              "ordinal": 17,
+              "type": "heading",
+              "text": "#6 · krotname · 2026-12-03",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 18,
+              "type": "paragraph",
+              "text": "If those setup steps worked, I wouldn’t force a documentation change just to get a first PR in. Since you already have a working Windows job, trying one email-ext example end to end would give you a concrete next check: can you configure it and get the expected message using only the published instructions? Any mismatch you can reproduce would make a much more useful small issue or docs fix than a speculative typo hunt."
+            },
+            {
+              "ordinal": 19,
+              "type": "heading",
+              "text": "#7 · laraibtariq1303 · 2026-12-03",
+              "headingLevel": 3
+            },
+            {
+              "ordinal": 20,
+              "type": "paragraph",
+              "text": "Hi, Thank you for the advice. While reading the WAR file installation page again, I found a small typo (“need to installed” instead of “need to be installed”) and opened a pull request for it: Fix typo in WAR file page by laraibtariq5272421 · Pull Request #9685 · jenkins-infra/jenkins.io · GitHub . It is a one-word change. If reviewers ask for anything, I will reply there. I would also like to try your email-ext suggestion: install the plugin, configure one email notification in a Freestyle job, and check whether the published instructions are enough to get the expected email. If I find a mismatch, I will share the exact steps and what happened."
+            }
+          ]
         }
       ],
       "metrics": [
@@ -111032,6 +111458,11 @@
           "capturedAt": "2026-12-02T15:50:02.480404+00:00",
           "likes": 0,
           "replies": 4
+        },
+        {
+          "capturedAt": "2026-12-03T09:19:35.87942+00:00",
+          "likes": 0,
+          "replies": 6
         }
       ]
     },

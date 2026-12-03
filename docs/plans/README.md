@@ -26,7 +26,7 @@ to the new numbers.
 | | P9 JS rendering (Artifact Hub) & 500+ pages (forum pagination) | ✅ done (PR #7) | [2026-11-29-p9-js-rendering-pagination.md](2026-11-29-p9-js-rendering-pagination.md) |
 | **M4 Serving** | P10 API, auth & search | ✅ done (PR #8) | [2026-12-01-p10-api-auth-search.md](2026-12-01-p10-api-auth-search.md) |
 | | P11 Web UI in Next.js | ✅ done (PR #9) | [2026-12-01-p11-web-ui.md](2026-12-01-p11-web-ui.md) |
-| **M5 Evaluation & delivery** | P12 Benchmark & data export | 🔄 in progress | [2026-12-02-p12-benchmark-export.md](2026-12-02-p12-benchmark-export.md) |
+| **M5 Evaluation & delivery** | P12 Benchmark & data export | ✅ done (PR #11) | [2026-12-02-p12-benchmark-export.md](2026-12-02-p12-benchmark-export.md) |
 | | P13 Report & video | ⏳ planned | |
 | **M6 Bonus** | P14 Autoscaling on queue length | ⏳ planned | |
 
