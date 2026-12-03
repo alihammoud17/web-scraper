@@ -69,11 +69,13 @@ scripts/                            fault-tolerance demos (worker kill, timeout,
                                     demo-content.sh and demo-live-sites.sh (live sites; the latter is P9's 500+ page, 100+ documents run)
                                     + benchmark (benchmark-tree.sh [workers] [testsite|bench], timed from the database;
                                     benchmark-scaling.sh [runs] + benchmark-chart.py (uv) → docs/benchmark/), the sample
-                                    export (export-sample.sh + .sql → data/sample/), each prints PASS/FAIL
+                                    export (export-sample.sh + .sql → data/sample/), build-report.sh (Docker: mermaid-cli + Pandoc → docs/report/report.pdf),
+                                    each prints PASS/FAIL
 tests/*                             xUnit test projects; tests/Scraper.Api.Tests = the API in memory (auth × role matrix + coverage guard,
                                     OpenAPI, every endpoint, search); its fakes replace RabbitMQ and Redis
 scraper.http                        API walkthrough for the video (VS Code REST Client; passwords via {{$dotenv}})
 docs/decisions                      ADRs 0001–0017
+docs/report                         P13 report: report.md (→ report.pdf), diagrams/*.mmd → img/*.png, evidence/ (demo outputs), video-script.md
 docs/benchmark                      P12 scaling benchmark: raw results.csv, summary.csv, stats.csv, environment, chart, analysis
 data/sample                         P12 sample export: <site>.json (blocks, links, versions, metrics, attribution) + licence notice
 docs/screenshots                    web UI views (light/dark, 1440/390 px), written by SCREENSHOTS=1 pnpm e2e screenshots
@@ -180,5 +182,6 @@ Web (in `src/Scraper.Web`, Node 26 + pnpm 12.25.1): `pnpm install` · `pnpm dev`
 `pnpm check:bundle` (after build) · `pnpm e2e` (stack running; `pnpm exec playwright install chromium` once) · `SCREENSHOTS=1 pnpm e2e screenshots`
 API contract → web types: `SCRAPER_UPDATE_OPENAPI=1 dotnet test --filter OpenApiSnapshot` (rewrites `src/Scraper.Api/openapi.json`), then `pnpm gen:api`; commit both
 Benchmark and export (stack running): `scripts/benchmark-scaling.sh [runs]` · `uv run scripts/benchmark-chart.py` ·
-`scripts/export-sample.sh [licences]`
+`scripts/export-sample.sh [licences | <site>…]`
+Report (Docker only): `scripts/build-report.sh` (diagrams → PNG, report.md → report.pdf)
 Migrations: `dotnet ef migrations add <Name> --project src/Scraper.Infrastructure --startup-project src/Scraper.Infrastructure --output-dir Persistence/Migrations`

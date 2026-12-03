@@ -424,4 +424,28 @@ differently and why. Every decision has an ADR, and every change a CHANGELOG ent
 
 # Appendix A: Brief coverage checklist
 
-To be completed with the video timestamps once the video is recorded (P13 step 9).
+One row per graded area and deliverable: where it is shown and what backs it up. Video times are the planned segment
+times (`docs/report/video-script.md`); VIDEO_TIMES_PENDING marks them until the recording is checked.
+
+| Requirement | Report | Video | Evidence in the repository |
+|------------------|--------|--------|----------------------------------------|
+| Three real sites: static, JavaScript-rendered, paginated 500+ pages | §1 | 0:00, 1:30 | README "Target sites"; P12 live crawl: 600 forum pages (P12 plan, Changes); `data/sample/` (182 / 136 / 552 documents) |
+| Distributed workers on a shared queue; scale up | §2.1, §6.3 | 1:30 | `docker compose up -d --scale worker=4`; `docs/benchmark/` |
+| A URL's life, retries and the DLQ | §2.3 | 3:00 | `url-lifecycle.mmd`; `ProcessCrawlTask.cs`, `RetryPolicy.cs`; ADR 0012 |
+| Worker crash: nothing lost, nothing duplicated | §3 | 3:00 | `evidence/demo-worker-kill.txt`; `RabbitMqConsumerTests.cs`, `PostgresCrawlStoreTests.cs` (CI) |
+| Timeout, 429, permanent failure → DLQ → retry | §6.2 | 3:00 | `evidence/demo-timeout.txt`, `demo-429.txt`, `demo-dlq.txt` |
+| Politeness: robots.txt, shared rate limit, User-Agent with contact | §2.3, §6.2, §7 | 1:30 | `docs/benchmark/check-rate.txt` (PASS); `docs/compliance/sites.md`; ADR 0011 |
+| JavaScript rendering | §1, §6.2 | 1:30 | `evidence/demo-browser.txt`; ADR 0015 |
+| Structured storage, versions, change detection, removed pages | §4 | 6:00 | `evidence/demo-versioning.txt`; `data/sample/README.md` (forum topics with version 2); ADRs 0009, 0010, 0013 |
+| Incremental re-crawl | §4.1 | 6:00 | `data/sample/README.md` (550 of 600 pages answered 304) |
+| API with roles, search | §4, §5 | 7:30 | `tests/Scraper.Api.Tests` (auth × role matrix); ADRs 0008, 0016 |
+| Web UI | §5 | 7:30 | `docs/screenshots/`; Playwright E2E in CI (`src/Scraper.Web/e2e/`); ADR 0017 |
+| Technology choices with alternatives | §5 | n/a | ADRs 0001–0017 |
+| Benchmark: 1/2/4 workers, where it flattens, why | §6.3 | 9:00 | `docs/benchmark/README.md`, `summary.csv`, `scaling.png` |
+| Compliance per site; how the sites were chosen | §7 | n/a | `docs/compliance/sites.md` (dated checks, theme history, Phase 2 gate) |
+| Sample data with licences | §7 | n/a | `data/sample/*.json`, `data/sample/README.md` |
+| Repository link, CI passing | §0 | 0:00 | <https://github.com/alihammoud17/web-scraper>, `.github/workflows/ci.yml` |
+| One-command start | §2.1 | 0:30 | README "Getting started"; `docker-compose.yml` |
+| Report (PDF) | this file | n/a | `docs/report/report.pdf`, built by `scripts/build-report.sh` |
+| Narrated video, at most 10 minutes | §0 | all | VIDEO_LINK_PENDING; `docs/report/video-script.md` |
+| **Bonus:** autoscaling on queue length | Limitations | n/a | **Not done** (P14) |
