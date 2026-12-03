@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Scraper.Api/Scraper.Api.csproj" />
     <Project Path="src/Scraper.Application/Scraper.Application.csproj" />
+    <Project Path="src/Scraper.Autoscaler/Scraper.Autoscaler.csproj" />
     <Project Path="src/Scraper.Contracts/Scraper.Contracts.csproj" />
     <Project Path="src/Scraper.Domain/Scraper.Domain.csproj" />
     <Project Path="src/Scraper.Infrastructure.Browser/Scraper.Infrastructure.Browser.csproj" />
@@ -11,6 +12,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Scraper.Api.Tests/Scraper.Api.Tests.csproj" />
     <Project Path="tests/Scraper.Application.Tests/Scraper.Application.Tests.csproj" />
+    <Project Path="tests/Scraper.Autoscaler.Tests/Scraper.Autoscaler.Tests.csproj" />
     <Project Path="tests/Scraper.Domain.Tests/Scraper.Domain.Tests.csproj" />
     <Project Path="tests/Scraper.Infrastructure.Browser.Tests/Scraper.Infrastructure.Browser.Tests.csproj" />
     <Project Path="tests/Scraper.Infrastructure.Tests/Scraper.Infrastructure.Tests.csproj" />

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <!-- Infrastructure for Redis and RabbitMQ only (AddAutoscalerInfrastructure); never Infrastructure.Browser. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Scraper.Application\Scraper.Application.csproj" />
+    <ProjectReference Include="..\Scraper.Infrastructure\Scraper.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Scraper.Autoscaler.Tests" />
+  </ItemGroup>
+</Project>
