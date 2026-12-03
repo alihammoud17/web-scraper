@@ -12,6 +12,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- P14 plan (`docs/plans/2026-12-03-p14-autoscaling.md`): an autoscaler container that keeps the worker count between
+  min and max from the work queue length (cooldown, scale-in delay), shown on the dashboard.
+
+## [P13 · M5] Report & video script: 2026-12-03 (PR #13)
+
+### Added
 - P13 plan (`docs/plans/2026-12-03-p13-report-video.md`): the report PDF (the brief's 7 sections, built from Markdown
   and Mermaid with Pandoc and mermaid-cli in Docker) and the narrated video (at most 10 min), with a drift check, the
   compliance re-check and a brief coverage checklist.
