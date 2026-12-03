@@ -3,7 +3,7 @@
 A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
 Redis state, results go into PostgreSQL, and a Next.js web UI shows them.
 
-**Status:** Phase 1, P13 report done (milestone M5, evaluation and delivery; the video follows after Phase 2): stateless workers consume a
+**Status:** Phase 1, P14 autoscaling done (milestone M6, bonus; the video follows after Phase 2): stateless workers consume a
 RabbitMQ work queue, crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers,
 timeouts, 429s and failing URLs. All three sites are crawled: jenkins.io and the Jenkins community forum over plain HTTP,
 Artifact Hub in a headless Chromium (Playwright, worker only). Every page is cleaned, extracted with CSS selectors,
@@ -17,7 +17,8 @@ admins), search with highlighted snippets, and document pages with highlighted c
 between versions. A scaling benchmark (1, 2 and 4 workers, timed from the database, with a chart) is in
 [`docs/benchmark/`](docs/benchmark/), and a sample export of 100+ cleaned documents per site with licence notices is in
 [`data/sample/`](data/sample/). The report ([`docs/report/report.pdf`](docs/report/report.pdf), built from Markdown and Mermaid) and the video script
-are in [`docs/report/`](docs/report/). Plans and milestones:
+are in [`docs/report/`](docs/report/). As a bonus, an autoscaler container keeps the workers between 2 and 4 from the
+work queue's length (scale out at once, scale in after a delay; ADR 0018), shown on the dashboard. Plans and milestones:
 [`docs/plans/README.md`](docs/plans/README.md).
 
 ## Contents
@@ -51,7 +52,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 
 ## Architecture
 
-*Current as of **P11** (web UI in Next.js). This diagram is updated with every plan that changes a component.*
+*Current as of **P14** (worker autoscaler). This diagram is updated with every plan that changes a component.*
 
 ### What runs (Docker Compose)
 ```mermaid
@@ -64,6 +65,9 @@ flowchart TB
         api["API · :8080 · JWT roles<br/>/auth/token · /crawls · /documents ·<br/>/search · /pages · /dlq · /health"]
         migrator["migrator<br/>applies migrations, seeds<br/>the users, then exits"]
     end
+
+    autoscaler["autoscaler · every 5 s<br/>queue length → 2..4 workers<br/>docker compose --scale"]
+    sock[["Docker socket"]]
 
     subgraph state["Shared state"]
         direction LR
@@ -102,6 +106,11 @@ flowchart TB
     worker -.->|HTTP or browser| testsite
     worker -->|"6 one transaction"| pg
     worker -->|"7 ack, child tasks, retries"| mq
+    autoscaler -.->|"queue length"| mq
+    autoscaler -.->|"status, decisions"| redis
+    autoscaler -->|"scale workers"| sock
+    sock -.-> workers
+    api -.->|"/autoscaler reads status"| redis
 ```
 The numbers follow one crawl task: the API stores and publishes it (1–2), a worker takes it (3), gets permission from
 Redis (4), fetches the page (5), writes the results (6), and queues the links it found (7).
@@ -111,6 +120,10 @@ Redis (4), fetches the page (5), writes the results (6), and queues the links it
   the target sites, and only workers carry a browser.
 - **Every API call except `/health` needs a token** from `POST /auth/token`; reads (documents, search, crawl progress)
   query PostgreSQL directly, and search uses its GIN-indexed `search_vector` (ADR 0016).
+- **The autoscaler** (P14, ADR 0018) reads the work queue's ready messages every 5 s and runs
+  `docker compose up -d --no-recreate --scale worker=N worker` through the mounted Docker socket. It writes its status
+  and decisions to Redis, where `GET /autoscaler` and the dashboard read them. The socket is root on the host: fine for
+  a local demo, not for a shared host.
 
 ### How the code is organised (.NET projects)
 ```mermaid
@@ -122,6 +135,7 @@ flowchart BT
     contracts["Scraper.Contracts<br/>API DTOs only"]
     apihost["Scraper.Api"]
     workerhost["Scraper.Worker"]
+    autoscalerhost["Scraper.Autoscaler"]
 
     app --> domain
     infra --> app
@@ -130,6 +144,7 @@ flowchart BT
     apihost --> contracts
     workerhost --> infra
     workerhost --> browser
+    autoscalerhost --> infra
 
     webui["Scraper.Web<br/>Next.js (TypeScript), not .NET"]
     openapi[["openapi.json<br/>committed API contract"]]
@@ -139,7 +154,8 @@ flowchart BT
 Arrows point to what a project depends on. **Domain and Application never reference a database, queue, browser or web
 framework.** The web UI (`src/Scraper.Web`) is not a .NET project: it's a Next.js app that talks to the API over HTTP and
 gets its types from the API's OpenAPI document (dotted arrows). **The brief leaves the UI framework open; P1 chose Blazor (ADR 0006), and P11 built the UI in Next.js instead**,
-which keeps the API token on the server and has a far larger UI and testing ecosystem (ADR 0017 supersedes ADR 0006). Only the Worker references the browser project, which keeps Playwright out of the API image. An
+which keeps the API token on the server and has a far larger UI and testing ecosystem (ADR 0017 supersedes ADR 0006). Only the Worker references the browser project, which keeps Playwright out of the API image. The Autoscaler uses
+Infrastructure only for Redis and RabbitMQ (no browser, no database). An
 architecture test (`ArchitectureTests.cs`) enforces these rules.
 
 ## Prerequisites
@@ -162,17 +178,19 @@ architecture test (`ArchitectureTests.cs`) enforces these rules.
    | `CRAWLER_USER_AGENT` | The bot's name plus a real contact address; every site sees it |
    | `CRAWLER_PROBE_URL` | Optional; leave empty (see [Manual testing, step 9](#9-shared-rate-limit-8-workers-one-site-budget)) |
    | `QUEUE_MAX_ATTEMPTS`, `QUEUE_RETRY_DELAYS`, `CRAWLER_ATTEMPT_TIMEOUT_SECONDS` | Optional retry tuning (defaults 5 attempts; 5 s, 30 s, 2 min, 10 min; 30 s). The demo scripts set short values themselves |
+   | `AUTOSCALER_MIN_WORKERS`, `AUTOSCALER_MAX_WORKERS`, `AUTOSCALER_MESSAGES_PER_WORKER`, `AUTOSCALER_COOLDOWN_SECONDS`, `AUTOSCALER_SCALE_IN_DELAY_SECONDS` | Optional autoscaler limits (defaults 2, 4, 20 waiting tasks per worker, 30 s, 60 s; see [step 16](#16-autoscaling-on-queue-length-p14)) |
 
 2. Start everything:
    ```bash
    docker compose up --build -d
    ```
    The one-shot `migrator` service applies the database migrations first (tables plus the seeded
-   `sites` rows) and seeds the two users. `api` and `worker` start only after it exits successfully.
+   `sites` rows) and seeds the two users. `api` and `worker` start only after it exits successfully. The `autoscaler`
+   then brings the workers to 2 within about 10 s.
 
 3. Check that it's up:
    ```bash
-   docker compose ps -a        # migrator: Exited (0); postgres, redis, rabbitmq: healthy; api, worker: Up
+   docker compose ps -a        # migrator: Exited (0); postgres, redis, rabbitmq: healthy; api, autoscaler, 2 × worker: Up
    curl localhost:8080/health  # {"status":"healthy",...}
    ```
 
@@ -188,6 +206,7 @@ architecture test (`ArchitectureTests.cs`) enforces these rules.
 | PostgreSQL (from the host) | `localhost:5434` (database, user and password from `.env`) |
 | Redis (from the host) | `localhost:6381` |
 | RabbitMQ AMQP (from the host) | `localhost:5673` (credentials from `.env`) |
+| Autoscaler | no port: `docker compose logs -f autoscaler`, `GET /autoscaler` or the dashboard's Autoscaling panel |
 | Test site | http://localhost:8090 (inside the compose network also as `testsite-bench:8080`, `testsite-versions:8080` and `testsite-browser:8080`, aliases with their own site rows; no extra host port) |
 
 Inside the compose network the services keep their default ports (`postgres:5432`, `redis:6379`, `rabbitmq:5672`).
@@ -195,7 +214,10 @@ Inside the compose network the services keep their default ports (`postgres:5432
 ## Everyday commands
 
 ```bash
-docker compose up -d --scale worker=4      # run 4 workers; /health shows "activeWorkers": 4 within seconds
+docker compose logs -f autoscaler          # its scaling decisions: "Scaling worker 2 → 4: queue 137 ready, 20 per worker"
+# --scale holds only while the autoscaler is stopped (otherwise it corrects the count within 5 s):
+docker compose stop autoscaler && docker compose up -d --scale worker=4 worker   # pin 4 workers
+docker compose up -d --no-deps autoscaler  # hand the worker count back to the autoscaler
 docker compose logs -f worker              # follow the workers' logs
 # Every endpoint except /health needs a token (60 minutes). For the read-only user: "viewer" and SEED_VIEWER_PASSWORD.
 TOKEN=$(curl -s -X POST localhost:8080/auth/token -H 'content-type: application/json' \
@@ -245,7 +267,7 @@ stack; and the Docker image builds.
 
 ## Manual testing
 
-These are the hands-on checks for everything built so far (current: **P13, report**). Each step says
+These are the hands-on checks for everything built so far (current: **P14, autoscaling**). Each step says
 **what it shows**, the **commands**, **what you should see**, and **why** it works that way. That way you can follow what's
 happening, not just copy commands. Start with a running stack ([Getting started](#getting-started)) and the
 [automated tests](#tests) passing. SQL runs in the shell from [Everyday commands](#everyday-commands)
@@ -518,8 +540,8 @@ select status from crawl_jobs where id = '<jobId>';   -- Completed
 `max_depth` is 3. A job is `Completed` when none of its tasks is queued or running.
 
 ### 8. Fault-tolerance demos
-**Shows:** the crawl survives the failures a distributed system meets. Each script sets up its own workers and restores
-2 workers with default settings at the end.
+**Shows:** the crawl survives the failures a distributed system meets. Each script stops the autoscaler, sets up its own
+workers, and at the end restores 2 workers with default settings and starts the autoscaler again.
 
 A task's life (statuses are `crawl_tasks.status`):
 ```mermaid
@@ -555,7 +577,8 @@ stateDiagram-v2
 per second.
 ```bash
 docker compose up -d --force-recreate testsite   # fresh request log
-CRAWLER_PROBE_URL=http://testsite:8080/pages/1 docker compose up -d --scale worker=8
+docker compose stop autoscaler                   # pin the count (the autoscaler would bring 8 back to 4)
+CRAWLER_PROBE_URL=http://testsite:8080/pages/1 docker compose up -d --scale worker=8 worker
 docker compose logs -f worker | grep Probe       # each worker: "Probe Fetched status=200 ..." (Ctrl+C to stop)
 tools/check-rate.sh                              # after a minute or two
 ```
@@ -571,6 +594,7 @@ Then:
 ```bash
 docker compose logs --no-log-prefix testsite | grep -c ' /robots.txt '   # at most 1: cached in Redis for 24 h
 docker compose up -d --scale worker=2 worker                            # without the variable: probe off
+docker compose up -d --no-deps autoscaler                               # the autoscaler takes over again
 ```
 **Why:**
 - Every request, retries and robots.txt included, first takes a token from one Redis bucket per site. A Lua script
@@ -1155,6 +1179,7 @@ snapshots (no new version).
 bash -c 'source scripts/lib.sh && ensure_stack && workers 4 && start_crawl https://community.jenkins.io/latest jenkins-community Incremental'
 # when the crawl shows Completed (web UI or GET /crawls/{id}):
 scripts/export-sample.sh                                      # lists the documents with two or more versions
+docker compose up -d --no-deps autoscaler                     # "workers 4" stopped the autoscaler; start it again
 ```
 
 **You should see:** the export's multi-version list now includes forum topics that got new replies (`… (2 versions)`):
@@ -1183,6 +1208,60 @@ scripts/build-report.sh
 run from pinned Docker images, so nothing is installed locally and the PDF is the same on any machine. The fault-tolerance
 results it quotes are the captured script outputs in `docs/report/evidence/`, not the expected outputs above.
 
+### 16. Autoscaling on queue length (P14)
+**Shows:** the worker count follows the work queue by itself, within limits, and removing workers while they work loses
+nothing.
+
+```mermaid
+flowchart LR
+    poll["every 5 s: ready messages<br/>(crawl.tasks) and running workers"] --> wanted["wanted = ceil(ready / 20),<br/>clamped to 2..4"]
+    wanted -->|"more than running"| out["scale out at once<br/>(unless within 30 s of the last change)"]
+    wanted -->|"fewer, for 60 s"| in["scale in to the highest count<br/>wanted in those 60 s"]
+    wanted -->|"same"| hold["hold"]
+    out --> compose["docker compose up -d --no-recreate<br/>--scale worker=N worker"]
+    in --> compose
+    compose -->|"scale-in: SIGTERM,<br/>finish and ack the current task"| poll
+```
+
+By hand (the defaults: min 2, max 4, 20 waiting tasks per worker, 30 s cooldown, 60 s scale-in delay):
+```bash
+docker compose logs autoscaler | grep -E 'started|Scaling'   # "Autoscaler started: workers 2..4, …"
+curl -s localhost:8080/autoscaler -H "authorization: Bearer $TOKEN"   # token from Everyday commands (viewer is enough)
+# {"state":"running","minWorkers":2,"maxWorkers":4,"messagesPerWorker":20,"currentWorkers":2,"targetWorkers":2,
+#  "queueLength":0,"updatedAt":"…","recentDecisions":[{"at":"…","from":1,"to":2,"queueLength":0,"reason":"below the minimum of 2"}]}
+curl -s -X POST localhost:8080/crawls -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+     -d "{\"siteId\":\"testsite-bench\",\"seeds\":[\"http://testsite-bench:8080/delay/300/tree/m$(date +%s)\"]}"
+docker compose logs -f autoscaler                            # within ~10 s: "Scaling worker 2 → 4: queue 167 ready, 20 per worker"
+```
+**You should see:** the dashboard's **Autoscaling** panel (http://localhost:8081) shows `Workers 2 → 4`, then `Workers 4`
+while the queue drains (about 45 s), and a minute after the queue is empty
+`Scaling worker 4 → 2: queue 0 ready, 20 per worker, lower for 60 s`. `docker compose stop autoscaler` makes the panel
+say "Autoscaler stopped; worker count is fixed" within 30 s; `docker compose up -d --no-deps autoscaler` brings it back.
+
+The scripted version (about 3 minutes; short settings: 10 s cooldown, 20 s scale-in delay):
+```bash
+scripts/demo-autoscale.sh
+```
+**You should see** `RESULT: PASS` after two parts (captured run: [`docs/report/evidence/demo-autoscale.txt`](docs/report/evidence/demo-autoscale.txt)):
+- **Part 1:** workers 2 → 4 during the 585-page crawl, 585/585 tasks succeeded, 585 fetch rows, 0 duplicate URLs,
+  `max(attempt_count) = 1`; then back to 2, with both decisions in the log and in `GET /autoscaler`.
+- **Part 2:** while 4 workers crawl, the autoscaler is recreated with `AUTOSCALER_MAX_WORKERS=2` and logs
+  `Scaling worker 4 → 2: above the maximum of 2`. Both stopped workers log `Finished in-flight task, acked`, and the
+  crawl again completes with every task run exactly once.
+
+**Why:**
+- **Compose does the scaling** (ADR 0018): the autoscaler runs the same `docker compose up --scale` a person would,
+  so the new workers get the compose file's settings, and on scale-in Compose stops the highest-numbered workers with
+  `stop_grace_period: 30s`. That is SIGTERM, so each worker finishes and acks its current task first (P5).
+- **Scale out fast, scale in slowly:** a crawl's queue dips and refills as pages add their links, so workers are only
+  removed after a lower count has been wanted for the whole delay (hysteresis), and never within the cooldown.
+- **The live sites don't get faster with more workers:** their shared rate limits (1, 0.5 and 0.2 req/s) are already
+  used up by 1–2 workers (P12). Scaling pays off when the site allows more, like `testsite-bench`.
+- **The cost:** the autoscaler holds the Docker socket, which is root on the host. It publishes no port, takes no input,
+  and its one command only varies N. Fine for a local demo, not for a shared host.
+- **Pinning a count:** `docker compose stop autoscaler` first. A host `docker compose up -d` resets the workers to 1
+  until the autoscaler's next poll (5 s) brings them back to 2. The demo scripts stop and restart it themselves.
+
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 
 ## Reproducing the results
@@ -1198,6 +1277,7 @@ The benchmark and the sample data (P12) come from scripts; their output is commi
 | A document with several versions from TestSite | `scripts/demo-versioning.sh` | under a minute | `/editable/<key>`, 3 versions |
 | Forum topics with new replies: re-crawl at least 12 h after the live crawl | an incremental `POST /crawls` for `jenkins-community` ([step 14.3](#143-real-version-changes-from-the-forum-at-least-12-h-after-the-live-crawl)) | about 20 min | version 2 and a new metrics snapshot for topics that changed (the rest answer 304) |
 | The export and its checks | `scripts/export-sample.sh` | seconds | `data/sample/*.json` and the PASS/FAIL checks |
+| Autoscaling: scale out, drain, scale in, and scale-in under load (P14) | `scripts/demo-autoscale.sh` | about 3 min | PASS/FAIL checks; captured in `docs/report/evidence/demo-autoscale.txt` |
 
 **Prerequisites:** the stack running (`docker compose up --build -d`) with a `.env`;
 [uv](https://docs.astral.sh/uv/) for the chart (it installs the pinned matplotlib 3.11.2 by itself; without uv:
@@ -1218,13 +1298,15 @@ Resources) limits how far scaling can go; `environment.txt` records it.
 | Artifact Hub pages time out or the site shows a banner | Check for an announced maintenance window (`docs/compliance/sites.md`) and crawl outside it. |
 | Signing in to the web UI loops back to `/login` | The session cookie is `Secure`: browsers keep it on `http://localhost` but drop it on other plain-HTTP hosts (a LAN IP, a custom host name). Open the UI as `http://localhost:8081`, or put it behind HTTPS. |
 | The `web` container exits with "Web UI configuration: …" | A setting is missing or too short (`SESSION_SECRET` needs 32+ characters): see [Getting started](#getting-started). The message names each problem. |
+| A `--scale worker=N` count doesn't hold, or the workers change on their own | The autoscaler corrects the count within 5 s. Stop it first (`docker compose stop autoscaler`) to pin a count, and start it again with `docker compose up -d --no-deps autoscaler`. |
+| The `autoscaler` container exits with "Could not read this container's compose project" | It can't reach the Docker socket. It needs `/var/run/docker.sock` mounted (as in `docker-compose.yml`) and runs as root to use it; on a host whose socket is elsewhere, adjust the mount. |
 | A port is already in use | Postgres, Redis and RabbitMQ (AMQP) are published on 5434, 6381 and 5673 to avoid local instances on 5432/6379/5672. Change the mapping in `docker-compose.yml` if needed. |
 
 ## Documentation
 
 | Where | What |
 |---|---|
-| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0017) |
+| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0018) |
 | [`docs/benchmark/`](docs/benchmark/) | The scaling benchmark: results, chart, analysis (P12) |
 | [`data/sample/`](data/sample/) | Sample export: cleaned documents per site as JSON, with licence notices (P12) |
 | [`docs/report/`](docs/report/) | The report (`report.md` → `report.pdf`), its diagrams, the captured demo evidence and the video script (P13) |
