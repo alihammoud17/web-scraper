@@ -11,6 +11,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+## [P14 · M6] Autoscaling on queue length: 2026-12-03 (PR #14)
+
 ### Added
 - P14 plan (`docs/plans/2026-12-03-p14-autoscaling.md`): an autoscaler container that keeps the worker count between
   min and max from the work queue length (cooldown, scale-in delay), shown on the dashboard.
