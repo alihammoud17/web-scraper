@@ -1,0 +1,17 @@
+flowchart TD
+    fetch["2xx HTML fetch"] --> extract{"site extractor<br/>(CSS selectors, pure)"}
+    extract -->|not a document| none["no content (fetch row only)"]
+    extract -->|"extractor error"| reject["document_rejections (every reason)"]
+    extract -->|candidate| validate{"DocumentValidator"}
+    validate -->|invalid| reject
+    validate -->|valid| hash["content hash: SHA-256 of title, site fields and blocks<br/>(never metrics, concepts, links or times)"]
+    hash --> lock["document upsert on the page + row lock,<br/>then a metrics snapshot (likes, views, replies, stars)"]
+    lock --> newest{"newest fetch of this document?<br/>(last_processed_at)"}
+    newest -->|"no: an older fetch committing late"| commit
+    newest -->|yes| known{"version with this hash?<br/>unique (document, hash)"}
+    known -->|"no"| newv["new version: number = max + 1,<br/>ordered blocks, concepts, search vector"]
+    known -->|"yes: unchanged, or a revert A → B → A"| current
+    newv --> current["documents.current_version_id"]
+    current --> commit["commit, in the same transaction as the page,<br/>fetch, links and child tasks"]
+    reject --> commit
+    none --> commit

@@ -1,0 +1,21 @@
+flowchart BT
+    domain["Scraper.Domain<br/>entities, value objects,<br/>robots.txt rules, site config"]
+    app["Scraper.Application<br/>ports, PoliteFetcher, RetryPolicy,<br/>use cases, validation, concepts"]
+    infra["Scraper.Infrastructure<br/>EF Core/PostgreSQL, Redis, RabbitMQ,<br/>HTTP fetcher, extractors"]
+    browser["Scraper.Infrastructure.Browser<br/>Playwright fetcher"]
+    contracts["Scraper.Contracts<br/>API DTOs only"]
+    apihost["Scraper.Api"]
+    workerhost["Scraper.Worker"]
+
+    app --> domain
+    infra --> app
+    browser --> app
+    apihost --> infra
+    apihost --> contracts
+    workerhost --> infra
+    workerhost --> browser
+
+    webui["Scraper.Web<br/>Next.js (TypeScript), not .NET"]
+    openapi[["openapi.json<br/>committed API contract"]]
+    apihost -. "snapshot test" .-> openapi
+    webui -. "generated types" .-> openapi

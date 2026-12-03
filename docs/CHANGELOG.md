@@ -19,6 +19,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   with `minlag/mermaid-cli:12.0.1`, builds `docs/report/report.md` into `report.pdf` with Pandoc + LaTeX (Eisvogel
   template, `pandoc/extra:3.14.0-ubuntu`), checks that no image link is missing and prints PASS/FAIL. Both tools run
   from pinned Docker images; nothing is installed locally.
+- **Report diagrams** (P13 step 5) in `docs/report/diagrams/` (Mermaid) and `docs/report/img/` (PNG, scale 3): copies of
+  the README's architecture, code layers, data model and task states, plus three new ones taken from the code and ADRs:
+  a URL's life (`url-lifecycle`: checks, queue, TryStart, robots.txt, token, fetch, outcomes, retry tiers, DLQ,
+  redelivery), the worker crash and recovery (`worker-crash-sequence`, ADR 0012 with the "died after the commit" variant)
+  and the content pipeline with versioning (`versioning`, ADR 0013 and `PostgresCrawlStore.WriteDocumentAsync`).
+  `docs/report/mermaid-config.json` widens text wrapping so the flowcharts fit a PDF page.
 
 ### Fixed
 - **Blazor wording** in CLAUDE.md, README ("How the code is organised") and ADR 0017: they said the brief prefers Blazor,

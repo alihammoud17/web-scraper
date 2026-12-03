@@ -1,0 +1,97 @@
+erDiagram
+    sites ||--o{ crawl_jobs : "is crawled by"
+    sites ||--o{ pages : has
+    crawl_jobs ||--o{ crawl_tasks : contains
+    crawl_tasks |o--o{ crawl_tasks : "discovered (child links)"
+    pages |o--o{ crawl_tasks : "is fetched by"
+    pages ||--o{ page_fetches : "fetch history"
+    crawl_tasks ||--o| page_fetches : records
+    pages ||--o{ links : "outgoing links"
+    pages ||--o| documents : "content of"
+    documents ||--|{ document_versions : "versions (one per content hash)"
+    document_versions ||--o{ content_blocks : "structured blocks"
+    documents ||--o{ metrics_snapshots : "counters over time"
+    crawl_tasks ||--o{ document_rejections : "failed validation"
+    crawl_tasks ||--o| dead_letter_entries : "gave up"
+
+    sites {
+        varchar id PK "e.g. jenkins-io"
+        varchar fetch_mode "Http or Browser"
+        numeric requests_per_second
+        int max_depth
+        int max_pages "page budget"
+        text_array pagination_path_patterns
+    }
+    crawl_jobs {
+        uuid id PK
+        varchar site_id FK
+        varchar mode "Full or Incremental"
+        varchar status "Running, Completed, ..."
+    }
+    crawl_tasks {
+        uuid id PK
+        uuid crawl_job_id FK,UK
+        varchar url UK
+        int depth
+        varchar status "Queued ... Succeeded, DeadLettered"
+        int attempt_count
+    }
+    pages {
+        uuid id PK
+        varchar site_id FK,UK
+        varchar url UK
+        timestamptz removed_at "set, never deleted"
+    }
+    page_fetches {
+        uuid id PK
+        uuid crawl_task_id FK,UK
+        varchar fetch_mode
+        int status_code
+    }
+    links {
+        uuid source_page_id FK,UK
+        varchar target_url UK
+    }
+    documents {
+        uuid id PK
+        uuid page_id FK,UK
+        uuid current_version_id FK
+        varchar kind
+    }
+    document_versions {
+        uuid id PK
+        uuid document_id FK,UK
+        char content_hash UK "SHA-256 of the content"
+        int version_number
+        jsonb site_fields
+        text_array concepts "not hashed"
+    }
+    content_blocks {
+        uuid document_version_id FK,UK
+        int ordinal UK
+        varchar block_type "content or table"
+        varchar kind "Heading, Paragraph, List, Code"
+    }
+    metrics_snapshots {
+        uuid document_id FK
+        uuid crawl_task_id FK,UK
+        bigint likes
+        bigint views
+        bigint replies
+        bigint stars
+    }
+    document_rejections {
+        uuid crawl_task_id FK,UK
+        text_array reasons
+    }
+    dead_letter_entries {
+        uuid crawl_task_id FK,UK
+        text last_error
+        timestamptz retried_at
+    }
+    users {
+        uuid id PK
+        varchar username UK "admin or viewer"
+        varchar password_hash "PBKDF2, never the password"
+        varchar role "Admin or Viewer"
+    }

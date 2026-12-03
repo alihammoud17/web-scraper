@@ -1,0 +1,5 @@
+{
+  "theme": "default",
+  "flowchart": { "wrappingWidth": 360, "nodeSpacing": 30, "rankSpacing": 40 },
+  "sequence": { "wrap": false }
+}

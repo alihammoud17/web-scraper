@@ -59,7 +59,7 @@ Read: `CLAUDE.md`, `docs/plans/README.md`, ADRs 0001–0017, `docs/compliance/si
   - It then builds `docs/report/report.md` into `docs/report/report.pdf`.
   - It prints PASS or FAIL: every diagram rendered, the PDF exists, and `report.md` links no missing image.
 
-- [ ] **5. `docs(report): add the diagrams as Mermaid with rendered images`** (`docs/report/diagrams/`)
+- [x] **5. `docs(report): add the diagrams as Mermaid with rendered images`** (`docs/report/diagrams/`)
 
   | File | Brief section | Source |
   |---|---|---|
@@ -300,3 +300,13 @@ No unit, integration or E2E tests are added (no code changes). The plan's verifi
   - `--syntax-highlighting=idiomatic` instead of `--listings` (deprecated in Pandoc 3.14; same LaTeX listings output).
   - Report sections are numbered in their headings (§0–§7 match the brief), so `--number-sections` isn't used.
   - Verified with a throwaway diagram and report: `RESULT: PASS`, PDF with the image, a table and a code block.
+- **2026-12-03: Step 5, diagrams.**
+  - **`url-lifecycle` follows the code's check order:** depth (`ChildDepth`), then scope and excluded paths, then the
+    seen set, then the budget (`ProcessCrawlTask.ChooseChildrenAsync`); the plan listed scope before depth. The four
+    checks are one box, not four diamonds, so the chart fits a page.
+  - **`versioning` follows `PostgresCrawlStore.WriteDocumentAsync`:** row lock → metrics snapshot → "newest fetch?" →
+    "version with this hash?". An older fetch committing late adds its metrics snapshot but no version change.
+  - **Added `docs/report/mermaid-config.json`** (passed with `-c` by `build-report.sh`): wider text wrapping, so tall
+    flowcharts shrink from 2.4–2.6 to 1.3–2.1 height/width without changing the copies shared with the README.
+  - Verified: `build-report.sh` renders all 7; the 4 shared diagrams are byte-identical to the README blocks; the 3 new
+    ones were checked by eye against the code.

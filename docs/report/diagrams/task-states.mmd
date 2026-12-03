@@ -1,0 +1,11 @@
+stateDiagram-v2
+    [*] --> Queued: POST /crawls (seeds) or a parent page's links
+    Queued --> InProgress: a worker takes it
+    InProgress --> Succeeded: fetched (200, 304, a redirect, or 404/410 = page removed)
+    InProgress --> Skipped: out of scope, robots.txt disallows, or the job was cancelled (POST /crawls/{id}/cancel)
+    InProgress --> Queued: retryable (timeout, 429, 5xx) and attempts left, after a delay tier (5 s, 30 s, 2 min, 10 min)
+    InProgress --> DeadLettered: permanent (other 4xx, bot challenge, too large) or out of attempts (5)
+    InProgress --> Queued: worker killed before ack, so RabbitMQ redelivers it
+    DeadLettered --> Queued: POST /dlq/{id}/retry
+    Succeeded --> [*]
+    Skipped --> [*]

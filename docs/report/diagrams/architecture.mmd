@@ -1,0 +1,47 @@
+flowchart TB
+    user(["You: curl or a browser"])
+
+    subgraph front["Entry points"]
+        direction LR
+        web["Web UI · :8081 · Next.js<br/>session cookie (BFF),<br/>calls the API server-side"]
+        api["API · :8080 · JWT roles<br/>/auth/token · /crawls · /documents ·<br/>/search · /pages · /dlq · /health"]
+        migrator["migrator<br/>applies migrations, seeds<br/>the users, then exits"]
+    end
+
+    subgraph state["Shared state"]
+        direction LR
+        mq[("RabbitMQ<br/>crawl.tasks · crawl.retry.* ·<br/>crawl.dead")]
+        redis[("Redis<br/>rate limits · seen URLs ·<br/>budgets · robots.txt cache")]
+        pg[("PostgreSQL<br/>jobs · tasks · pages · documents ·<br/>versions + search vector · blocks ·<br/>metrics · users")]
+    end
+
+    subgraph workers["Workers × N"]
+        direction LR
+        worker["Worker<br/>polite fetch · extract ·<br/>validate · version"]
+        chromium["Headless Chromium<br/>Playwright, Browser sites only"]
+        worker --- chromium
+    end
+
+    subgraph targets["Target sites"]
+        direction LR
+        jio["jenkins.io<br/>static · 1 req/s"]
+        forum["community.jenkins.io<br/>paginated · 0.5 req/s"]
+        hub["Artifact Hub<br/>JS app · 0.2 req/s"]
+        testsite["TestSite (local)<br/>demos and benchmark"]
+    end
+
+    user -->|browser| web
+    user --> api
+    web -->|"JWT, server-side only"| api
+    api -->|"1 store job + seeds"| pg
+    api -->|"2 publish seeds"| mq
+    migrator -->|"schema, sites, users"| pg
+    api -.->|"reads: documents, search, DLQ"| pg
+    mq -->|"3 deliver a task"| worker
+    worker -->|"4 token · seen · budget"| redis
+    worker -->|"5 fetch over HTTP"| jio
+    worker -->|"5 fetch over HTTP"| forum
+    chromium -->|"5 render page"| hub
+    worker -.->|HTTP or browser| testsite
+    worker -->|"6 one transaction"| pg
+    worker -->|"7 ack, child tasks, retries"| mq
