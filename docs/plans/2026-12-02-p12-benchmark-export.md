@@ -5,7 +5,7 @@
 - **Branch:** `p12-benchmark-export` (from `main` at `69580f5`)
 - **Goal:** The benchmark results for the report (1/2/4 workers on `testsite-bench`, one politeness run on `testsite`,
   a chart) and the sample-data deliverable (100+ cleaned documents per site as JSON, with licence notices).
-- **Status:** in-progress
+- **Status:** done
 - **Approval:** confirmed via /save-plan (2026-12-02), including the two Decision 5 amendments (early licence count,
   licence URLs)
 
@@ -79,7 +79,7 @@
     - the required arrays on every document;
     - a licence block in every file;
     - ≥ 1 document with ≥ 2 versions.
-- [ ] 6. `data: add the sample export with licence notices`
+- [x] 6. `data: add the sample export with licence notices`
   - Check the Artifact Hub maintenance banner, then run `demo-live-sites.sh`.
   - **Right after the live crawl, before any export, count Artifact Hub packages with a licence.** If fewer than 100,
     top up by crawling more search pages at 0.2 req/s.
@@ -94,8 +94,10 @@
     - forum: CC BY 3.0 under the LF Terms, the deed URL, each document's post-author handles plus the topic URL;
     - Artifact Hub: each package's publisher, repository, licence (SPDX id and licence URL) and package URL; packages
       without a stated licence are listed as metadata only.
-  - **Status (2026-12-02):** done: the live crawl, the licence count and fallback, the versioning demo and the first
-    export (commit `fecc92b`, PR #11). Left: the forum re-crawl and the re-export, from **2026-12-03 04:20 UTC**.
+  - **Status: done (2026-12-03).** The live crawl, the licence count and fallback, the versioning demo and the first
+    export (commit `fecc92b`) on 2026-12-02; the forum re-crawl and the re-export on 2026-12-03 (Changes).
+    **Correction:** "every topic gets a second metrics snapshot" (above, and in the runbook's reasoning) was wrong for
+    an incremental crawl. Unchanged topics answer 304 and get no snapshot; see Changes.
   - **Runbook for the rest of step 6** (from the repo folder; any time after 04:20 UTC):
     - **Why we do this:** the brief asks for at least one document with several versions. The TestSite page proves the
       versioning mechanism, but its changes are staged by us. Re-crawling the real forum after its users had time to
@@ -138,7 +140,8 @@
        *Why:* step 1 scaled to 4 workers; the stack's default (and what the other demos expect) is 2.
     6. **Docs, then commit:**
        - `data/sample/README.md`: replace "Forum topics with new replies: still to come" with the count and 2–3
-         example URLs; update the forum's metrics-snapshot count in the table (about 1,104).
+         example URLs; update the forum's counts in the table. (The "about 1,104" snapshots expected here was wrong:
+         unchanged topics answer 304 and add none. The real count was 554.)
        - This plan: a dated Changes entry (job id, counts, PASS); tick step 6; `Status: done`.
        - `docs/plans/README.md`: P12 ✅. `CLAUDE.md`: tick P12. `README.md`: drop "the forum re-crawl … is still to
          run" from the status line.
@@ -148,7 +151,7 @@
        - Or, after step 2 shows `Completed`, ask Claude to "finish step 6": it does steps 3–6.
        *Why:* the project rules record every change in the plan, the CHANGELOG and the index, in the same commit; once
        this is in, P12 is complete and PR #11 can be merged.
-- [x] 7. `docs: update README, CLAUDE.md and changelog for P12` (except P12's ✅ in the index and CLAUDE.md: after step 6's re-crawl)
+- [x] 7. `docs: update README, CLAUDE.md and changelog for P12` (P12's ✅ in the index and CLAUDE.md came with step 6's close-out)
   - README: status line; a "Reproducing the results" section (the commands from steps 3 and 6; prerequisites: uv, a
     quiet Mac on mains power); Manual testing current = P12; step 8 rows from the new numbers; new step 14 (export checks).
   - CLAUDE.md: P12 ticked; layout adds `docs/benchmark/` and `data/sample/`; benchmark and export commands.
@@ -360,4 +363,31 @@ script checks (PASS/FAIL, like the other demo scripts):
     re-export and close-out, so it can be followed on 2026-12-03 without this session. No change to the approach.
 - **2026-12-02: the runbook explains why.** A "Why we do this" paragraph for the forum re-crawl as a whole, and a
   one-line *Why* under each of its six steps.
+- **2026-12-03: step 6 closed, forum re-crawl and re-export; P12 done.**
+  - **Re-crawl:** incremental, job `01a23b32-e4cf-728a-bf19-6c6fc571019a`, 2026-12-03 09:18:40–09:38:43 UTC (20 min),
+    17 h after the live crawl, 4 workers.
+    - 600/600 tasks succeeded, 0 dead letters, 0 challenges, 0 `/u/` pages, 0 pages marked removed, 0 new topics (the
+      600-page budget went to the known pages).
+  - **Real version changes: 2 of 552 topics.** Both are genuine new replies:
+    - `/t/connection-issue-between-jenkins-server-and-windows-agent/18898`: 43 → 48 blocks, replies 8 → 9;
+    - `/t/introduction-laraib-tariq-interested-in-contributing-gsoc-2027/37787`: 17 → 21 blocks, replies 4 → 6, last
+      post dated 2026-12-03.
+    - Each got version 2 with a new content hash; version 1 is kept.
+  - **Different from the plan: 550 of 600 fetches answered `304 Not Modified`.**
+    - Discourse sends `ETag`/`Last-Modified` for its crawler HTML, and the incremental crawl asks conditionally
+      (since P7), so only 50 pages came back with a body: 48 listings and the 2 changed topics.
+    - A 304 has no body, so nothing is extracted and **no metrics snapshot is taken**. The plan's "every topic gets a
+      second metrics snapshot" (step 6) and the runbook's "about 1,104" were wrong: the forum has 554 snapshots.
+    - It's a finding for the report: the 304s are cheap for the forum (which is the point of incremental crawls), but
+      counters of unchanged topics go stale until a full crawl.
+    - Corrected in `data/sample/README.md`, README step 14.3 (with a status-code query) and the "Reproducing the
+      results" table.
+  - **Re-export (the user had already run it; re-run to check):** `scripts/export-sample.sh` → PASS.
+    - Full documents unchanged: 182 / 127 / 552.
+    - **3 documents with several versions:** the 2 forum topics and the TestSite page (3 versions).
+    - Only `jenkins-community.json` changed in content (+2 versions, +2 snapshots, 7.0 MB). The other three files
+      differ only in `exportedAt`.
+  - Workers were still at 4 (runbook step 5 not done yet); scaled back to 2.
+  - Close-out: step 6 ticked; status `done`; index P12 ✅ (PR #11); CLAUDE.md P12 ticked; README status without the
+    "still to run" note.
 

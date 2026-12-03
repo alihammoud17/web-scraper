@@ -21,6 +21,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   fix: about 1,100 of 1,105 ms counted).
 
 ### Added
+- **Forum topics with real new versions in the sample data** (P12 step 6): an incremental forum re-crawl 17 h after the
+  live crawl (2026-12-03, 600/600 pages) found 2 topics with new replies. They are now version 2 in
+  `data/sample/jenkins-community.json`, with a second metrics snapshot each, beside the TestSite page with 3 versions.
+  550 of the 600 pages answered `304 Not Modified`, so unchanged topics add no version and no snapshot (documented in
+  `data/sample/README.md` and README step 14.3). P12 done.
 - P12 plan (`docs/plans/2026-12-02-p12-benchmark-export.md`): the 1/2/4-worker scaling benchmark on `testsite-bench`
   (timed from the database's fetch timestamps, 5 interleaved runs each, a chart), one politeness run on `testsite`, and
   the sample-data export (100+ cleaned documents per site as JSON, with licence notices and licence URLs).

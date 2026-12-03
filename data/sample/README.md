@@ -1,15 +1,16 @@
 # Sample data (P12)
 
-These files hold cleaned documents from the three sites, exported from the scraper's database on **2026-12-02** by
-`scripts/export-sample.sh`. They come from one live crawl that started at 15:41 UTC (`scripts/demo-live-sites.sh`, 4
-workers, each site at its own rate limit) and from the TestSite versioning demo (`scripts/demo-versioning.sh`). Each file
+These files hold cleaned documents from the three sites, exported from the scraper's database on **2026-12-03** by
+`scripts/export-sample.sh`. They come from one live crawl on 2026-12-02 from 15:41 UTC (`scripts/demo-live-sites.sh`, 4
+workers, each site at its own rate limit), an incremental forum re-crawl on 2026-12-03 from 09:18 UTC, and the TestSite
+versioning demo (`scripts/demo-versioning.sh`). Each file
 is one JSON object: the site, a licence `notice`, `exportedAt`, `documentCount` and `documents`.
 
 | File | Site | Documents | Full documents* | Versions | Blocks | Tables | Links | Metrics snapshots | Size |
 |---|---|---|---|---|---|---|---|---|---|
 | [`jenkins-io.json`](jenkins-io.json) | jenkins.io (`/doc/`, `/blog/`) | 182 | 182 | 182 | 21,752 | 277 | 5,869 | 0 (no counters) | 6.8 MB |
 | [`artifacthub.json`](artifacthub.json) | Artifact Hub (Tekton tasks and pipelines, Argo templates) | 136 | **127** | 136 | 2,753 | 68 | 3,468 | 136 (stars) | 1.5 MB |
-| [`jenkins-community.json`](jenkins-community.json) | community.jenkins.io topics | 552 | 552 | 552 | 10,215 | 2 | 15,514 | 552 (likes, views, replies) | 6.6 MB |
+| [`jenkins-community.json`](jenkins-community.json) | community.jenkins.io topics | 552 | 552 | **554** | 10,284 | 2 | 15,515 | 554 (likes, views, replies) | 7.0 MB |
 | [`testsite-versions.json`](testsite-versions.json) | The project's local TestSite | 1 | 1 | **3** | 9 | 0 | 0 | 0 | 4 KB |
 
 \* **Full** means the document's text (blocks) is included. For Artifact Hub, that requires a licence (see below):
@@ -24,9 +25,19 @@ is one JSON object: the site, a licence `notice`, `exportedAt`, `documentCount` 
   4. the page is deleted (410), marked removed and kept;
   5. it's brought back with new text, which gives version 3 ("Restored content.").
   Versions are kept per distinct content hash; nothing is deleted.
-- **Forum topics with new replies: still to come.** The forum re-crawl runs at least 12 h after the live crawl
-  (P12 plan, step 6). Topics that gained replies then get version 2, and every topic gets a second metrics snapshot.
-  This section lists them once the export is re-run.
+- **`jenkins-community.json`: 2 topics with 2 versions, from real new replies.** The forum was re-crawled
+  incrementally 17 h after the live crawl (2026-12-03, 09:18–09:38 UTC, 600 pages, all succeeded):
+  - [`…/connection-issue-between-jenkins-server-and-windows-agent/18898`](https://community.jenkins.io/t/connection-issue-between-jenkins-server-and-windows-agent/18898):
+    one new post (43 → 48 blocks; replies 8 → 9);
+  - [`…/introduction-laraib-tariq-interested-in-contributing-gsoc-2027/37787`](https://community.jenkins.io/t/introduction-laraib-tariq-interested-in-contributing-gsoc-2027/37787):
+    two new posts, the last dated 2026-12-03 (17 → 21 blocks; replies 4 → 6).
+
+  Each new version has a new content hash and keeps version 1 unchanged. Each topic also got a second metrics
+  snapshot: the counters are kept separately and never create a version themselves (ADR 0009).
+- **Why only 2 topics, and only 2 new snapshots:** Discourse sends validators, so the incremental crawl asked
+  conditionally. 550 of the 600 pages answered **`304 Not Modified`**, and only 50 came back with content (48 listing
+  pages and these 2 topics). A 304 has no body, so nothing is extracted and no metrics snapshot is taken. Refreshing
+  the counters of unchanged topics would need a full crawl.
 
 ## Document format
 Each document has:

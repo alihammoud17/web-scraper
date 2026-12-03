@@ -3,7 +3,7 @@
 A distributed crawler for **Jenkins & CI/CD automation** content, built on .NET 10. Workers share a RabbitMQ queue and
 Redis state, results go into PostgreSQL, and a Next.js web UI shows them.
 
-**Status:** Phase 1, P12 benchmark and sample data (milestone M5, evaluation and delivery; the forum re-crawl for real version changes is still to run): stateless workers consume a
+**Status:** Phase 1, P12 benchmark and sample data done (milestone M5, evaluation and delivery): stateless workers consume a
 RabbitMQ work queue, crawl politely (robots.txt, a rate limit shared by all workers, retries) and survive killed workers,
 timeouts, 429s and failing URLs. All three sites are crawled: jenkins.io and the Jenkins community forum over plain HTTP,
 Artifact Hub in a headless Chromium (Playwright, worker only). Every page is cleaned, extracted with CSS selectors,
@@ -1151,8 +1151,17 @@ bash -c 'source scripts/lib.sh && ensure_stack && workers 4 && start_crawl https
 scripts/export-sample.sh                                      # lists the documents with two or more versions
 ```
 
-**You should see:** the export's multi-version list now includes forum topics (`… (2 versions)`), and every topic has
-a second metrics snapshot.
+**You should see:** the export's multi-version list now includes forum topics that got new replies (`… (2 versions)`):
+on 2026-12-03, 2 of 552 after 17 h. Most pages answer `304 Not Modified` (Discourse sends validators, and the crawl asks
+conditionally), so only the changed topics get a new version and a new metrics snapshot. A full crawl would refresh
+every topic's counters.
+
+```bash
+bash -c 'source scripts/lib.sh && sql "select f.status_code, count(*) from page_fetches f join crawl_tasks t on t.id = f.crawl_task_id
+  where t.crawl_job_id = (select id from crawl_jobs where site_id = '\''jenkins-community'\'' order by started_at desc limit 1) group by 1"'
+# 200 | ~50 (the listing pages and the changed topics)
+# 304 | ~550
+```
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).
 
@@ -1167,7 +1176,7 @@ The benchmark and the sample data (P12) come from scripts; their output is commi
 | Live crawl of the three sites (4 workers, each site's own rate limit) | `scripts/demo-live-sites.sh` (look for an Artifact Hub maintenance banner first) | about 50 min | documents in the database |
 | Count Artifact Hub packages with a licence (only those count toward 100) | `scripts/export-sample.sh licences` | seconds | the two counts |
 | A document with several versions from TestSite | `scripts/demo-versioning.sh` | under a minute | `/editable/<key>`, 3 versions |
-| Forum topics with new replies: re-crawl at least 12 h after the live crawl | an incremental `POST /crawls` for `jenkins-community` ([step 14.3](#143-real-version-changes-from-the-forum-at-least-12-h-after-the-live-crawl)) | about 20 min | version 2 for changed topics, a second metrics snapshot per topic |
+| Forum topics with new replies: re-crawl at least 12 h after the live crawl | an incremental `POST /crawls` for `jenkins-community` ([step 14.3](#143-real-version-changes-from-the-forum-at-least-12-h-after-the-live-crawl)) | about 20 min | version 2 and a new metrics snapshot for topics that changed (the rest answer 304) |
 | The export and its checks | `scripts/export-sample.sh` | seconds | `data/sample/*.json` and the PASS/FAIL checks |
 
 **Prerequisites:** the stack running (`docker compose up --build -d`) with a `.env`;

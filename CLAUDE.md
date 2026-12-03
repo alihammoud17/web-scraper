@@ -168,7 +168,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P10: API: JWT roles, the brief's endpoints with their exact paths, full-text search
   - [x] P11: Web UI in Next.js (login, dashboard, search, document pages; BFF session; replaces the Blazor template)
 - **M5 Evaluation & delivery**
-  - [ ] P12: Benchmark (1/2/4 workers) and sample data export (in progress: forum re-crawl and re-export left)
+  - [x] P12: Benchmark (1/2/4 workers) and sample data export
   - [ ] P13: Report and video
 - **M6 Bonus**
   - [ ] P14: Autoscaling on queue length
