@@ -1,0 +1,21 @@
+# scripts/demo-timeout.sh, run 2026-12-03 10:49 UTC on commit c9de61a (branch p13-report-video; no code changes since main 7edc8e2)
+# Compose stack with the P12 database; no live crawl running. Colour codes removed.
+
+
+== Setup: 2 workers, 2 s attempt timeout, 2 queue attempts, 2 s retry tier
+
+== 1. /hang/t1796294988a hangs for the first 2 requests, then answers
+   ok    task status                                                Succeeded
+   ok    task attempts (all retries inside one attempt)             1
+   ok    requests seen by TestSite (2 timed out + 1 answered)       3
+   request times (s): 0.0 4.3 9.5
+
+== 2. /hang/t1796294988b always hangs
+   ok    task status                                                DeadLettered
+   ok    dead-letter entry attempt count                            2
+   ok    dead-letter reason mentions a timeout                      1
+   ok    requests (2 queue attempts × 4 timed-out tries)           8
+   reason: gave up after 2 attempts: TimeoutRejectedException: The operation didn't complete within the allowed timeout of '00:00:02'.
+
+RESULT: PASS (49s)
+# exit code: 0

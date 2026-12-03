@@ -1,0 +1,26 @@
+# scripts/demo-browser.sh, run 2026-12-03 10:51 UTC on commit c9de61a (branch p13-report-video; no code changes since main 7edc8e2)
+# Compose stack with the P12 database; no live crawl running. Colour codes removed.
+
+
+== Setup: fresh TestSite log, 2 workers
+
+== Plain HTTP sees no links on /js/1
+   ok    links in the raw HTML of /js/1                             0
+
+== Browser crawl of testsite-browser from /js/1 (depth 2)
+   job 01a23b87-e9fd-7e29-be82-bd801016a466
+   ok    pages crawled (1 + 2 + 2, found only after rendering)      5
+   ok    pages per depth                                            0:1 1:2 2:2
+   ok    fetches recorded as Browser                                5
+   ok    image requests (images are blocked)                        0
+   ok    robots.txt requests at most 1 (HTTP, cached 24 h in Redis) yes
+   navigations in the busiest 1 s window: 3 (limit 5 req/s; one token per navigation)
+   ok    navigations within the 5 req/s limit (busiest second <= 5) yes
+
+== A bot challenge is dead-lettered, never bypassed
+   ok    challenge task status                                      DeadLettered
+   ok    dead-letter error names the challenge                      1
+   ok    challenge page requested once (no retry)                   1
+
+RESULT: PASS (42s)
+# exit code: 0

@@ -95,7 +95,7 @@ Read: `CLAUDE.md`, `docs/plans/README.md`, ADRs 0001–0017, `docs/compliance/si
   - **Diagrams shared with the README** (architecture, code layers, data model, task states) are copies; the final
     checklist diffs them against the README.
 
-- [ ] **6. `docs(report): capture the fault-tolerance demo output`** (`docs/report/evidence/`)
+- [x] **6. `docs(report): capture the fault-tolerance demo output`** (`docs/report/evidence/`)
   - Run `demo-worker-kill.sh`, `demo-timeout.sh`, `demo-429.sh`, `demo-dlq.sh`, `demo-versioning.sh` and
     `demo-browser.sh` on a stack with no crawl running.
   - Save each script's output, with the date and commit, as `<script>.txt`.
@@ -329,3 +329,10 @@ No unit, integration or E2E tests are added (no code changes). The plan's verifi
     shows a KubeCon notice, no maintenance window.
   - `grep -n "TODO" docs/compliance/sites.md` finds nothing.
   - Committed after steps 3–5 (they didn't depend on the answer).
+- **2026-12-03: Step 6, demo evidence.**
+  - Run 10:49–10:51 UTC on commit `c9de61a` (docs-only changes since `main` `7edc8e2`, so the images matched), no crawl
+    running. All six PASS: worker kill 13/13 pages, 0 duplicates, `redelivered=True`, graceful stop ran its task once;
+    timeout 1 attempt with 3 requests, then dead letter after 2 × 4 tries; 429 gaps 3.0 s; DLQ after 4 attempts, 401
+    without a token, 202 retry, Succeeded; versioning 200 → v2 → 304 → 410 removed → v3; browser 5 pages only after
+    rendering, 0 image requests, challenge dead-lettered after 1 request.
+  - Colour codes stripped; the files hold no token, password or e-mail (grepped).

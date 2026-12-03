@@ -1,0 +1,15 @@
+# scripts/demo-429.sh, run 2026-12-03 10:50 UTC on commit c9de61a (branch p13-report-video; no code changes since main 7edc8e2)
+# Compose stack with the P12 database; no live crawl running. Colour codes removed.
+
+
+== Setup: 2 workers with default settings
+
+== /flaky/r1796295039 answers 429 (Retry-After: 3) twice, then 200
+   request times (s): 0.0 3.0 6.0
+   ok    task status                                                Succeeded
+   ok    requests seen by TestSite (429, 429, 200)                  3
+   ok    every retry waited ≥ 3 s (Retry-After honoured)          1
+   ok    fetch row stored with status 200                           200
+
+RESULT: PASS (12s)
+# exit code: 0

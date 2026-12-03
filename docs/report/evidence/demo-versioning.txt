@@ -1,0 +1,36 @@
+# scripts/demo-versioning.sh, run 2026-12-03 10:51 UTC on commit c9de61a (branch p13-report-video; no code changes since main 7edc8e2)
+# Compose stack with the P12 database; no live crawl running. Colour codes removed.
+
+
+== Setup: 2 workers
+
+== 1. Full crawl of /editable/v1796295076
+   ok    fetch                                                      200
+   ok    versions                                                   1
+   ok    current version                                            1
+   ok    current text                                               Original content.
+
+== 2. Edit the page, then an incremental crawl
+   ok    fetch (ETag changed)                                       200
+   ok    versions (version 1 kept)                                  2
+   ok    current version                                            2
+   ok    current text                                               Changed content.
+
+== 3. Incremental crawl without a change
+   ok    fetch (If-None-Match matched)                              304
+   ok    versions                                                   2
+   ok    current version                                            2
+
+== 4. Delete the page, then an incremental crawl
+   ok    fetch                                                      410
+   ok    page marked removed                                        1
+   ok    document and versions kept                                 2
+
+== 5. Bring the page back, then an incremental crawl
+   ok    fetch                                                      200
+   ok    page restored (removed mark cleared)                       0
+   ok    versions                                                   3
+   ok    current text                                               Restored content.
+
+RESULT: PASS (12s)
+# exit code: 0

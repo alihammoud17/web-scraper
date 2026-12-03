@@ -1,0 +1,28 @@
+# scripts/demo-worker-kill.sh, run 2026-12-03 10:49 UTC on commit c9de61a (branch p13-report-video; no code changes since main 7edc8e2)
+# Compose stack with the P12 database; no live crawl running. Colour codes removed.
+
+
+== Setup: 3 workers, a 13-page TestSite tree where every page takes 2 s to answer
+   job 01a23b85-bd7d-7510-bb6d-dd4d9cd43a0c
+
+== Kill the worker that is processing a task
+   task 01a23b85-bd7d-769d-8cfd-afbe8a86aafb is in progress on container 1c2f7139c75e; docker kill (SIGKILL)
+
+== Wait for the crawl to finish on the remaining workers
+   ok    job status                                                 Completed
+   ok    tasks (1 + 3 + 9 tree pages)                               13
+   ok    tasks succeeded                                            13
+   ok    fetch rows (one per task, none duplicated)                 13
+   ok    duplicate URLs in the job                                  0
+   ok    killed task was started again (attempt count ≥ 2)        t
+   ok    another worker received it with redelivered=True           1
+
+== Part 2: graceful stop (SIGTERM) of a worker in the middle of a task
+   task 01a23b86-0f74-7806-948d-dfa5f6480ecb is in progress on container bc98f3766944; docker stop (SIGTERM)
+   ok    the stopping worker finished and acked its task            1
+   ok    that task ran exactly once (attempt count)                 1
+   ok    job status                                                 Completed
+   ok    tasks succeeded (1 + 3)                                    4
+
+RESULT: PASS (37s)
+# exit code: 0
