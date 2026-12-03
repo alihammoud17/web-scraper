@@ -8,6 +8,9 @@ flowchart TB
         migrator["migrator<br/>applies migrations, seeds<br/>the users, then exits"]
     end
 
+    autoscaler["autoscaler · every 5 s<br/>queue length → 2..4 workers<br/>docker compose --scale"]
+    sock[["Docker socket"]]
+
     subgraph state["Shared state"]
         direction LR
         mq[("RabbitMQ<br/>crawl.tasks · crawl.retry.* ·<br/>crawl.dead")]
@@ -45,3 +48,8 @@ flowchart TB
     worker -.->|HTTP or browser| testsite
     worker -->|"6 one transaction"| pg
     worker -->|"7 ack, child tasks, retries"| mq
+    autoscaler -.->|"queue length"| mq
+    autoscaler -.->|"status, decisions"| redis
+    autoscaler -->|"scale workers"| sock
+    sock -.-> workers
+    api -.->|"/autoscaler reads status"| redis
