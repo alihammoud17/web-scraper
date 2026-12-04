@@ -32,6 +32,7 @@ continue the numbering from P15.
 | **M5 Evaluation & delivery** | P12 Benchmark & data export | ✅ done (PR #11) | [2026-12-02-p12-benchmark-export.md](2026-12-02-p12-benchmark-export.md) |
 | | P13 Report & video | ✅ done (PR #13; video after Phase 2) | [2026-12-03-p13-report-video.md](2026-12-03-p13-report-video.md) |
 | **M6 Bonus** | P14 Autoscaling on queue length | ✅ done (PR #14, fix PR #15) | [2026-12-03-p14-autoscaling.md](2026-12-03-p14-autoscaling.md) |
+| **M7 RAG core** (Phase 2) | P15 Phase 2 foundations: track, models, vector store | ⏳ planned (draft) | [2026-12-04-p15-phase2-track-models-vector-store.md](2026-12-04-p15-phase2-track-models-vector-store.md) |
 
 **Renumbering (2026-11-29):** the theme switch became its own plan, P8, so the later plans moved up by one (JS rendering
 P8 → P9, API P9 → P10, Web UI P10 → P11, Benchmark P11 → P12, Report P12 → P13, Autoscaling P13 → P14). Earlier plans keep

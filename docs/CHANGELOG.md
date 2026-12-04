@@ -11,6 +11,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Added
+- **P15 plan (draft): Phase 2 foundations.** `docs/plans/2026-12-04-p15-phase2-track-models-vector-store.md` records
+  the Part C track (Track 2, structured extraction, RAG first), the models (nomic-embed-text on Ollama, Claude Haiku 5.5)
+  and the vector store (pgvector in the existing PostgreSQL, against Qdrant), and outlines P16–P23. Nothing is
+  implemented yet; it waits for approval.
+
 ### Changed
 - **Manual testing step 9: robots.txt count corrected.** It said "at most 1" robots.txt request, but a run on
   2026-12-04 with an empty Redis cache saw 2: two of the 8 workers missed the cache within 0.18 s of each other and
