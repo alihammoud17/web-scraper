@@ -334,7 +334,8 @@ RESULT:              PASS (all workers together stayed within the limit)
 ```
 Then:
 ```bash
-docker compose logs --no-log-prefix testsite | grep -c ' /robots.txt '   # at most 1: cached in Redis for 24 h
+docker compose logs --no-log-prefix testsite | grep -c ' /robots.txt '   # 1 if the cache was warm; with an empty cache, a few
+                                                                         # workers at once may each fetch it once (still rate-limited); then cached 24 h
 docker compose up -d --scale worker=2 worker                            # without the variable: probe off
 docker compose up -d --no-deps autoscaler                               # the autoscaler takes over again
 ```
@@ -343,6 +344,9 @@ docker compose up -d --no-deps autoscaler                               # the au
   runs atomically inside Redis and uses Redis's clock, so workers can't overspend it (ADR 0011).
 - A bucket with capacity 1 allows at most ⌊rate × W⌋ + 1 requests in any W-second window; that's what the script checks.
 - TestSite logs every request with its host. The script only counts the crawler's requests to `testsite:8080`.
+- robots.txt is cached in Redis for 24 h after the first fetch. Workers check that cache and fetch on a miss, with no
+  lock, so with an empty cache a few workers starting together may each fetch robots.txt once. Every one of those
+  fetches still takes a token from the bucket, so the rate limit holds.
 
 ## 10. Content: documents, versions and rejections
 **Shows:** fetched pages become structured, versioned documents.

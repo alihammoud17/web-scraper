@@ -12,6 +12,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Changed
+- **Manual testing step 9: robots.txt count corrected.** It said "at most 1" robots.txt request, but a run on
+  2026-12-04 with an empty Redis cache saw 2: two of the 8 workers missed the cache within 0.18 s of each other and
+  both fetched it (the cache has no lock). The step now says 1 when the cache was warm, and a few at once when it was
+  empty, each still rate-limited. The rate check itself passed (4.89 req/s, limit 5).
 - **README reorganised for reviewers.** It was 1,318 lines, three quarters of them manual-testing steps, and opened
   with a 15-line status paragraph. It now opens with a short intro, a one-line status and a **requirements map** (each
   requirement of the brief → how it's met → links to code and evidence), followed by Quick start (Prerequisites and
