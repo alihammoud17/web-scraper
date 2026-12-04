@@ -1,0 +1,41 @@
+# Project status
+
+*Updated 2026-12-04.*
+
+**Phase 1 is complete.** All 14 plans (P1–P14) are done and merged, and `main` is tagged `phase-1` (2026-12-03).
+**Phase 2**, retrieval-augmented generation (RAG) over the crawled content, is next. Its plans continue the numbering
+from P15. The narrated video comes after Phase 2, and its script is ready in
+[`report/video-script.md`](report/video-script.md).
+
+## What is done
+
+| Area | What works | Plans | Decisions |
+|---|---|---|---|
+| Distributed crawl | Stateless workers take URLs from a RabbitMQ work queue. Shared state lives in Redis (rate limits, seen URLs, page budgets, robots.txt cache), and results go to PostgreSQL. Adding a worker is one command | P2–P5 | ADRs 0001–0004 |
+| Politeness | robots.txt, one rate limit per site shared by every worker, a User-Agent with a contact address, retries with backoff | P4 | ADR 0011 |
+| Fault tolerance | A task is acknowledged only after its database transaction commits, and every write is idempotent. Delayed retry queues handle temporary failures, and a dead-letter queue (retryable from the API and the UI) holds tasks that failed for good. Scripted demos cover a killed worker, a timeout, a 429 and a permanent failure | P5 | ADR 0012 |
+| Three real sites | jenkins.io over plain HTTP. Artifact Hub in a headless Chromium (Playwright, worker only). The Jenkins community forum, whose listing pages don't count as depth, so one crawl reaches 600 pages | P8, P9 | ADRs 0005, 0014, 0015 |
+| Content pipeline | Each page is cleaned, extracted with CSS selectors into structured blocks (headings, paragraphs, lists, tables, code) and validated. It is stored as a versioned document with shared concepts (plugins, tools). Volatile counters go into separate metrics snapshots, outside the content hash. Removed pages are marked, never deleted | P3, P7 | ADRs 0009, 0010, 0013 |
+| API | The brief's endpoints at their exact paths, behind JWT roles (`admin`, `viewer`; only `/health` is public): crawls (start, list, follow, stop), raw pages, documents and versions, the dead-letter queue, and weighted full-text search with snippets | P10 | ADRs 0008, 0016 |
+| Web UI | Next.js. The API token stays on the UI's server, in an encrypted cookie. A live dashboard (crawls, queue, health, dead letters, start and stop for admins), search with highlighted snippets, and document pages with code, tables, metrics and a diff between versions | P11 | ADR 0017 (supersedes 0006) |
+| Benchmark | 1, 2 and 4 workers, 5 rounds each, timed from the database: 37.3 s → 17.8 s → 8.7 s for 585 pages (4.3× with 4 workers). A politeness run proves the shared rate limit holds | P12 | none |
+| Sample data | 100+ cleaned documents per site as JSON, with licence notices. Content without a licence is exported as metadata and links only | P12 | none |
+| Report | [`report/report.pdf`](report/report.pdf), built from Markdown and Mermaid by `scripts/build-report.sh`. Appendix A maps every requirement of the brief to its evidence | P13 | none |
+| Bonus: autoscaling | An autoscaler container keeps 2–4 workers running based on the work queue's length. It scales out at once, scales in after a delay, and shows on the dashboard | P14 | ADR 0018 |
+
+Where each requirement is proven: the [requirements map](../README.md#requirements-map) in the README and Appendix A of
+the report. How to check each feature by hand: [`manual-testing.md`](manual-testing.md).
+
+## What is not done yet
+
+- **Phase 2 (RAG):** only sites that pass the Phase 2 compliance gate in
+  [`compliance/sites.md`](compliance/sites.md) will feed it.
+- **The video:** recorded after Phase 2.
+- **Known limitations** (one slow site can hold up the others, a single RabbitMQ node, browser workers not
+  benchmarked, among others) are listed in the report's "Limitations and next steps".
+
+## Where the history is
+
+- [`plans/README.md`](plans/README.md): every plan, its status, and what changed during implementation.
+- [`decisions/`](decisions/): architecture decision records, 0001–0018.
+- [`CHANGELOG.md`](CHANGELOG.md): every notable change, newest first.

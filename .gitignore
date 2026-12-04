@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local planning notes, not part of the project
+Claude outputs/phase1-remaining-prompts.md

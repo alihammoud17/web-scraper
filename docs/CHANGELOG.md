@@ -11,6 +11,24 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Changed
+- **README reorganised for reviewers.** It was 1,318 lines, three quarters of them manual-testing steps, and opened
+  with a 15-line status paragraph. It now opens with a short intro, a one-line status and a **requirements map** (each
+  requirement of the brief → how it's met → links to code and evidence), followed by Quick start (Prerequisites and
+  Getting started merged). Plan numbers are gone from the README except the architecture's "current as of" line.
+- **Manual testing moved to `docs/manual-testing.md`**, unchanged apart from headings one level up, links fixed for
+  the new location, an intro with a step index, and the outdated "Checking P9 before P10" table removed. The README
+  keeps a five-minute check and a link.
+- `CLAUDE.md`: the README manual-testing rule now covers `docs/manual-testing.md` and `docs/STATUS.md`; the diagrams
+  rule names both files; the layout lists them.
+
+### Added
+- `docs/STATUS.md`: what is done per area (with plans and ADRs), what is not done yet (Phase 2, the video), and where
+  the history is. It replaces the README's status paragraph.
+
+### Configuration
+- `.gitignore`: ignore `Claude outputs/phase1-remaining-prompts.md`, local planning prompts that aren't part of the project.
+
 ## [Phase 1] Close-out: 2026-12-03
 
 ### Changed

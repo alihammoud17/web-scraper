@@ -87,6 +87,8 @@ data/sample                         P12 sample export: <site>.json (blocks, link
 docs/screenshots                    web UI views (light/dark, 1440/390 px), written by SCREENSHOTS=1 pnpm e2e screenshots
 docs/plans                          approved step plans (saved with /save-plan); index + numbering in docs/plans/README.md
 docs/compliance/sites.md            robots.txt / terms / rate limits per site
+docs/STATUS.md                      project status: what is done (per area, with plans and ADRs), what is next
+docs/manual-testing.md              the hands-on checks (steps 1–16) with their diagrams; README links to it
 docs/CHANGELOG.md                   every notable change, newest first
 ```
 Package versions live only in `Directory.Packages.props` (central package management).
@@ -100,19 +102,23 @@ under `## [Unreleased]` in the right group (Added / Changed / Fixed / Removed / 
 Configuration), saying what changed and why. When a milestone is merged, rename `Unreleased` to the
 milestone heading with its date and start a new empty `Unreleased` section.
 
-## README manual-testing rule
-`README.md` has a **Manual testing** section: copy-paste steps a person runs to check what is
-implemented so far. **Keep it current as the project progresses**: whenever a change adds or
-changes something testable (an endpoint, a table, a queue, a dashboard page, a new setting or
-command), add or update the steps and their expected output in the same commit, update the
-"current" milestone named at the top of the section, and remove steps that no longer apply. Also
-keep the README's intro sentence naming the current milestone up to date.
+## README, status and manual-testing rule
+The README is read first by a reviewer (often an AI agent): keep it short and plain. It holds the intro, a one-line
+status, the **requirements map** (brief requirement → how → evidence links), sites, architecture, quick start, commands,
+tests, a short **Manual testing** section (a five-minute check plus a link) and reference tables. No plan numbers (Pn,
+Mx) in the README except the architecture's "current as of" line.
+- **`docs/manual-testing.md`** holds the copy-paste steps a person runs to check what is implemented. **Keep it current**:
+  whenever a change adds or changes something testable (an endpoint, a table, a queue, a dashboard page, a new setting
+  or command), add or update the steps, their expected output and the step index in the same commit, update the
+  "current as of" plan at the top, and remove steps that no longer apply.
+- **`docs/STATUS.md`** holds the project status. Update it (and its date) when a plan or phase closes, and keep the
+  README's one-line status and the requirements map in step with it.
 
 ## README diagrams rule
-`README.md` explains the system with **Mermaid** diagrams (rendered by GitHub; plain text, so they diff in PRs):
+`README.md` and `docs/manual-testing.md` explain the system with **Mermaid** diagrams (rendered by GitHub; plain text, so they diff in PRs):
 - **Architecture** (section "Architecture"): what runs in Docker Compose, and the .NET projects with their dependency rule.
   Its first line names the plan it's current as of (`*Current as of **Pn** …*`).
-- In Manual testing: the crawl sequence ("How a crawl works"), the database ER diagram (step 2), a task's life (step 8),
+- In `docs/manual-testing.md`: the crawl sequence ("How a crawl works"), the database ER diagram (step 2), a task's life (step 8),
   and the forum's depth and the browser fetch path (step 11).
 
 **Every plan that adds or changes a component, container, queue, table, relationship, site or flow updates the affected
