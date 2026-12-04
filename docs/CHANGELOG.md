@@ -21,6 +21,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   keeps a five-minute check and a link.
 - `CLAUDE.md`: the README manual-testing rule now covers `docs/manual-testing.md` and `docs/STATUS.md`; the diagrams
   rule names both files; the layout lists them.
+- Report: the captions of the database and task-state diagrams now point to `docs/manual-testing.md` (steps 2 and 8),
+  and Appendix A to the README's "Quick start"; `report.pdf` rebuilt (`scripts/build-report.sh` PASS).
 
 ### Added
 - `docs/STATUS.md`: what is done per area (with plans and ADRs), what is not done yet (Phase 2, the video), and where

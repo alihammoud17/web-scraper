@@ -184,7 +184,7 @@ The same behaviour is covered by integration tests that run in CI against real R
 
 # 4 Data model
 
-![The database tables and how they relate (README step 2, current as of P11).](img/data-model.png){width=100%}
+![The database tables and how they relate (`docs/manual-testing.md` step 2, current as of P11).](img/data-model.png){width=100%}
 
 - **Pages and documents are separate (ADR 0010).** `pages` tracks crawling: one row per site and URL. `documents` holds
   the content of a page, if it has any (list pages don't). `document_versions` stores each distinct version of that
@@ -265,7 +265,7 @@ test keeps that file up to date.
 
 ## 6.1 Task states
 
-![The states a task goes through (README step 8).](img/task-states.png){width=100%}
+![The states a task goes through (`docs/manual-testing.md` step 8).](img/task-states.png){width=100%}
 
 ## 6.2 The four failure scenarios
 
@@ -508,7 +508,7 @@ of Phase 2, following `docs/report/video-script.md`.
 | Compliance per site, and how the sites were chosen | §7 | `docs/compliance/sites.md` (dated checks, theme history, Phase 2 rules) |
 | Sample data with licences | §7 | `data/sample/*.json`, `data/sample/README.md` |
 | Repository link, CI passing | §0 | <https://github.com/alihammoud17/web-scraper>, `.github/workflows/ci.yml` |
-| Starting everything with one command | §2.1 | README "Getting started"; `docker-compose.yml` |
+| Starting everything with one command | §2.1 | README "Quick start"; `docker-compose.yml` |
 | Report (PDF) | this document | `docs/report/report.pdf`, built by `scripts/build-report.sh` |
 | Narrated video, 10 minutes at most | §0 | **After Phase 2**; script ready in `docs/report/video-script.md` |
 | **Bonus:** autoscaling based on queue length | §6.4 | **Done** (P14): `evidence/demo-autoscale.txt`; ADR 0018; `AutoscalePolicyTests.cs` |
