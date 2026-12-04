@@ -12,8 +12,9 @@
 ## Inputs
 - The Phase 2 brief (uploaded 2026-12-04, dated 2026-11-22). Its full list of instructions and deliverables is in the
   project files at `phase2/requirements-checklist.md`.
-- Ali, 2026-12-04: start with RAG; GraphRAG is optional and only if time is left (the instructor's words), so the plan
-  is drafted for **Track 2, structured extraction**.
+- Ali, 2026-12-04: start with RAG; GraphRAG is optional and only if time is left (the instructor's words). Ali then
+  chose to **declare Track 1 (GraphRAG)** and fall back to Track 2 if GraphRAG doesn't happen, because the brief allows
+  switching from Track 1 to Track 2 at any time but says nothing about the reverse.
 - `ai-labs` (read-only), the `AiLab.Rag` host and what it uses: `AskService`, `CitationCheck`, `RankFusion`,
   `HeadingChunker`, `TextVectorStore`/`PostgresKeywordSearch`, `ModelPrices`, `prompts/ask-v1.md`, and the measured
   results in its `experiments.md` §11–17.
@@ -30,7 +31,7 @@ report's Phase 2 notes and limitations.
 | 3 | The brief says **"never inside an API request"**. ai-labs' `/ask` and `/search` call the models inside the request | The API gets **no model client at all** (decision 4, enforced by an architecture test). `POST /ask` and the query embedding for `GET /search/hybrid` go through the queue (designed in P17/P18) |
 | 4 | Full-text search (ADR 0016) ranks **whole versions**, not chunks | Not P15. P16 gives chunks their own `tsvector`, so hybrid search fuses two chunk rankings |
 | 5 | The "one flat string" gap the brief warns about **does not apply**: blocks are stored one row each (ADR 0010) | Noted for the report's "Phase 1 fixes" line: none needed for content storage |
-| 6 | The brief: "declare your track in your README by the end of week 1". Switching is allowed **from Track 1 to Track 2**, not the other way | Step 1 declares it. See risk 1: declaring Track 2 may close the door on GraphRAG |
+| 6 | The brief: "declare your track in your README by the end of week 1". Switching is allowed **from Track 1 to Track 2**, not the other way | Step 1 declares **Track 1**, which keeps both tracks open (decision 1) |
 | 7 | Forum posts have **no licence** (sites.md, 2026-12-03) | Answers may only quote them briefly with the topic link; the ask prompt (P18) must say so. Sending them to a hosted model is checked against gate point 4 in step 2 |
 
 ## Lessons taken from `AiLab.Rag`
@@ -54,9 +55,13 @@ What ai-labs measured, and what P15 and the later plans keep, change or drop:
 
 ## Decisions
 
-1. **Track 2, structured extraction** (Part C capped at 15, so the maximum without bonus is 85). RAG (Part A) and the
-   evaluation (Part B) come first. Track 2's schema, extraction and entity browser are their own plans (P20–P21).
-   GraphRAG stays optional: if time is left, a later plan can add it, subject to risk 1.
+1. **Declare Track 1, GraphRAG (up to 100), with Track 2, structured extraction (up to 85), as the fallback.** The
+   brief allows switching from Track 1 to Track 2 at any time, but not the reverse, so declaring Track 1 keeps both
+   open. The order of work doesn't change: RAG (Part A) and the evaluation (Part B) come first, and they are the same
+   for both tracks. When Part C starts (P20), its first deliverable is `graph/ontology.md`, written before any
+   extraction code as the brief requires. If time runs short at that point, the README switches to Track 2 and P20–P21
+   become the schema and the entity browser instead (both tracks share queued, validated extraction with provenance,
+   deduplication and updates).
 2. **Models.**
    - **Embeddings: `nomic-embed-text` on Ollama** (768 dimensions, 8,192-token context, ~274 MB, free). Measured in
      ai-labs; the content is English. Task prefixes `search_document:` / `search_query:` on, since they are what the
@@ -106,20 +111,20 @@ What ai-labs measured, and what P15 and the later plans keep, change or drop:
 | | P17 Hybrid retrieval | Vector + keyword with RRF and a site filter, `GET /search/hybrid` (query embedding via the queue) |
 | | P18 Cited answers | `POST /ask` as a queued job, prompts in `prompts/`, citation check and removal, refusals, multi-source answers, the Ask page |
 | **M8 Evaluation** | P19 Question set and eval script | `eval/questions.json` (30 checked questions), Recall@5, correctness, refusals per category, the two-chunking comparison |
-| **M9 Structured extraction (Track 2)** | P20 Schema and extraction jobs | 3–5 tables, validated JSON with provenance, selector fields reused, dedup with 20 hand-checked merges, removal of records only an old version supports |
-| | P21 Entity API and browser | `GET /entities/:type[/:id]`, list and detail pages with filters, sorting, paging and sources |
+| **M9 Knowledge extraction (Track 1; Track 2 as fallback)** | P20 Ontology and extraction jobs | `graph/ontology.md` first (4–8 node types, 5–10 edge types, identity rules), per-chunk extraction jobs with validated JSON and provenance, selector fields reused, entity resolution with 20 hand-checked merges, `kg_*` tables, cleanup on a new version. *Fallback:* 3–5 Track 2 tables with the same rules |
+| | P21 Graph retrieval, API and graph view | Entities in the question, a `WITH RECURSIVE` traversal of at least 2 hops, `POST /ask` `mode: rag \| graph`, `GET /graph/nodes/:id/neighbors`, the graph view, RAG vs GraphRAG per category. *Fallback:* `GET /entities/:type[/:id]` and the entity browser |
 | **M10 Phase 2 delivery** | P22 Report, dump and video | Report sections, database dump, video |
-| *Bonus, if time* | P23 Re-ranking | Its effect on the metrics (4 points) |
+| *Bonus, if time* | P23 Re-ranking; link-table edges (Track 1) | Each shown on the metrics (4 points each) |
 
 ## Steps (one commit each, and every commit updates `docs/CHANGELOG.md`)
 
 - [ ] **1. `docs: start Phase 2: P15 plan, track declaration, milestones`**
-  - README: one-line status ("Phase 2 in progress, Track 2: structured extraction") and a **Track** line under the
-    intro, as the brief requires. The requirements map gets Phase 2 rows marked "planned".
+  - README: one-line status ("Phase 2 in progress") and a **Track** line under the intro, as the brief requires:
+    "Track 1, GraphRAG (Track 2 as the fallback the brief allows)". The requirements map gets Phase 2 rows marked "planned".
   - `CLAUDE.md`: Phase 2 milestones M7–M10 with P15 under M7; `docs/STATUS.md`: Phase 2 started, track, date.
   - Plan index: P15 🔄 and the outline rows above as ⏳.
 - [ ] **2. `docs(adr): 0019 Phase 2 track, 0020 models and model jobs, 0021 vector store`**
-  - 0019: decision 1, and the switching rule from the brief.
+  - 0019: decision 1: Track 1 declared, why (the one-way switching rule), and the point where Track 2 would be chosen.
   - 0020: decisions 2, 3, 4, 6, 7, 8; why model work gets its own queues although ADR 0013 kept parsing in the fetch
     transaction; prices with the date checked.
   - 0021: decision 5 with the Qdrant comparison.
@@ -186,7 +191,7 @@ worker's startup validation stops it when the provider is `anthropic` and the ke
 `tests/Scraper.Application.Tests/ArchitectureTests.cs`, new tests.
 
 ## Done criteria
-- The README declares Track 2; ADRs 0019–0021 are merged.
+- The README declares Track 1 with Track 2 as the fallback; ADRs 0019–0021 are merged.
 - `docker compose up --build` starts with pgvector; the extension is present after migration.
 - The worker logs its model line and fails fast on a bad model setting.
 - With Ollama running on the host, the opt-in smoke test embeds and gets 768 numbers; with a key, Haiku answers.
@@ -201,12 +206,12 @@ settings × 3 runs: under $0.10. A guess until P16 counts the real chunks.
 
 ## Out of scope
 Chunking, embedding jobs and queues (P16); retrieval and `/search/hybrid` (P17); `/ask` and the Ask page (P18); the
-question set (P19); the Track 2 schema (P20); GraphRAG; re-ranking.
+question set (P19); the ontology, extraction and graph (P20–P21); re-ranking.
 
 ## Risks
-1. **Track direction.** The brief allows switching **from Track 1 to Track 2** at any time, but says nothing about
-   the reverse. Declaring Track 2 now may mean GraphRAG can't be claimed later. Declaring Track 1 and falling back to
-   Track 2 keeps both open. **Ask the instructor, or declare Track 1, before step 1 is merged.**
+1. **GraphRAG may not fit in the time left.** Track 1 is declared so it stays possible, not as a promise. The
+   decision point is the start of P20: if time is short, the README switches to Track 2 (allowed at any time) and
+   ADR 0019 records the switch and why.
 2. **The week-1 deadline** for the declaration may already have passed (the brief is dated 2026-11-22). Declare as
    soon as possible.
 3. **alpine → Debian image** changes the C library, so text indexes built under musl may sort differently under
@@ -214,6 +219,13 @@ question set (P19); the Track 2 schema (P20); GraphRAG; re-ranking.
    rebuilt). Tested before merging.
 4. **Local Ollama speed** on 10,000 chunks: `nomic-embed-text` is small, but measure it in P16; batching inputs per call
    helps.
-5. **Haiku extraction quality** for Track 2 merges: checked on 20 hand-checked merges in P20; Sonnet 5.5 is the fallback.
+5. **Haiku extraction quality** (entities and relations, and the merges): checked on 20 hand-checked merges in P20;
+   Sonnet 5.5 is the fallback.
 
 ## Changes
+- **2026-12-04: Track 1 declared instead of Track 2 (draft revision).**
+  - The first draft declared Track 2. Ali chose to declare Track 1 (GraphRAG) with Track 2 as the fallback, because
+    the brief allows switching from Track 1 to Track 2 at any time but not the reverse.
+  - Updated: Inputs, drift 6, decision 1, the M9 rows of the outline (ontology and graph, with the Track 2 fallback),
+    the bonus row (link-table edges), step 1, ADR 0019, done criteria, out of scope, risks 1 and 5.
+  - The order of work is unchanged: RAG and the evaluation first.

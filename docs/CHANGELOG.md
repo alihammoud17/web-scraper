@@ -13,7 +13,7 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ### Added
 - **P15 plan (draft): Phase 2 foundations.** `docs/plans/2026-12-04-p15-phase2-track-models-vector-store.md` records
-  the Part C track (Track 2, structured extraction, RAG first), the models (nomic-embed-text on Ollama, Claude Haiku 5.5)
+  the Part C track (Track 1, GraphRAG, declared so both tracks stay open; Track 2 as the fallback; RAG first), the models (nomic-embed-text on Ollama, Claude Haiku 5.5)
   and the vector store (pgvector in the existing PostgreSQL, against Qdrant), and outlines P16–P23. Nothing is
   implemented yet; it waits for approval.
 
