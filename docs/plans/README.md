@@ -33,7 +33,7 @@ under about 1,000 changed lines takes a letter (P15a, P15b, …).
 | **M5 Evaluation & delivery** | P12 Benchmark & data export | ✅ done (PR #11) | [2026-12-02-p12-benchmark-export.md](2026-12-02-p12-benchmark-export.md) |
 | | P13 Report & video | ✅ done (PR #13; video after Phase 2) | [2026-12-03-p13-report-video.md](2026-12-03-p13-report-video.md) |
 | **M6 Bonus** | P14 Autoscaling on queue length | ✅ done (PR #14, fix PR #15) | [2026-12-03-p14-autoscaling.md](2026-12-03-p14-autoscaling.md) |
-| **M7 RAG core** | P15a Phase 2 decisions (ADRs 0019–0021, compliance re-check) | 🔄 in progress | [2026-12-07-p15a-phase-2-decisions.md](2026-12-07-p15a-phase-2-decisions.md) |
+| **M7 RAG core** | P15a Phase 2 decisions (ADRs 0019–0021, compliance re-check) | ✅ done (PR #19) | [2026-12-07-p15a-phase-2-decisions.md](2026-12-07-p15a-phase-2-decisions.md) |
 | | P15b pgvector & model plumbing | ⏳ planned | none yet |
 | | P15c Live re-crawl | ⏳ planned | none yet |
 | | P16a Chunking | ⏳ planned | none yet |

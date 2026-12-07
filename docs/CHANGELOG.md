@@ -11,6 +11,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+## [P15a · M7] Phase 2 decisions: 2026-12-07 (PR #19)
+
 ### Added
 - **ADR 0019 "Phase 2 scope: plain RAG only"** (P15a): Parts A and B only, no Part C track (no GraphRAG, no structured
   extraction).
@@ -28,8 +30,6 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - **ADR 0021 "Vector store: pgvector in the existing PostgreSQL"** (P15a): Qdrant rejected, so there is one store, and
   citations and hybrid search are one SQL query.
 - **Plan file** `docs/plans/2026-12-07-p15a-phase-2-decisions.md`.
-- `docs/STATUS.md`: what is done per area (with plans and ADRs), what is not done yet (Phase 2, the video), and where
-  the history is. It replaces the README's status paragraph.
 - **`CLAUDE.md`:**
   - a "Phase 2 rules" section (9 rules, ADRs 0019–0021);
   - milestones M7 RAG core, M8 Evaluation and M9 Phase 2 delivery, with their plans.
@@ -54,6 +54,16 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   - a new scope line: "RAG only, no Part C track";
   - the ADR range is now 0001–0021.
 - **`docs/STATUS.md`:** Phase 2 is in progress with its decisions, plus what is left to build.
+- **P15a closed out:** its entries moved under `[P15a · M7]`. The plan index, the plan file, `CLAUDE.md` and
+  `docs/STATUS.md` now mark it done (PR #19).
+
+## [Phase 1] Docs follow-up: 2026-12-04
+
+### Added
+- `docs/STATUS.md`: what is done per area (with plans and ADRs), what is not done yet (Phase 2, the video), and where
+  the history is. It replaces the README's status paragraph.
+
+### Changed
 - **Manual testing step 9: robots.txt count corrected.** It said "at most 1" robots.txt request, but a run on
   2026-12-04 with an empty Redis cache saw 2: two of the 8 workers missed the cache within 0.18 s of each other and
   both fetched it (the cache has no lock). The step now says 1 when the cache was warm, and a few at once when it was

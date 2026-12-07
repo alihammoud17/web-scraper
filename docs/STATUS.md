@@ -26,6 +26,7 @@ P15a–P21). Its decisions are recorded:
 | Sample data | 100+ cleaned documents per site as JSON, with licence notices. Content without a licence is exported as metadata and links only | P12 | none |
 | Report | [`report/report.pdf`](report/report.pdf), built from Markdown and Mermaid by `scripts/build-report.sh`. Appendix A maps every requirement of the brief to its evidence | P13 | none |
 | Bonus: autoscaling | An autoscaler container keeps 2–4 workers running based on the work queue's length. It scales out at once, scales in after a delay, and shows on the dashboard | P14 | ADR 0018 |
+| Phase 2 decisions | Plain RAG only, with no Part C track. Every model call runs on a worker as a queued job, with a cost ledger and an embedding cache. Vectors go in pgvector in the existing PostgreSQL. The three sites and the model providers' terms were re-checked against the compliance gate (2026-12-07) | P15a | ADRs 0019–0021 |
 
 Where each requirement is proven: the [requirements map](../README.md#requirements-map) in the README and Appendix A of
 the report. How to check each feature by hand: [`manual-testing.md`](manual-testing.md).

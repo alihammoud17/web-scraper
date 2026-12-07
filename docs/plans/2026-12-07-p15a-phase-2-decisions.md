@@ -5,7 +5,7 @@
 - **Branch:** `p15a-phase-2-decisions` (from `main` at `e961795`); one PR, docs only (estimated ~650 changed lines)
 - **Goal:** Write the Phase 2 decisions down (scope, models and model jobs, vector store, compliance re-check, rules and
   milestones), so every later plan (P15b–P21) cites an ADR instead of arguing again.
-- **Status:** in-progress (all steps done; PR not opened yet)
+- **Status:** done (PR #19, merged 2026-12-07)
 - **Approval:** approved in plan mode (2026-12-07)
 
 ## Context
@@ -238,3 +238,6 @@ with P15b, and ADR 0020 says so.
     - ADR links resolve.
     - The README's only plan number is the "current as of P14" line.
     - No test or CI step reads docs.
+- **2026-12-07: Closed out.** PR #19 merged. The plan index says ✅ done (PR #19), `CLAUDE.md` ticks P15a, and
+  `docs/STATUS.md` lists the Phase 2 decisions as done. The CHANGELOG entries moved under `[P15a · M7]`. The earlier
+  2026-12-04 docs entries that were still under Unreleased moved to their own heading, `[Phase 1] Docs follow-up`.
