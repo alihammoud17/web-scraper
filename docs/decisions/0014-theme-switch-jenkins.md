@@ -2,6 +2,15 @@
 
 **Status:** Accepted (2026-11-29, P8; replaces the GTA site choices of P1 and P7)
 
+*Updated 2026-12-07 (P15a):*
+- **Forum posts are treated as unlicensed.** The forum states no licence, and the LF Terms of Use don't cover it
+  (`docs/compliance/sites.md`, the user's decision of 2026-12-03). The "posts CC BY 3.0 under the LF terms" in the
+  table below is superseded.
+- **What that means for the content:** the public export carries forum topics as metadata and links only, and Phase 2
+  quotes posts briefly, with the topic's link.
+- **Author handles:** the per-post heading `#N · handle · date` stays in the stored blocks, but Phase 2 keeps author
+  handles out of chunk text (ADR 0019).
+
 ## Context
 The brief needs three real sites: one mostly static, one JavaScript-rendered and one paginated with 500+ pages. Phase 2
 runs RAG over the crawled content, so every site must allow crawling and must not forbid AI use. The original theme was

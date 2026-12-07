@@ -8,6 +8,19 @@ Theme since 2026-11-29: **Jenkins & CI/CD automation** (see "Theme history" belo
 page, no rules; the forum identical to the fixture `jenkins-community.txt`), and Artifact Hub's banner (the
 `artifacthub:motd` meta tag) announces no maintenance (a KubeCon notice, severity "info").
 
+**Re-checked 2026-12-07 (P15a, before Phase 2): unchanged.** Each check was one request with our User-Agent.
+- **robots.txt:**
+  - [jenkins.io](https://www.jenkins.io/robots.txt): 404;
+  - [Artifact Hub](https://artifacthub.io/robots.txt): 200 `text/html`, the app's page, with no `User-agent` lines;
+  - [the forum](https://community.jenkins.io/robots.txt): byte-identical to the fixture.
+- **Artifact Hub's banner:** a KubeCon Europe 2027 notice, severity "info", so no maintenance.
+- **Terms and licences**, read in full:
+  - [jenkins.io `LICENSE.adoc`](https://github.com/jenkins-infra/jenkins.io/blob/master/LICENSE.adoc): content CC BY-SA
+    4.0 "unless otherwise stated", code MIT;
+  - the [LF Terms of Use](https://www.linuxfoundation.org/legal/terms) ("Revised November 16, 2020"): still no clause on
+    robots, scraping, data mining, machine learning or AI;
+  - the forum's `/tos`: still a 302 to the [Jenkins Code of Conduct](https://www.jenkins.io/project/conduct/).
+
 **Rates.** None of the sites publishes a rate limit or a `Crawl-delay`. The values below are our own, deliberately gentle,
 and seeded in `sites` (`SiteSeed.cs`); a model test keeps every real site at ≤ 1 req/s. The rate limit is shared by all
 workers (Redis token bucket, ADR 0011), so adding workers never makes a site see more requests.
@@ -23,19 +36,31 @@ bypass it; choose a fallback site.
 | `testsite`, `testsite-bench`, `testsite-versions` | Our own (`/private/` disallowed). | Our own. | 5, 200 and 5 req/s. | Local only (`tools/Scraper.TestSite`, reachable only inside the compose network): politeness demo, worker benchmark, versioning demo. |
 
 ## Phase 2 compliance gate
-Phase 2 runs RAG / GraphRAG over the crawled content. A site's content may feed Phase 2 only if all of these hold:
+Phase 2 runs RAG over the crawled content (plain RAG only, ADR 0019). A site's content may feed Phase 2 only if all of these hold:
 1. robots.txt and the terms allow crawling it (checked and recorded above, with dates);
 2. no clause forbids AI use, text and data mining or "source material for generative AI" (the reason Rockstar Newswire was
    ruled out);
 3. every answer **cites the source page and its licence** (CC BY-SA 4.0 for jenkins.io, the publisher's or source
    repository's licence for Artifact Hub packages). Forum posts have **no stated licence** (2026-12-03): an answer may
    use them only as short quotes with the topic's link, never republish post text;
-4. **nothing is used to train or fine-tune a model**;
-5. personal data is minimized: forum author handles only, as the attribution CC BY requires; no `/u/` pages, avatars or
-   emails; post text that names people is cited, never republished in bulk;
+4. **nothing is used to train or fine-tune a model.** Checked against the model providers (2026-12-07, ADR 0020):
+   - **Anthropic:** the [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) (effective Jun 17, 2025),
+     §B: "Anthropic may not train models on Customer Content from Services". Inputs and outputs are Customer Content.
+   - **Ollama** runs locally, so no content leaves the machine. The model licences:
+     - `nomic-embed-text` v1.5: Apache-2.0, per its [model card](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5);
+     - `llama3.2`: the [Llama 3.2 Community License](https://www.llama.com/llama3_2/license/), which grants use with
+       no commercial / non-commercial split. It asks for "Built with Llama" only when the model is distributed. Its EU
+       restriction in the [Acceptable Use Policy](https://www.llama.com/llama3_2/use-policy/) covers only the
+       multimodal models, not the text-only 1B and 3B models.
+5. personal data is minimized:
+   - forum author handles only, for attribution;
+   - no `/u/` pages, avatars or emails;
+   - post text that names people is cited, never republished in bulk;
+   - in Phase 2, handles live in chunk metadata, never in chunk text, and email addresses in the text are masked
+     (ADR 0019, P16a);
 6. use stays non-commercial and academic.
 
-All three current sites pass points 1–2 as of 2026-11-29 (re-checked 2026-12-03); points 3–6 are obligations on Phase 2.
+All three current sites pass points 1–2 as of 2026-11-29 (re-checked 2026-12-03 and 2026-12-07). The model providers pass point 4 (2026-12-07). Points 3–6 are obligations on Phase 2.
 
 ## Theme history
 The project started with GTA V vehicles and updates (2026-11-23). Every site considered, and why it was kept, replaced or

@@ -1,7 +1,7 @@
 # CLAUDE.md: context for future sessions
 
 ## Project
-Individual, graded **Distributed Web Scraper**. **Phase 1 is complete** (P1–P14, tag `phase-1`, 2026-12-03); Phase 2 (RAG) is next. Every decision must be defensible in a
+Individual, graded **Distributed Web Scraper**. **Phase 1 is complete** (P1–P14, tag `phase-1`, 2026-12-03); Phase 2 (plain RAG, no Part C track; ADR 0019) is in progress. Every decision must be defensible in a
 report and a narrated video: keep it simple, explain choices, and add nothing that wasn't asked for.
 
 Theme: **Jenkins & CI/CD automation** (since 2026-11-29, ADR 0014; the original GTA theme had no compliant JS-rendered
@@ -80,7 +80,7 @@ scripts/                            fault-tolerance demos (worker kill, timeout,
 tests/*                             xUnit test projects; tests/Scraper.Api.Tests = the API in memory (auth × role matrix + coverage guard,
                                     OpenAPI, every endpoint, search); its fakes replace RabbitMQ and Redis
 scraper.http                        API walkthrough for the video (VS Code REST Client; passwords via {{$dotenv}})
-docs/decisions                      ADRs 0001–0018
+docs/decisions                      ADRs 0001–0021
 docs/report                         P13 report: report.md (→ report.pdf), diagrams/*.mmd → img/*.png, evidence/ (demo outputs), video-script.md
 docs/benchmark                      P12 scaling benchmark: raw results.csv, summary.csv, stats.csv, environment, chart, analysis
 data/sample                         P12 sample export: <site>.json (blocks, links, versions, metrics, attribution) + licence notice
@@ -133,7 +133,7 @@ dated entry (`- **YYYY-MM-DD: <short title>.**`) with sub-bullets for each chang
 differently from the approved plan or added to it (extra files, tests, renamed columns, new
 decisions) and **why**, plus how it was verified. Also tick off finished steps and keep the plan's
 status current (`planned` → `in-progress` → `done`) here and in `docs/plans/README.md`. New plans are named
-`YYYY-MM-DD-pN-<slug>.md` and have a `- **Milestone:** Mx <name>` line after the date. The plan explains the *why* for that step; the
+`YYYY-MM-DD-pN-<slug>.md` (a plan split into parts adds a letter: `p15a`, `p15b`) and have a `- **Milestone:** Mx <name>` line after the date. The plan explains the *why* for that step; the
 changelog lists the *what* across the project.
 
 ## Configuration rules
@@ -153,6 +153,22 @@ Phase 2 adds RAG over the crawled content. **Store structured blocks (headings, 
 lists, tables, code), links and content versions; never only flattened text.** Only sites that pass the Phase 2
 compliance gate in `docs/compliance/sites.md` feed it.
 
+## Phase 2 rules (ADRs 0019–0021)
+1. **Plain RAG only:** no GraphRAG, no structured extraction (ADR 0019). Extraction stays rule-based (ADR 0013).
+2. **Models:** embeddings `nomic-embed-text` on Ollama; answers Claude Haiku 5.5 `claude-haiku-5-5`; `llama3.2` (Ollama)
+   is the free development fallback (ADR 0020).
+3. **Ports and providers:** `IChatClient` / `IEmbeddingGenerator` (`Microsoft.Extensions.AI.Abstractions`) in
+   Application; providers in `Scraper.Infrastructure.Ai`, which only the Worker references.
+4. **Model calls run on a worker as queued jobs**, query time included: `/search/hybrid` and `/ask` use RabbitMQ
+   request-reply with a timeout. The API never calls a model.
+5. **Cost and cache:** every model call is a row in `model_calls`, the cost ledger. Embeddings are cached by
+   (model, content hash).
+6. **Vectors:** pgvector in the existing PostgreSQL (ADR 0021).
+7. **Chunks:** author handles go in metadata, never in the text; emails are masked; only sites that pass the gate.
+8. **`/ask`:** excerpts are marked as untrusted data in the prompt; the answer call has no tools; a rate limit and a
+   daily cost cap.
+9. **PR size:** every PR stays under about 1,000 changed lines (generated files not counted).
+
 ## Volatile-fields rule
 Counters change constantly: forum **likes, views and reply counts** and Artifact Hub **stars**. Store them as
 **separate metrics snapshots** and keep them **out of the content hash**, so re-crawls don't create fake versions
@@ -165,7 +181,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
 
 ## Milestones and plans
 **P = one plan**, numbered once across the project; **M = a milestone** grouping plans by area (scheme since
-2026-11-28). Phase 1 = M1–M6 below, all done and tagged `phase-1`; Phase 2 plans continue the numbering (P15, …). Index with status and links: [`docs/plans/README.md`](docs/plans/README.md).
+2026-11-28). Phase 1 = M1–M6 below, all done and tagged `phase-1`; Phase 2 = M7–M9, continuing the numbering from P15. Index with status and links: [`docs/plans/README.md`](docs/plans/README.md).
 
 - **M1 Foundations**
   - [x] P1: Planning and decisions (theme, sites, stack, layout; ADRs 0001–0009)
@@ -187,6 +203,20 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P13: Report (the video is recorded after Phase 2; script in `docs/report/video-script.md`)
 - **M6 Bonus**
   - [x] P14: Autoscaling on queue length (autoscaler container, Compose over the Docker socket; ADR 0018)
+- **M7 RAG core** (Phase 2)
+  - [ ] P15a: Phase 2 decisions (ADRs 0019–0021, compliance re-check; docs only)
+  - [ ] P15b: pgvector and model plumbing (Ollama, Claude client, model jobs, `model_calls`)
+  - [ ] P15c: Live re-crawl of the three sites
+  - [ ] P16a: Chunking (handles out of the text, emails masked)
+  - [ ] P16b: Embedding jobs
+  - [ ] P17: Hybrid search (`GET /search/hybrid`)
+  - [ ] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap)
+  - [ ] P18b: Ask page
+- **M8 Evaluation**
+  - [ ] P19: Evaluation (including three prompt-injection checks)
+- **M9 Phase 2 delivery**
+  - [ ] P20: Report (with responsible AI and governance), data dump, video
+  - [ ] P21: Re-ranking (bonus)
 
 ## Commands
 `dotnet build` · `dotnet test` · `dotnet format --verify-no-changes` ·

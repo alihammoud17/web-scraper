@@ -6,7 +6,10 @@ site, and retry failures. Each page is stored in PostgreSQL as a versioned docum
 with two roles and a Next.js web UI serve the results.
 
 **Status:** Phase 1 is complete (tag `phase-1`, 2026-12-03). Phase 2, retrieval-augmented generation (RAG) over the
-crawled content, is next. What is done and what isn't: [`docs/STATUS.md`](docs/STATUS.md).
+crawled content, is in progress. What is done and what isn't: [`docs/STATUS.md`](docs/STATUS.md).
+
+**Phase 2 scope:** RAG only, no Part C track (no GraphRAG, no structured extraction), for time
+([ADR 0019](docs/decisions/0019-phase-2-scope.md)).
 
 **Start here:** the [report (PDF)](docs/report/report.pdf) explains the design and the results. The
 [requirements map](#requirements-map) below links each requirement to its evidence, and [Quick start](#quick-start) runs
@@ -43,7 +46,7 @@ list with section references.
 | API with authentication, and search | JWT roles `admin` and `viewer`; PostgreSQL full-text search with snippets | [`openapi.json`](src/Scraper.Api/openapi.json); [`tests/Scraper.Api.Tests`](tests/Scraper.Api.Tests) (every endpoint × role); ADRs [0008](docs/decisions/0008-auth-jwt.md), [0016](docs/decisions/0016-full-text-search.md) |
 | Web UI | Next.js: dashboard, search, document pages with a diff between versions | [`docs/screenshots/`](docs/screenshots/); end-to-end tests in [`src/Scraper.Web/e2e/`](src/Scraper.Web/e2e/); [ADR 0017](docs/decisions/0017-ui-nextjs.md) |
 | Benchmark with 1, 2 and 4 workers | 585 pages: 37.3 s, 17.8 s and 8.7 s (4.3× with 4 workers); where the gains stop and why | [`docs/benchmark/`](docs/benchmark/README.md) |
-| Technology choices with alternatives | One decision record per choice | [`docs/decisions/`](docs/decisions/) (ADRs 0001–0018) |
+| Technology choices with alternatives | One decision record per choice | [`docs/decisions/`](docs/decisions/) (ADRs 0001–0021) |
 | Compliance per site, sample data with licences | Dated robots.txt, terms and licence checks; content without a licence is exported as metadata and links only | [`docs/compliance/sites.md`](docs/compliance/sites.md); [`data/sample/`](data/sample/) |
 | One-command start, CI | Docker Compose; GitHub Actions runs format, build, all tests, end-to-end tests and image builds | [`docker-compose.yml`](docker-compose.yml); [`ci.yml`](.github/workflows/ci.yml) |
 | Report and video | Report built from Markdown and Mermaid; the video is recorded after Phase 2 | [`docs/report/report.pdf`](docs/report/report.pdf); [video script](docs/report/video-script.md) |
@@ -339,7 +342,7 @@ Resources) limits how far scaling can go; `environment.txt` records it.
 |---|---|
 | [`docs/STATUS.md`](docs/STATUS.md) | What is done, what is next, and where each part is documented |
 | [`docs/manual-testing.md`](docs/manual-testing.md) | Hands-on checks for every feature, with commands, expected output and diagrams |
-| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0018) |
+| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0021) |
 | [`docs/benchmark/`](docs/benchmark/) | The scaling benchmark: results, chart, analysis |
 | [`data/sample/`](data/sample/) | Sample export: cleaned documents per site as JSON, with licence notices |
 | [`docs/report/`](docs/report/) | The report (`report.md` → `report.pdf`), its diagrams, the captured demo evidence and the video script |

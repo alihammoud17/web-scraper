@@ -13,8 +13,9 @@ text, so they still use the old labels in places; the P5 plan's `## Changes` sec
 to the new numbers.
 
 ## Index
-**Phase 1 closed on 2026-12-03:** every plan below is done and merged, and `main` is tagged `phase-1`. Phase 2 plans
-continue the numbering from P15.
+**Phase 1 closed on 2026-12-03:** every M1–M6 plan below is done and merged, and `main` is tagged `phase-1`.
+**Phase 2** (plain RAG, ADR 0019) continues the numbering from P15 in milestones M7–M9. A plan split into PRs of
+under about 1,000 changed lines takes a letter (P15a, P15b, …).
 
 | Milestone | Plan | Status | File |
 |---|---|---|---|
@@ -32,6 +33,17 @@ continue the numbering from P15.
 | **M5 Evaluation & delivery** | P12 Benchmark & data export | ✅ done (PR #11) | [2026-12-02-p12-benchmark-export.md](2026-12-02-p12-benchmark-export.md) |
 | | P13 Report & video | ✅ done (PR #13; video after Phase 2) | [2026-12-03-p13-report-video.md](2026-12-03-p13-report-video.md) |
 | **M6 Bonus** | P14 Autoscaling on queue length | ✅ done (PR #14, fix PR #15) | [2026-12-03-p14-autoscaling.md](2026-12-03-p14-autoscaling.md) |
+| **M7 RAG core** | P15a Phase 2 decisions (ADRs 0019–0021, compliance re-check) | 🔄 in progress | [2026-12-07-p15a-phase-2-decisions.md](2026-12-07-p15a-phase-2-decisions.md) |
+| | P15b pgvector & model plumbing | ⏳ planned | none yet |
+| | P15c Live re-crawl | ⏳ planned | none yet |
+| | P16a Chunking | ⏳ planned | none yet |
+| | P16b Embedding jobs | ⏳ planned | none yet |
+| | P17 Hybrid search | ⏳ planned | none yet |
+| | P18a `POST /ask` | ⏳ planned | none yet |
+| | P18b Ask page | ⏳ planned | none yet |
+| **M8 Evaluation** | P19 Evaluation (incl. prompt-injection checks) | ⏳ planned | none yet |
+| **M9 Phase 2 delivery** | P20 Report, data dump & video | ⏳ planned | none yet |
+| | P21 Re-ranking (bonus) | ⏳ planned | none yet |
 
 **Renumbering (2026-11-29):** the theme switch became its own plan, P8, so the later plans moved up by one (JS rendering
 P8 → P9, API P9 → P10, Web UI P10 → P11, Benchmark P11 → P12, Report P12 → P13, Autoscaling P13 → P14). Earlier plans keep
@@ -46,7 +58,8 @@ P1 and P2 were carried out before plans were saved as files. Their record is:
   compliance notes), all on 2026-11-23, and the CHANGELOG section `[P2 · M1] Skeleton: 2026-11-23`.
 
 ## Rules for new plans
-- File name: `YYYY-MM-DD-pN-<slug>.md` (e.g. `2026-11-29-p7-processing-versioning.md`). Existing file names stay as they are.
+- File name: `YYYY-MM-DD-pN-<slug>.md` (e.g. `2026-11-29-p7-processing-versioning.md`); a plan split into parts adds a
+  letter (`2026-12-07-p15a-phase-2-decisions.md`). Existing file names stay as they are.
 - The header has a milestone line right after the date:
   ```markdown
   - **Date:** YYYY-MM-DD
