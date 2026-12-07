@@ -11,7 +11,49 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Added
+- **ADR 0019 "Phase 2 scope: plain RAG only"** (P15a): Parts A and B only, no Part C track (no GraphRAG, no structured
+  extraction).
+  - **Why:** time.
+  - **The cost, stated plainly:** a ceiling of 70, about 82 % of the 85 that Track 2 could have earned in full.
+  - **Also in it:** the plans P15a–P21, milestones M7–M9, and where each security and responsible-AI item is built.
+- **ADR 0020 "Models, and model calls as queued jobs"** (P15a):
+  - **Models:** `nomic-embed-text` on Ollama for embeddings, Claude Haiku 5.5 for answers, `llama3.2` as the free
+    development fallback. Prices checked 2026-12-07.
+  - **Ports and providers:** `Microsoft.Extensions.AI` ports in Application; providers in `Scraper.Infrastructure.Ai`,
+    referenced by the Worker only.
+  - **Every model call is a worker job,** query time included (RabbitMQ request-reply with a timeout).
+  - **Cost:** a `model_calls` ledger, and an embedding cache keyed by content hash.
+  - **Relation to ADR 0013:** refines it. Parsing stays in the fetch transaction; model calls never run there.
+- **ADR 0021 "Vector store: pgvector in the existing PostgreSQL"** (P15a): Qdrant rejected, so there is one store, and
+  citations and hybrid search are one SQL query.
+- **Plan file** `docs/plans/2026-12-07-p15a-phase-2-decisions.md`.
+- `docs/STATUS.md`: what is done per area (with plans and ADRs), what is not done yet (Phase 2, the video), and where
+  the history is. It replaces the README's status paragraph.
+- **`CLAUDE.md`:**
+  - a "Phase 2 rules" section (9 rules, ADRs 0019–0021);
+  - milestones M7 RAG core, M8 Evaluation and M9 Phase 2 delivery, with their plans.
+
 ### Changed
+- **`docs/compliance/sites.md`: re-checked before Phase 2 (2026-12-07), all unchanged.**
+  - **What was re-read:** the three robots.txt files, Artifact Hub's banner, jenkins.io's licence, the LF Terms of Use,
+    and the forum's `/tos`.
+  - **The gate:**
+    - it now says "RAG", not "RAG / GraphRAG";
+    - **point 4** (no training) is checked against Anthropic's Commercial Terms (§B) and the licences of the Ollama
+      models;
+    - **point 5** adds handles in metadata only and masked emails for chunks.
+- **ADR 0014:** a dated note.
+  - **Forum posts:** treated as unlicensed since 2026-12-03, which supersedes the table's "CC BY 3.0".
+  - **Author handles:** Phase 2 keeps them out of chunk text.
+- **Plan naming:**
+  - a plan split into parts takes a letter (`p15a`), in `CLAUDE.md` and `docs/plans/README.md`;
+  - the plans index has rows P15a–P21.
+- **README:**
+  - status: Phase 2 is in progress;
+  - a new scope line: "RAG only, no Part C track";
+  - the ADR range is now 0001–0021.
+- **`docs/STATUS.md`:** Phase 2 is in progress with its decisions, plus what is left to build.
 - **Manual testing step 9: robots.txt count corrected.** It said "at most 1" robots.txt request, but a run on
   2026-12-04 with an empty Redis cache saw 2: two of the 8 workers missed the cache within 0.18 s of each other and
   both fetched it (the cache has no lock). The step now says 1 when the cache was warm, and a few at once when it was
@@ -27,10 +69,6 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   rule names both files; the layout lists them.
 - Report: the captions of the database and task-state diagrams now point to `docs/manual-testing.md` (steps 2 and 8),
   and Appendix A to the README's "Quick start"; `report.pdf` rebuilt (`scripts/build-report.sh` PASS).
-
-### Added
-- `docs/STATUS.md`: what is done per area (with plans and ADRs), what is not done yet (Phase 2, the video), and where
-  the history is. It replaces the README's status paragraph.
 
 ### Configuration
 - `.gitignore`: ignore `Claude outputs/phase1-remaining-prompts.md`, local planning prompts that aren't part of the project.

@@ -1,10 +1,14 @@
 # Project status
 
-*Updated 2026-12-04.*
+*Updated 2026-12-07.*
 
 **Phase 1 is complete.** All 14 plans (P1–P14) are done and merged, and `main` is tagged `phase-1` (2026-12-03).
-**Phase 2**, retrieval-augmented generation (RAG) over the crawled content, is next. Its plans continue the numbering
-from P15. The narrated video comes after Phase 2, and its script is ready in
+**Phase 2**, retrieval-augmented generation (RAG) over the crawled content, is in progress (milestones M7–M9, plans
+P15a–P21). Its decisions are recorded:
+- **Scope:** plain RAG only, no Part C track ([ADR 0019](decisions/0019-phase-2-scope.md)).
+- **Models and model jobs:** [ADR 0020](decisions/0020-models-and-model-jobs.md).
+- **Vector store:** pgvector ([ADR 0021](decisions/0021-vector-store.md)).
+- **Compliance:** all three sites were re-checked before Phase 2 (2026-12-07). The narrated video comes after Phase 2, and its script is ready in
 [`report/video-script.md`](report/video-script.md).
 
 ## What is done
@@ -28,8 +32,12 @@ the report. How to check each feature by hand: [`manual-testing.md`](manual-test
 
 ## What is not done yet
 
-- **Phase 2 (RAG):** only sites that pass the Phase 2 compliance gate in
-  [`compliance/sites.md`](compliance/sites.md) will feed it.
+- **Phase 2 (RAG):**
+  - **To build:** pgvector and model plumbing, the live re-crawl, chunking, embedding jobs, hybrid search, `POST /ask`
+    and the Ask page (M7); the evaluation (M8); the report, data dump and video, and re-ranking as a bonus (M9).
+  - **Which sites:** only those that pass the Phase 2 compliance gate in [`compliance/sites.md`](compliance/sites.md)
+    feed it.
+  - **Plans:** [`plans/README.md`](plans/README.md).
 - **The video:** recorded after Phase 2.
 - **Known limitations** (one slow site can hold up the others, a single RabbitMQ node, browser workers not
   benchmarked, among others) are listed in the report's "Limitations and next steps".
@@ -37,5 +45,5 @@ the report. How to check each feature by hand: [`manual-testing.md`](manual-test
 ## Where the history is
 
 - [`plans/README.md`](plans/README.md): every plan, its status, and what changed during implementation.
-- [`decisions/`](decisions/): architecture decision records, 0001–0018.
+- [`decisions/`](decisions/): architecture decision records, 0001–0021.
 - [`CHANGELOG.md`](CHANGELOG.md): every notable change, newest first.
