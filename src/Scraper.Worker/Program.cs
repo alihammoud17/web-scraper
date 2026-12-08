@@ -1,4 +1,5 @@
 using Scraper.Infrastructure;
+using Scraper.Infrastructure.Ai;
 using Scraper.Infrastructure.Browser;
 using Scraper.Infrastructure.Crawling;
 using Scraper.Worker;
@@ -11,6 +12,7 @@ builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = Tim
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddCrawler(builder.Configuration);
 builder.Services.AddBrowserFetching(builder.Configuration); // only Browser sites use it; Chromium starts on first use
+builder.Services.AddModels(builder.Configuration); // chat + embedding clients, every call in model_calls (ADR 0020)
 builder.Services.AddHostedService<HeartbeatService>();
 builder.Services.AddHostedService<CrawlTaskConsumerService>();
 builder.Services.AddHostedService<DeadLetterRecorderService>();

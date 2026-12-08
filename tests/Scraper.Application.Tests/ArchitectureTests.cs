@@ -19,6 +19,10 @@ public class ArchitectureTests
         "OllamaSharp",
     ];
 
+    // Assemblies that must never carry a model client or the API key (ADR 0020): only the Worker may.
+    private static readonly string[] AssembliesWithoutModels =
+        ["Scraper.Api", "Scraper.Autoscaler", "Scraper.Infrastructure", "Scraper.Infrastructure.Browser"];
+
     [Theory]
     [InlineData("Scraper.Domain")]
     [InlineData("Scraper.Application")]
@@ -81,6 +85,18 @@ public class ArchitectureTests
         Assert.DoesNotContain(
             Assembly.Load("Scraper.Domain").GetReferencedAssemblies(),
             name => name.Name!.StartsWith("Microsoft.Extensions.AI", StringComparison.Ordinal));
+    }
+
+    // Only the Worker references Scraper.Infrastructure.Ai (the same rule as Infrastructure.Browser).
+    [Fact]
+    public void Only_the_worker_references_the_AI_project()
+    {
+        Assert.Contains(Assembly.Load("Scraper.Worker").GetReferencedAssemblies(), name => name.Name == "Scraper.Infrastructure.Ai");
+        foreach (var assembly in AssembliesWithoutModels)
+        {
+            var references = Assembly.Load(assembly).GetReferencedAssemblies();
+            Assert.DoesNotContain(references, name => name.Name is "Scraper.Infrastructure.Ai" or "Anthropic" or "OllamaSharp");
+        }
     }
 
     private static string Describe(TestResult result) =>
