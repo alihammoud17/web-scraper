@@ -20,7 +20,7 @@ including the **Phase 2 compliance gate**.
 
 Stack: .NET 10 / C# 14, ASP.NET Core minimal API, Worker Service; web UI in Next.js 16 (TypeScript, Node 26, pnpm;
 P11, replacing the never-built Blazor app chosen in P1; the brief leaves the framework open; ADR 0017 supersedes ADR 0006), RabbitMQ 4 (quorum queues + DLX) via raw `RabbitMQ.Client` 7 (no MassTransit), Redis,
-PostgreSQL 17 + EF Core (Npgsql), Microsoft.Playwright (worker only), AngleSharp, xUnit (plain
+PostgreSQL 17 + EF Core (Npgsql; image `pgvector/pgvector:pg17`, the `vector` extension since P15b), Microsoft.Playwright (worker only), AngleSharp, xUnit (plain
 asserts, **no FluentAssertions**), GitHub Actions. Auth (P10, ADR 0008): API-issued JWT with `admin` /
 `viewer` roles, users seeded (PBKDF2 hashes) by the migrator from env vars. Search (P10, ADR 0016): PostgreSQL `tsvector`
 on `document_versions` (GIN), computed once per version by the store.
@@ -30,6 +30,7 @@ on `document_versions` (GIN), computed once per version by the store.
 - Domain and Application never reference EF Core, Npgsql, Redis, RabbitMQ, Playwright,
   AngleSharp or ASP.NET Core.
 - Only the Worker references `Scraper.Infrastructure.Browser` (keeps Playwright out of the API image).
+- Application may reference `Microsoft.Extensions.AI.Abstractions` only, never `Anthropic` or `OllamaSharp` (ADR 0020).
 - The Autoscaler references neither `Scraper.Infrastructure.Browser` nor EF Core (it uses Redis and RabbitMQ only).
 - `Scraper.Contracts` = DTOs only, no dependencies, shared by Api and Web. Web never references Application.
 
@@ -41,9 +42,12 @@ src/Scraper.Application             crawl ports (IFetcher, IBrowserFetcher, …)
                                     use cases (ProcessCrawlTask, StartCrawl, CancelCrawl, RetryDeadLetter, RecordDeadLetter)
                                     Content/: IHtmlCleaner, IContentExtractor, IDocumentValidator + DocumentValidator, ConceptTagger (rules)
                                     Scaling/: AutoscalePolicy (pure), AutoscalerOptions, ports IAutoscalerLog, IAutoscalerStatusReader, IWorkQueueStats
+                                    Ai/: IModelCallLedger, ModelPrices (unknown → null), LedgerChatClient / LedgerEmbeddingGenerator
+                                    (every model call → one model_calls row)
 src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, migrations, snake_case), Redis, RabbitMQ; AddInfrastructure()
                                     Crawling/: HttpFetcher, Redis rate limiter (token-bucket.lua), seen set, budget, robots cache, link extractor
                                     Messaging/: RabbitMQ topology, consumer, confirmed publisher; Persistence/Stores/: PostgresCrawlStore
+                                    Persistence/Stores/PostgresModelCallLedger (model_calls, ON CONFLICT (id) DO NOTHING, own transaction)
                                     Content/: AngleSharpHtmlCleaner, JenkinsIoExtractor, JenkinsCommunityExtractor, ArtifactHubExtractor (rendered DOM), TestSiteExtractor
                                     Scaling/: RedisAutoscalerLog (autoscaler:status, autoscaler:decisions)
                                     AddCrawlQueue() (API + worker), AddCrawler() (worker), AddAutoscalerInfrastructure() (autoscaler: Redis + RabbitMQ only)

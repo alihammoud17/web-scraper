@@ -15,6 +15,8 @@ public class ArchitectureTests
         "Microsoft.Playwright",
         "AngleSharp",
         "Microsoft.AspNetCore",
+        "Anthropic",
+        "OllamaSharp",
     ];
 
     [Theory]
@@ -63,6 +65,22 @@ public class ArchitectureTests
             .ShouldNot().HaveDependencyOnAny("Microsoft.EntityFrameworkCore", "Npgsql", "Microsoft.Playwright", "Scraper.Infrastructure.Browser")
             .GetResult();
         Assert.True(result.IsSuccessful, Describe(result));
+    }
+
+    // ADR 0020: Application may use the model ports (Microsoft.Extensions.AI.Abstractions), but not the full
+    // Microsoft.Extensions.AI package or a provider SDK. Domain uses none of them.
+    [Fact]
+    public void Application_references_only_the_AI_abstractions()
+    {
+        var references = Assembly.Load("Scraper.Application").GetReferencedAssemblies().Select(name => name.Name).ToList();
+
+        Assert.Contains("Microsoft.Extensions.AI.Abstractions", references);
+        Assert.DoesNotContain("Microsoft.Extensions.AI", references);
+        Assert.DoesNotContain("Anthropic", references);
+        Assert.DoesNotContain("OllamaSharp", references);
+        Assert.DoesNotContain(
+            Assembly.Load("Scraper.Domain").GetReferencedAssemblies(),
+            name => name.Name!.StartsWith("Microsoft.Extensions.AI", StringComparison.Ordinal));
     }
 
     private static string Describe(TestResult result) =>

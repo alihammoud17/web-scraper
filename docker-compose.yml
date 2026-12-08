@@ -20,7 +20,9 @@ x-auth-env: &auth-env
 
 services:
   postgres:
-    image: postgres:17-alpine
+    # PostgreSQL 17 with the pgvector extension (ADR 0021). A data volume made by the old postgres:17-alpine image isn't
+    # reused: run "docker compose down -v" once after switching.
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?missing}
       POSTGRES_USER: ${POSTGRES_USER:?missing}

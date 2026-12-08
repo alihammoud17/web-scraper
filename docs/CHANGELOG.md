@@ -11,6 +11,31 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Added
+- **Cost ledger** (P15b, ADR 0020): the `model_calls` table, plus `LedgerChatClient` / `LedgerEmbeddingGenerator` in
+  Application. They wrap the `Microsoft.Extensions.AI` ports and record every call, succeeded or failed: kind, model,
+  tokens, cost, duration, cache hit.
+  - **`ModelPrices`:** Haiku and Sonnet 5.5 at the 2026-12-07 prices, Ollama models free. An unknown model gives a null
+    cost, never $0.
+  - **Its own write:** `PostgresModelCallLedger` writes each row in its own transaction with
+    `ON CONFLICT (id) DO NOTHING`, so a paid call survives a job rollback.
+  - **Streaming is refused:** answers are request-reply, so no call can bypass the ledger.
+- **Tests** (P15b):
+  - prices and the two decorators (fake models);
+  - an architecture rule: Application references only the AI abstractions, and Domain none;
+  - Postgres: the ledger's idempotent write and the `vector` extension.
+- **Docs** (P15b): manual-testing step 17; the README architecture shows pgvector and `model_calls`; the plan file
+  `docs/plans/2026-12-07-p15b-pgvector-model-plumbing.md`.
+
+### Database
+- **Migration `AddModelCallsAndPgvector`** (P15b): enables the `vector` extension (ADR 0021; the vector column comes
+  with the chunks) and creates `model_calls`.
+- **The image is now `pgvector/pgvector:pg17`,** in Compose and CI, instead of `postgres:17-alpine`. An existing dev
+  volume isn't reused: run `docker compose down -v` once.
+
+### Configuration
+- **Package:** `Microsoft.Extensions.AI.Abstractions` 10.11.1, in Application (ADR 0020's ports).
+
 ## [P15a · M7] Phase 2 decisions: 2026-12-07 (PR #19)
 
 ### Added
