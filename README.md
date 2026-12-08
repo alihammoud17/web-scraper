@@ -69,7 +69,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 
 ## Architecture
 
-*Current as of **P14**, the last Phase 1 plan (worker autoscaler). The diagrams are updated with every plan that changes a
+*Current as of **P15b**, part 1 (pgvector and the `model_calls` cost ledger). The diagrams are updated with every plan that changes a
 component; plans are listed in [`docs/plans/`](docs/plans/README.md).*
 
 ### What runs (Docker Compose)
@@ -91,7 +91,7 @@ flowchart TB
         direction LR
         mq[("RabbitMQ<br/>crawl.tasks · crawl.retry.* ·<br/>crawl.dead")]
         redis[("Redis<br/>rate limits · seen URLs ·<br/>budgets · robots.txt cache")]
-        pg[("PostgreSQL<br/>jobs · tasks · pages · documents ·<br/>versions + search vector · blocks ·<br/>metrics · users")]
+        pg[("PostgreSQL + pgvector<br/>jobs · tasks · pages · documents ·<br/>versions + search vector · blocks ·<br/>metrics · users · model_calls")]
     end
 
     subgraph workers["Workers × N"]
@@ -142,6 +142,9 @@ Redis (4), fetches the page (5), writes the results (6), and queues the links it
   `docker compose up -d --no-recreate --scale worker=N worker` through the mounted Docker socket. It writes its status
   and decisions to Redis, where `GET /autoscaler` and the dashboard read them. The socket is root on the host: fine for
   a local demo, not for a shared host.
+- **Phase 2 groundwork** (ADRs 0020, 0021): PostgreSQL runs with the pgvector extension, and `model_calls` is the cost
+  ledger: every model call becomes one row (kind, model, tokens, cost, duration). The model clients and the jobs that
+  use them come next.
 
 ### How the code is organised (.NET projects)
 ```mermaid

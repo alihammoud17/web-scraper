@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using RabbitMQ.Client;
+using Scraper.Application.Ai;
 using Scraper.Application.Crawling;
 using Scraper.Application.Scaling;
 using Scraper.Infrastructure.Messaging;
@@ -26,6 +27,7 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException("ConnectionStrings__Postgres is not set.");
         services.AddDbContext<ScraperDbContext>(options => options.UseNpgsql(postgres));
         services.AddScoped<ICrawlStore, PostgresCrawlStore>();
+        services.AddSingleton<IModelCallLedger, PostgresModelCallLedger>();
 
         AddRedisAndRabbitMq(services, configuration);
         services.AddSingleton<IAutoscalerStatusReader>(provider => new RedisAutoscalerLog(provider.GetRequiredService<IConnectionMultiplexer>()));

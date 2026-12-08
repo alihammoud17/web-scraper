@@ -1,6 +1,6 @@
 # Manual testing
 
-Hands-on checks for everything built in Phase 1 (current as of **P14**, autoscaling; plan numbers are explained in
+Hands-on checks for everything built so far (current as of **P15b**, part 1: pgvector and the cost ledger; plan numbers are explained in
 [`docs/plans/README.md`](plans/README.md)). Each step says **what it shows**, the **commands**, **what you should see**,
 and **why** it works that way, so you can follow what's happening and not just copy commands.
 
@@ -26,6 +26,7 @@ expected.
 | [14](#14-benchmark-and-sample-data-p12) | Scaling benchmark and sample export |
 | [15](#15-build-the-report-p13) | Building the report PDF |
 | [16](#16-autoscaling-on-queue-length-p14) | Autoscaling on queue length (bonus) |
+| [17](#17-pgvector-and-the-cost-ledger-p15b) | Phase 2 groundwork: pgvector and the `model_calls` ledger |
 
 Before step 11.3 (live sites), check Artifact Hub for an announced maintenance window, and never crawl during one.
 
@@ -91,7 +92,7 @@ and workers start. Each schema change, and each change to a site's settings, is 
 ## 2. Inspect the database
 **Shows:** the tables, their constraints, and the seven configured sites.
 ```sql
-\dt                                   -- 13 tables + __EFMigrationsHistory
+\dt                                   -- 14 tables + __EFMigrationsHistory
 \d pages                              -- unique (site_id, url); foreign keys ... ON DELETE RESTRICT
 \d document_versions                  -- unique (document_id, content_hash); a GIN index on concepts
 select id, fetch_mode, requests_per_second, max_depth, max_pages, pagination_path_patterns, render_ready_selector from sites;
@@ -207,12 +208,21 @@ erDiagram
         varchar password_hash "PBKDF2, never the password"
         varchar role "Admin or Viewer"
     }
+    model_calls {
+        uuid id PK "one per model call"
+        text kind "Embed or Chat"
+        text model
+        bigint input_tokens
+        numeric cost_usd "null = unknown price"
+        boolean succeeded
+    }
 ```
 
 **Why:** the **unique keys are the natural identities** (a page is unique per site and URL; a version is unique per
 document and content hash). That makes every write idempotent. Crawls fill `crawl_jobs`, `crawl_tasks`, `pages`,
 `page_fetches` and `links`; content pages also fill `documents`, `document_versions`, `content_blocks`,
-`metrics_snapshots` or `document_rejections`. `users` stands alone: the migrator writes it, and the API reads it at login.
+`metrics_snapshots` or `document_rejections`. `users` stands alone: the migrator writes it, and the API reads it at login. `model_calls` stands alone too: it is the
+cost ledger, one row per model call (step 17).
 
 ## 3. Idempotency: the same write twice adds one row
 **Shows:** writing the same thing twice is harmless, which is what makes a redelivered task safe.
@@ -1008,5 +1018,27 @@ scripts/demo-autoscale.sh
   and its one command only varies N. Fine for a local demo, not for a shared host.
 - **Pinning a count:** `docker compose stop autoscaler` first. A host `docker compose up -d` resets the workers to 1
   until the autoscaler's next poll (5 s) brings them back to 2. The demo scripts stop and restart it themselves.
+
+## 17. pgvector and the cost ledger (P15b)
+**Shows:** the Phase 2 groundwork (ADRs 0020, 0021): PostgreSQL with the pgvector extension, and the `model_calls`
+table that will record every model call. Nothing calls a model yet.
+
+**Coming from an older stack:** the database image changed from `postgres:17-alpine` to `pgvector/pgvector:pg17`, and
+the old data volume isn't reused. Start fresh once (this deletes all data):
+```bash
+docker compose down -v && docker compose up -d --build
+```
+```sql
+\dx vector                                     -- vector 0.8.x
+\d model_calls                                 -- id, called_at, kind, model, tokens, cost_usd, duration_ms, cache_hit, succeeded
+select count(*) from model_calls;              -- 0: no model calls yet
+```
+**Why:**
+- **Every call will be a ledger row** (ADR 0020), succeeded or failed: the two wrappers in Application
+  (`LedgerChatClient`, `LedgerEmbeddingGenerator`) time each call, price it with `ModelPrices` and write the row in its
+  own short transaction, so a paid call stays recorded even if the job around it rolls back. An unknown price is stored
+  as null, never as $0. The tests check this with fake models (`dotnet test --filter Ledger`).
+- **pgvector in the same PostgreSQL** (ADR 0021): one database, and the vector score, full-text rank and citation joins
+  in one SQL query. The vector column comes with the chunks.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Scraper.Domain.Ai;
 using Scraper.Domain.Content;
 using Scraper.Domain.Crawling;
 using Scraper.Domain.Pages;
@@ -39,9 +40,15 @@ public sealed class ScraperDbContext(DbContextOptions<ScraperDbContext> options)
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<ModelCall> ModelCalls => Set<ModelCall>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
         optionsBuilder.UseSnakeCaseNamingConvention();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // pgvector (ADR 0021): the extension now, the vector column with the chunks (P16b).
+        modelBuilder.HasPostgresExtension("vector");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ScraperDbContext).Assembly);
+    }
 }
