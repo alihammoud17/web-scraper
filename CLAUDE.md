@@ -29,8 +29,9 @@ on `document_versions` (GIN), computed once per version by the store.
 `Domain ← Application ← Infrastructure / Infrastructure.Browser / hosts`
 - Domain and Application never reference EF Core, Npgsql, Redis, RabbitMQ, Playwright,
   AngleSharp or ASP.NET Core.
-- Only the Worker references `Scraper.Infrastructure.Browser` (keeps Playwright out of the API image).
-- Application may reference `Microsoft.Extensions.AI.Abstractions` only, never `Anthropic` or `OllamaSharp` (ADR 0020).
+- Only the Worker references `Scraper.Infrastructure.Browser` (keeps Playwright out of the API image) and
+  `Scraper.Infrastructure.Ai` (keeps the model SDKs and the Anthropic key out of it). Application may reference
+  `Microsoft.Extensions.AI.Abstractions` only, never `Anthropic` or `OllamaSharp`.
 - The Autoscaler references neither `Scraper.Infrastructure.Browser` nor EF Core (it uses Redis and RabbitMQ only).
 - `Scraper.Contracts` = DTOs only, no dependencies, shared by Api and Web. Web never references Application.
 
@@ -43,7 +44,7 @@ src/Scraper.Application             crawl ports (IFetcher, IBrowserFetcher, …)
                                     Content/: IHtmlCleaner, IContentExtractor, IDocumentValidator + DocumentValidator, ConceptTagger (rules)
                                     Scaling/: AutoscalePolicy (pure), AutoscalerOptions, ports IAutoscalerLog, IAutoscalerStatusReader, IWorkQueueStats
                                     Ai/: IModelCallLedger, ModelPrices (unknown → null), LedgerChatClient / LedgerEmbeddingGenerator
-                                    (every model call → one model_calls row)
+                                    (every model call → one model_calls row), ModelJobOptions (API reply timeout)
 src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, migrations, snake_case), Redis, RabbitMQ; AddInfrastructure()
                                     Crawling/: HttpFetcher, Redis rate limiter (token-bucket.lua), seen set, budget, robots cache, link extractor
                                     Messaging/: RabbitMQ topology, consumer, confirmed publisher; Persistence/Stores/: PostgresCrawlStore
@@ -51,6 +52,8 @@ src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, 
                                     Content/: AngleSharpHtmlCleaner, JenkinsIoExtractor, JenkinsCommunityExtractor, ArtifactHubExtractor (rendered DOM), TestSiteExtractor
                                     Scaling/: RedisAutoscalerLog (autoscaler:status, autoscaler:decisions)
                                     AddCrawlQueue() (API + worker), AddCrawler() (worker), AddAutoscalerInfrastructure() (autoscaler: Redis + RabbitMQ only)
+src/Scraper.Infrastructure.Ai       P15b, ADR 0020: AddModels() (worker): AiOptions + AiOptionsValidator (names the bad Ai__* setting),
+                                    IChatClient on Anthropic or Ollama, IEmbeddingGenerator on Ollama, both wrapped in the ledger; one "Models:" log line
 src/Scraper.Infrastructure.Browser  Playwright: PlaywrightBrowser (one Chromium + context per worker), PlaywrightFetcher, BrowserChallenge; AddBrowserFetching() (worker)
 src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token*, AutoscalerStatusResponse)
 src/Scraper.Api                     minimal API: /health (anonymous, +queueLength), POST /auth/token (anonymous), POST /crawls (admin),
@@ -149,8 +152,12 @@ changelog lists the *what* across the project.
   `Seed__ViewerPassword`, `Crawler__UserAgent`, `Crawler__ProbeUrl` (optional, worker), web: `API_BASE_URL`, `SESSION_SECRET`,
   and optional worker tuning `Queue__MaxAttempts`, `Queue__RetryDelays`, `Crawler__AttemptTimeoutSeconds` (also the
   browser's per-navigation deadline), optional autoscaler limits `Autoscaler__MinWorkers`, `Autoscaler__MaxWorkers`,
-  `Autoscaler__MessagesPerWorker`, `Autoscaler__CooldownSeconds`, `Autoscaler__ScaleInDelaySeconds` (compose: `AUTOSCALER_*`). Tests: `SCRAPER_TEST_REDIS`, `SCRAPER_TEST_POSTGRES`, `SCRAPER_TEST_RABBITMQ`,
-  `SCRAPER_TEST_BROWSER=1` (needs Chromium for the pinned Playwright version).
+  `Autoscaler__MessagesPerWorker`, `Autoscaler__CooldownSeconds`, `Autoscaler__ScaleInDelaySeconds` (compose: `AUTOSCALER_*`),
+  worker models `Ai__Chat__Provider` (anthropic | ollama), `Ai__Chat__Model`, `Ai__Embedding__Model`,
+  `Ai__Embedding__Dimensions`, `Ai__Ollama__Url`, `Ai__Anthropic__ApiKey` (secret, worker only; compose: `AI_*`,
+  `ANTHROPIC_API_KEY`), API `ModelJobs__ReplyTimeoutSeconds` (compose: `MODEL_REPLY_TIMEOUT_SECONDS`). Tests: `SCRAPER_TEST_REDIS`, `SCRAPER_TEST_POSTGRES`, `SCRAPER_TEST_RABBITMQ`,
+  `SCRAPER_TEST_BROWSER=1` (needs Chromium for the pinned Playwright version), opt-in smoke tests `SCRAPER_TEST_OLLAMA=1`
+  (compose Ollama on localhost:11435) and `SCRAPER_TEST_ANTHROPIC=1` (with `ANTHROPIC_API_KEY`; one paid call).
 
 ## Phase 2 requirement (design for it now)
 Phase 2 adds RAG over the crawled content. **Store structured blocks (headings, paragraphs,

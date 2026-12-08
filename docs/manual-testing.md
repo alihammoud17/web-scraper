@@ -1,6 +1,6 @@
 # Manual testing
 
-Hands-on checks for everything built so far (current as of **P15b**, part 1: pgvector and the cost ledger; plan numbers are explained in
+Hands-on checks for everything built so far (current as of **P15b**, pgvector and model plumbing; plan numbers are explained in
 [`docs/plans/README.md`](plans/README.md)). Each step says **what it shows**, the **commands**, **what you should see**,
 and **why** it works that way, so you can follow what's happening and not just copy commands.
 
@@ -26,7 +26,7 @@ expected.
 | [14](#14-benchmark-and-sample-data-p12) | Scaling benchmark and sample export |
 | [15](#15-build-the-report-p13) | Building the report PDF |
 | [16](#16-autoscaling-on-queue-length-p14) | Autoscaling on queue length (bonus) |
-| [17](#17-pgvector-and-the-cost-ledger-p15b) | Phase 2 groundwork: pgvector and the `model_calls` ledger |
+| [17](#17-models-and-the-cost-ledger-p15b) | Phase 2 plumbing: pgvector, Ollama, the worker's model clients, the `model_calls` ledger |
 
 Before step 11.3 (live sites), check Artifact Hub for an announced maintenance window, and never crawl during one.
 
@@ -1019,26 +1019,56 @@ scripts/demo-autoscale.sh
 - **Pinning a count:** `docker compose stop autoscaler` first. A host `docker compose up -d` resets the workers to 1
   until the autoscaler's next poll (5 s) brings them back to 2. The demo scripts stop and restart it themselves.
 
-## 17. pgvector and the cost ledger (P15b)
-**Shows:** the Phase 2 groundwork (ADRs 0020, 0021): PostgreSQL with the pgvector extension, and the `model_calls`
-table that will record every model call. Nothing calls a model yet.
+## 17. Models and the cost ledger (P15b)
+**Shows:** the Phase 2 plumbing (ADRs 0020, 0021): PostgreSQL with pgvector, Ollama with the embedding model, the
+worker's model clients checked at startup, and the `model_calls` table. Nothing calls a model yet: the embedding and
+answer jobs come with the next plans.
 
 **Coming from an older stack:** the database image changed from `postgres:17-alpine` to `pgvector/pgvector:pg17`, and
-the old data volume isn't reused. Start fresh once (this deletes all data):
+the old data volume isn't reused. Start fresh once (this deletes all data, including the pulled models):
 ```bash
 docker compose down -v && docker compose up -d --build
+```
+Ollama runs on the CPU: `nomic-embed-text` needs about 1 GB more memory in Colima, `llama3.2` (only with
+`AI_CHAT_PROVIDER=ollama`) about 4 GB more, so give Colima 8 GB then (`colima stop && colima start --cpu 4 --memory 8`).
+
+```bash
+docker compose ps -a ollama ollama-pull        # ollama: healthy; ollama-pull: Exited (0)
+docker compose logs ollama-pull | tail -2      # ... success
+curl -s localhost:11435/api/tags               # {"models":[{"name":"nomic-embed-text:latest",...}]}
+docker compose logs worker | grep "Models:"
+# Models: chat anthropic/claude-haiku-5-5; embeddings ollama/nomic-embed-text (768) at http://ollama:11434
 ```
 ```sql
 \dx vector                                     -- vector 0.8.x
 \d model_calls                                 -- id, called_at, kind, model, tokens, cost_usd, duration_ms, cache_hit, succeeded
-select count(*) from model_calls;              -- 0: no model calls yet
+select count(*) from model_calls;              -- 0: no model jobs yet
 ```
+A bad setting stops the worker at startup and names the variable:
+```bash
+docker compose run --rm --no-deps -e Ai__Chat__Provider=openai worker
+# Unhandled exception. Microsoft.Extensions.Options.OptionsValidationException:
+#   Ai__Chat__Provider must be "anthropic" or "ollama", but is "openai".
+```
+The container then stays up after the exception (this happens with any startup error, not only this one): press
+Ctrl+C.
+
+The opt-in smoke tests make real calls through the same clients the worker uses (they write to an in-memory ledger,
+not the database):
+```bash
+SCRAPER_TEST_OLLAMA=1 dotnet test tests/Scraper.Infrastructure.Ai.Tests     # the Ollama test passes, Claude's is skipped
+SCRAPER_TEST_ANTHROPIC=1 ANTHROPIC_API_KEY=<key> dotnet test tests/Scraper.Infrastructure.Ai.Tests --filter Claude
+```
+**You should see** 768 floats and one free `Embed` row from Ollama, and from Claude a short answer and one `Chat` row
+with a cost above 0 (one call, under $0.0001).
+
 **Why:**
-- **Every call will be a ledger row** (ADR 0020), succeeded or failed: the two wrappers in Application
-  (`LedgerChatClient`, `LedgerEmbeddingGenerator`) time each call, price it with `ModelPrices` and write the row in its
-  own short transaction, so a paid call stays recorded even if the job around it rolls back. An unknown price is stored
-  as null, never as $0. The tests check this with fake models (`dotnet test --filter Ledger`).
+- **Only workers call models** (ADR 0020): the clients and the Anthropic key are in the worker image only, and
+  `/search/hybrid` and `/ask` will send their model work to a worker through RabbitMQ. `ArchitectureTests.cs` enforces
+  that only the Worker references `Scraper.Infrastructure.Ai`.
+- **Every call is a ledger row,** succeeded or failed, written in its own short transaction, so a paid call stays
+  recorded even if the job around it rolls back. An unknown price is stored as null, never as $0.
 - **pgvector in the same PostgreSQL** (ADR 0021): one database, and the vector score, full-text rank and citation joins
-  in one SQL query. The vector column comes with the chunks.
+  in one SQL query.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).

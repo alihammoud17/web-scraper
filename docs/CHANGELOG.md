@@ -12,6 +12,23 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **`Scraper.Infrastructure.Ai`** (P15b part 2, ADR 0020): `AddModels()` builds the worker's `IChatClient` (Claude via
+  the Anthropic SDK, or Ollama) and `IEmbeddingGenerator` (Ollama), both wrapped in the ledger decorators.
+  - **Startup checks:** a bad `Ai__*` setting stops the worker with a message that names the variable.
+  - **One log line** names the models (`Models: chat …; embeddings …`), never the key.
+  - **Worker only:** an architecture test enforces it, so the API and autoscaler images carry no model SDK or key.
+- **Ollama in Compose** (P15b part 2): an `ollama` service (CPU, host port 11435, a volume for the models), and a
+  one-shot `ollama-pull` that fetches `nomic-embed-text` (and `llama3.2` when it's the chat model) on the first start.
+  The worker waits for Ollama to be healthy, not for the pull.
+- **Tests** (P15b part 2):
+  - settings validation and `AddModels`;
+  - the rule that only the Worker references the AI project;
+  - opt-in smoke tests `SCRAPER_TEST_OLLAMA=1` (one real embedding, 768 floats) and `SCRAPER_TEST_ANTHROPIC=1` (one
+    Haiku call, under $0.0001).
+- **Docs** (P15b part 2):
+  - the README architecture shows Ollama, the Claude API and the AI project, and Quick start has a Colima memory note;
+  - manual-testing step 17 now covers the models;
+  - `CLAUDE.md` has the new settings and the worker-only rule.
 - **Cost ledger** (P15b, ADR 0020): the `model_calls` table, plus `LedgerChatClient` / `LedgerEmbeddingGenerator` in
   Application. They wrap the `Microsoft.Extensions.AI` ports and record every call, succeeded or failed: kind, model,
   tokens, cost, duration, cache hit.
@@ -35,6 +52,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ### Configuration
 - **Package:** `Microsoft.Extensions.AI.Abstractions` 10.11.1, in Application (ADR 0020's ports).
+- **New settings** (P15b part 2), in `.env.example` and Compose:
+  - worker: `AI_CHAT_PROVIDER`, `AI_CHAT_MODEL`, `AI_EMBEDDING_MODEL` and `AI_EMBEDDING_DIMENSIONS` → `Ai__*`, and
+    `ANTHROPIC_API_KEY` → `Ai__Anthropic__ApiKey` (`:?missing`, worker only);
+  - API: `MODEL_REPLY_TIMEOUT_SECONDS` → `ModelJobs__ReplyTimeoutSeconds`, checked at startup and used from P17.
+  - **Existing `.env` files need these lines** (copy them from `.env.example`). Without them, compose stops on
+    `ANTHROPIC_API_KEY`.
+- **Packages** (the AI project only): `Anthropic` 12.58.0, `OllamaSharp` 5.5.2.
 
 ## [P15a · M7] Phase 2 decisions: 2026-12-07 (PR #19)
 

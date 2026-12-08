@@ -8,6 +8,7 @@ COPY src/Scraper.Domain/Scraper.Domain.csproj src/Scraper.Domain/
 COPY src/Scraper.Application/Scraper.Application.csproj src/Scraper.Application/
 COPY src/Scraper.Infrastructure/Scraper.Infrastructure.csproj src/Scraper.Infrastructure/
 COPY src/Scraper.Infrastructure.Browser/Scraper.Infrastructure.Browser.csproj src/Scraper.Infrastructure.Browser/
+COPY src/Scraper.Infrastructure.Ai/Scraper.Infrastructure.Ai.csproj src/Scraper.Infrastructure.Ai/
 COPY src/Scraper.Worker/Scraper.Worker.csproj src/Scraper.Worker/
 RUN dotnet restore src/Scraper.Worker/Scraper.Worker.csproj
 
@@ -15,6 +16,7 @@ COPY src/Scraper.Domain/ src/Scraper.Domain/
 COPY src/Scraper.Application/ src/Scraper.Application/
 COPY src/Scraper.Infrastructure/ src/Scraper.Infrastructure/
 COPY src/Scraper.Infrastructure.Browser/ src/Scraper.Infrastructure.Browser/
+COPY src/Scraper.Infrastructure.Ai/ src/Scraper.Infrastructure.Ai/
 COPY src/Scraper.Worker/ src/Scraper.Worker/
 RUN dotnet publish src/Scraper.Worker/Scraper.Worker.csproj -c Release -o /app --no-restore
 

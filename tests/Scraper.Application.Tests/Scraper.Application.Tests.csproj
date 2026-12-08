@@ -17,13 +17,15 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <!-- Infrastructure, Infrastructure.Browser and Autoscaler are referenced only so the architecture tests
+  <!-- Infrastructure, Infrastructure.Browser, Autoscaler, Api and Worker are referenced only so the architecture tests
        can load those assemblies; no test exercises them directly. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Scraper.Application\Scraper.Application.csproj" />
     <ProjectReference Include="..\..\src\Scraper.Infrastructure\Scraper.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Scraper.Infrastructure.Browser\Scraper.Infrastructure.Browser.csproj" />
     <ProjectReference Include="..\..\src\Scraper.Autoscaler\Scraper.Autoscaler.csproj" />
+    <ProjectReference Include="..\..\src\Scraper.Api\Scraper.Api.csproj" />
+    <ProjectReference Include="..\..\src\Scraper.Worker\Scraper.Worker.csproj" />
   </ItemGroup>
 
 </Project>

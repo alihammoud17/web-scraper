@@ -7,6 +7,7 @@ using Scraper.Api;
 using Scraper.Api.Auth;
 using Scraper.Api.OpenApi;
 using Scraper.Api.Queries;
+using Scraper.Application.Ai;
 using Scraper.Domain.Users;
 using Scraper.Infrastructure;
 using Scraper.Infrastructure.Crawling;
@@ -55,6 +56,11 @@ builder.Services.AddScoped<DlqQueries>();
 builder.Services.AddScoped<DocumentQueries>();
 builder.Services.AddScoped<SearchQueries>();
 builder.Services.AddScoped<SiteQueries>();
+// How long the API waits for a worker's reply to a query-time model job (ADR 0020); used from P17 (/search/hybrid).
+builder.Services.AddOptions<ModelJobOptions>()
+    .Bind(builder.Configuration.GetSection(ModelJobOptions.Section))
+    .Validate(options => options.ReplyTimeoutSeconds > 0, "ModelJobs__ReplyTimeoutSeconds must be greater than 0.")
+    .ValidateOnStart();
 
 var app = builder.Build();
 
