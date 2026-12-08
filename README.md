@@ -69,7 +69,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 
 ## Architecture
 
-*Current as of **P15b**, part 1 (pgvector and the `model_calls` cost ledger). The diagrams are updated with every plan that changes a
+*Current as of **P15b** (pgvector, Ollama and the worker's model clients). The diagrams are updated with every plan that changes a
 component; plans are listed in [`docs/plans/`](docs/plans/README.md).*
 
 ### What runs (Docker Compose)
@@ -101,6 +101,12 @@ flowchart TB
         worker --- chromium
     end
 
+    subgraph models["Models"]
+        direction LR
+        ollama["Ollama · CPU<br/>nomic-embed-text"]
+        claude["Claude API<br/>Haiku 5.5"]
+    end
+
     subgraph targets["Target sites"]
         direction LR
         jio["jenkins.io<br/>static · 1 req/s"]
@@ -129,6 +135,8 @@ flowchart TB
     autoscaler -->|"scale workers"| sock
     sock -.-> workers
     api -.->|"/autoscaler reads status"| redis
+    worker -.->|"embeddings (Phase 2 jobs)"| ollama
+    worker -.->|"answers (Phase 2 jobs)"| claude
 ```
 The numbers follow one crawl task: the API stores and publishes it (1–2), a worker takes it (3), gets permission from
 Redis (4), fetches the page (5), writes the results (6), and queues the links it found (7).
@@ -142,9 +150,10 @@ Redis (4), fetches the page (5), writes the results (6), and queues the links it
   `docker compose up -d --no-recreate --scale worker=N worker` through the mounted Docker socket. It writes its status
   and decisions to Redis, where `GET /autoscaler` and the dashboard read them. The socket is root on the host: fine for
   a local demo, not for a shared host.
-- **Phase 2 groundwork** (ADRs 0020, 0021): PostgreSQL runs with the pgvector extension, and `model_calls` is the cost
-  ledger: every model call becomes one row (kind, model, tokens, cost, duration). The model clients and the jobs that
-  use them come next.
+- **Models** (ADR 0020): only workers hold the model clients and the Anthropic key. Embeddings run on Ollama
+  (`nomic-embed-text`, on the CPU), answers on Claude Haiku 5.5 (`llama3.2` on Ollama is the free fallback). Every call is
+  a row in `model_calls`, the cost ledger. Vectors will live in PostgreSQL with pgvector (ADR 0021). The jobs that use
+  them come with the rest of Phase 2.
 
 ### How the code is organised (.NET projects)
 ```mermaid
@@ -153,6 +162,7 @@ flowchart BT
     app["Scraper.Application<br/>ports, PoliteFetcher, RetryPolicy,<br/>use cases, validation, concepts"]
     infra["Scraper.Infrastructure<br/>EF Core/PostgreSQL, Redis, RabbitMQ,<br/>HTTP fetcher, extractors"]
     browser["Scraper.Infrastructure.Browser<br/>Playwright fetcher"]
+    ai["Scraper.Infrastructure.Ai<br/>Claude + Ollama clients"]
     contracts["Scraper.Contracts<br/>API DTOs only"]
     apihost["Scraper.Api"]
     workerhost["Scraper.Worker"]
@@ -161,10 +171,12 @@ flowchart BT
     app --> domain
     infra --> app
     browser --> app
+    ai --> app
     apihost --> infra
     apihost --> contracts
     workerhost --> infra
     workerhost --> browser
+    workerhost --> ai
     autoscalerhost --> infra
 
     webui["Scraper.Web<br/>Next.js (TypeScript), not .NET"]
@@ -175,7 +187,8 @@ flowchart BT
 Arrows point to what a project depends on. **Domain and Application never reference a database, queue, browser or web
 framework.** The web UI (`src/Scraper.Web`) is not a .NET project: it's a Next.js app that talks to the API over HTTP and
 gets its types from the API's OpenAPI document (dotted arrows). The brief leaves the UI framework open. Blazor was the first choice (ADR 0006), but the UI was built in Next.js instead,
-which keeps the API token on the server and has a far larger UI and testing ecosystem (ADR 0017 supersedes ADR 0006). Only the Worker references the browser project, which keeps Playwright out of the API image. The Autoscaler uses
+which keeps the API token on the server and has a far larger UI and testing ecosystem (ADR 0017 supersedes ADR 0006). Only the Worker references the browser project and the AI project, which keeps Playwright, the model SDKs and the
+Anthropic key out of the API image. Application uses only the model interfaces (`Microsoft.Extensions.AI.Abstractions`). The Autoscaler uses
 Infrastructure only for Redis and RabbitMQ (no browser, no database). An
 architecture test (`ArchitectureTests.cs`) enforces these rules.
 
@@ -197,6 +210,9 @@ needed to build and test outside Docker.
    | `CRAWLER_USER_AGENT` | The bot's name plus a real contact address; every site sees it |
    | `CRAWLER_PROBE_URL` | Optional; leave empty (see [manual testing, step 9](docs/manual-testing.md#9-shared-rate-limit-8-workers-one-site-budget)) |
    | `QUEUE_MAX_ATTEMPTS`, `QUEUE_RETRY_DELAYS`, `CRAWLER_ATTEMPT_TIMEOUT_SECONDS` | Optional retry tuning (defaults 5 attempts; 5 s, 30 s, 2 min, 10 min; 30 s). The demo scripts set short values themselves |
+   | `AI_CHAT_PROVIDER`, `AI_CHAT_MODEL`, `AI_EMBEDDING_MODEL`, `AI_EMBEDDING_DIMENSIONS` | Models (defaults `anthropic`, `claude-haiku-5-5`, `nomic-embed-text`, 768); `AI_CHAT_PROVIDER=ollama` with `AI_CHAT_MODEL=llama3.2` is the free fallback |
+   | `ANTHROPIC_API_KEY` | Claude key, given to the workers only; with `AI_CHAT_PROVIDER=ollama` the placeholder is fine |
+   | `MODEL_REPLY_TIMEOUT_SECONDS` | How long the API waits for a worker's model reply (default 30) |
    | `AUTOSCALER_MIN_WORKERS`, `AUTOSCALER_MAX_WORKERS`, `AUTOSCALER_MESSAGES_PER_WORKER`, `AUTOSCALER_COOLDOWN_SECONDS`, `AUTOSCALER_SCALE_IN_DELAY_SECONDS` | Optional autoscaler limits (defaults 2, 4, 20 waiting tasks per worker, 30 s, 60 s; see [manual testing, step 16](docs/manual-testing.md#16-autoscaling-on-queue-length-p14)) |
 
 2. Start everything:
@@ -205,11 +221,14 @@ needed to build and test outside Docker.
    ```
    The one-shot `migrator` service applies the database migrations first (tables plus the seeded
    `sites` rows) and seeds the two users. `api` and `worker` start only after it exits successfully. The `autoscaler`
-   then brings the workers to 2 within about 10 s.
+   then brings the workers to 2 within about 10 s. The one-shot `ollama-pull` downloads `nomic-embed-text` (about
+   0.3 GB, and `llama3.2`, about 2 GB, when it's the chat model) into the `ollama` volume on the first start.
+   **Memory:** Ollama runs on the CPU (Colima has no GPU). The embedding model needs about 1 GB more, `llama3.2` about
+   4 GB more: give Colima 8 GB for it (`colima stop && colima start --cpu 4 --memory 8`).
 
 3. Check that it's up:
    ```bash
-   docker compose ps -a        # migrator: Exited (0); postgres, redis, rabbitmq: healthy; api, autoscaler, 2 × worker: Up
+   docker compose ps -a        # migrator, ollama-pull: Exited (0); postgres, redis, rabbitmq, ollama: healthy; api, autoscaler, 2 × worker: Up
    curl localhost:8080/health  # {"status":"healthy",...}
    ```
 
@@ -225,10 +244,12 @@ needed to build and test outside Docker.
 | PostgreSQL (from the host) | `localhost:5434` (database, user and password from `.env`) |
 | Redis (from the host) | `localhost:6381` |
 | RabbitMQ AMQP (from the host) | `localhost:5673` (credentials from `.env`) |
+| Ollama (from the host) | http://localhost:11435 (`/api/tags` lists the pulled models) |
 | Autoscaler | no port: `docker compose logs -f autoscaler`, `GET /autoscaler` or the dashboard's Autoscaling panel |
 | Test site | http://localhost:8090 (inside the compose network also as `testsite-bench:8080`, `testsite-versions:8080` and `testsite-browser:8080`, aliases with their own site rows; no extra host port) |
 
-Inside the compose network the services keep their default ports (`postgres:5432`, `redis:6379`, `rabbitmq:5672`).
+Inside the compose network the services keep their default ports (`postgres:5432`, `redis:6379`, `rabbitmq:5672`,
+`ollama:11434`).
 
 ## Everyday commands
 
@@ -278,6 +299,8 @@ service containers, and Chromium installed for the browser tests):
 | `SCRAPER_TEST_REDIS` | rate limiter, seen set, page budget, robots.txt cache | `localhost:6381` |
 | `SCRAPER_TEST_POSTGRES` | crawl store (idempotent upserts), search vectors, user seeding, and the API tests that reach a handler (every endpoint, the allowed cells of the auth matrix, search); each test class uses a throw-away database | `Host=localhost;Port=5434;Username=<POSTGRES_USER>;Password=<POSTGRES_PASSWORD>;Database=<POSTGRES_DB>` |
 | `SCRAPER_TEST_RABBITMQ` | topology, delay tiers, redelivery, delivery limit, graceful stop | `amqp://<RABBITMQ_USER>:<RABBITMQ_PASSWORD>@localhost:5673/` |
+| `SCRAPER_TEST_OLLAMA` | smoke test: one real embedding through the worker's client (768 floats, one free ledger row); not in CI | `1`, with the compose `ollama` service up and `nomic-embed-text` pulled |
+| `SCRAPER_TEST_ANTHROPIC` | smoke test: one real Claude Haiku call (under $0.0001, one paid ledger row); not in CI | `1`, plus `ANTHROPIC_API_KEY` |
 | `SCRAPER_TEST_BROWSER` | the Playwright fetcher in a real headless Chromium, against TestSite's `/js` pages served in the test process | `1`, after installing the Chromium build of this Playwright version once: `pwsh tests/Scraper.Infrastructure.Browser.Tests/bin/Debug/net10.0/playwright.ps1 install chromium` (without PowerShell: `.playwright/node/<platform>/node .playwright/package/cli.js install chromium` in that folder) |
 
 CI (GitHub Actions) runs on pushes to `main` and on pull requests: the format check, build and all .NET tests; the web UI's

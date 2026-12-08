@@ -8,7 +8,7 @@
 - **Goal:** Put in place what every later Phase 2 plan needs: pgvector in PostgreSQL, a worker-only
   `Scraper.Infrastructure.Ai` project with the chat and embedding clients, Ollama in Compose, and the `model_calls`
   cost ledger, which records every call. No chunks, no jobs and no endpoints yet (P16a–P18a).
-- **Status:** in-progress
+- **Status:** in-progress (implemented and verified; the two PRs are not yet merged)
 - **Approval:** approved in plan mode (2026-12-07)
 - **ADRs:** 0020 (models, model jobs, ledger), 0021 (pgvector)
 
@@ -40,7 +40,7 @@ Only a check during implementation, no edits.
     `docker compose down -v` once. This goes in the plan's Changes, the CHANGELOG (Database) and the manual-testing
     step. Note: `-v` also deletes the new `ollama` volume, so the next start pulls the model again.
   - `docs/benchmark/environment.txt` records P12's environment as it was, so it isn't changed.
-- [ ] **2. `src/Scraper.Infrastructure.Ai`** (new project, added to `Scraper.slnx`; referenced by the Worker only;
+- [x] **2. `src/Scraper.Infrastructure.Ai`** (new project, added to `Scraper.slnx`; referenced by the Worker only;
   the Worker's Dockerfile gets its two COPY lines)
   - **Packages:** `Anthropic` and `OllamaSharp`, at the versions ai-labs builds with (12.58.0, 5.5.0), raised to the
     latest patch when implementing, in `Directory.Packages.props` under a new `AI` label. The project references
@@ -68,7 +68,7 @@ Only a check during implementation, no edits.
       never contains the key.
   - **Worker `Program.cs`:** one line, `builder.Services.AddModels(builder.Configuration);`. Nothing calls a model yet;
     the jobs come with P16b and P17.
-- [ ] **3. Ollama in Compose**
+- [x] **3. Ollama in Compose**
   - **`ollama` service:**
     - `ollama/ollama:<pinned current tag>`;
     - a volume `ollama:/root/.ollama`;
@@ -119,7 +119,7 @@ Only a check during implementation, no edits.
     - `INSERT … ON CONFLICT (id) DO NOTHING` (ADR 0010; the id is made per call, so a repeated write adds one row);
     - its own short write, outside any job transaction: a paid call stays in the ledger even if the job rolls back;
     - registered in `AddInfrastructure` (the API reads the table for the daily cap in P18a).
-- [ ] **5. Settings**
+- [x] **5. Settings**
   - **`.env.example`**, with comments:
     - `AI_CHAT_PROVIDER=anthropic`, `AI_CHAT_MODEL=claude-haiku-5-5`;
     - `AI_EMBEDDING_MODEL=nomic-embed-text`, `AI_EMBEDDING_DIMENSIONS=768`;
@@ -135,7 +135,7 @@ Only a check during implementation, no edits.
     fails at startup. P17 and P18a use it.
   - **The key reaches the worker only:** not the API, the migrator or the autoscaler.
   - **`CLAUDE.md`'s "Current settings" line** gets the new names.
-- [ ] **6. Tests**
+- [x] **6. Tests**
   - **`ArchitectureTests.cs`:**
     - `Anthropic` and `OllamaSharp` are added to the forbidden namespaces for Domain and Application.
     - A new test: Application's referenced assemblies hold no `Microsoft.Extensions.AI` (the full package),
@@ -161,7 +161,7 @@ Only a check during implementation, no edits.
     - the `vector` extension is installed after migrating;
     - `PostgresModelCallLedger` writes a row, a second write with the same id is a no-op, and a null cost is stored as
       null.
-- [ ] **7. Docs**
+- [x] **7. Docs**
   - **README:**
     - **Architecture**, "Current as of **P15b**":
       - an `ollama` node (CPU, `nomic-embed-text`) and an external "Claude API" node, joined to the worker by dashed
@@ -298,3 +298,32 @@ and the live re-crawl (P15c).
     - A TestSite crawl through `POST /crawls` completes: 4 tasks, depths 0–3, all succeeded on the first attempt, so
       the image switch broke nothing.
     - PR 1 alone builds and passes its tests again after the split.
+- **2026-12-08: Part 2: the model clients, Ollama and the settings.**
+  - **What it adds:** steps 2, 3 and 5 as planned, plus step 6's remaining tests (settings validation, `AddModels`,
+    the worker-only architecture rule, the two smoke tests). Step 7's docs are updated for the models: the README
+    diagrams, the Services and Tests tables and the Quick start memory note; manual-testing step 17, now "Models and
+    the cost ledger"; and `CLAUDE.md`.
+  - **Done differently from the plan, or added:**
+    - **Test packages:** `tests/Scraper.Infrastructure.Ai.Tests` references `Microsoft.Extensions.Hosting`, to build
+      `AddModels` with a real `ServiceCollection`, in-memory configuration and logging.
+    - **The Application test project** now also references Api and Worker, only so the worker-only rule can load
+      their assemblies.
+    - **Two more packages** in the AI project, `Microsoft.Extensions.Hosting.Abstractions` and
+      `Microsoft.Extensions.Options.ConfigurationExtensions` (10.0.15): the startup log line is a hosted service, and
+      the settings are bound with `ValidateOnStart`.
+    - **The Ollama image is pinned** to `ollama/ollama:0.40.21`, the latest release on 2026-12-07.
+  - **Found, not changed:** after any unhandled startup exception, the worker container stays up instead of exiting.
+    It happens with a new bad `Ai__*` setting and also with the existing empty `ConnectionStrings__Redis`, so it was
+    there before P15b (probably .NET running as PID 1). The message is printed correctly. Manual-testing step 17 says
+    to press Ctrl+C.
+  - **Not run:** the `SCRAPER_TEST_ANTHROPIC=1` smoke test. No API key was available (`.env` has the placeholder),
+    and it is a paid call.
+  - **Verified (on the full implementation):**
+    - The first start pulled `nomic-embed-text` (`ollama-pull` exited 0; `/api/tags` lists `nomic-embed-text:latest`).
+    - Both workers log `Models: chat anthropic/claude-haiku-5-5; embeddings ollama/nomic-embed-text (768) at
+      http://ollama:11434`, and the key appears in no log.
+    - `docker compose run --rm --no-deps -e Ai__Chat__Provider=openai worker` prints
+      `Ai__Chat__Provider must be "anthropic" or "ollama", but is "openai".`
+    - `SCRAPER_TEST_OLLAMA=1`: the Ollama smoke test passes (768 floats, one free `Embed` row).
+    - `docker compose config --quiet` passes with `.env.example`.
+    - All suites and `dotnet format` pass again on this branch.

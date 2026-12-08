@@ -87,6 +87,8 @@ services:
       dockerfile: src/Scraper.Api/Dockerfile
     environment:
       <<: [*dotnet-env, *auth-env]
+      # How long the API waits for a worker's reply to a query-time model job (ADR 0020; used from P17).
+      ModelJobs__ReplyTimeoutSeconds: ${MODEL_REPLY_TIMEOUT_SECONDS:-30}
     ports:
       - "8080:8080"
     depends_on: &app-deps
@@ -110,7 +112,18 @@ services:
       Queue__MaxAttempts: ${QUEUE_MAX_ATTEMPTS:-5}
       Queue__RetryDelays: ${QUEUE_RETRY_DELAYS:-5,30,120,600}
       Crawler__AttemptTimeoutSeconds: ${CRAWLER_ATTEMPT_TIMEOUT_SECONDS:-30}
-    depends_on: *app-deps
+      # Models (ADR 0020): only the worker gets these and the Anthropic key; the API, migrator and autoscaler never do.
+      Ai__Chat__Provider: ${AI_CHAT_PROVIDER:-anthropic}
+      Ai__Chat__Model: ${AI_CHAT_MODEL:-claude-haiku-5-5}
+      Ai__Embedding__Model: ${AI_EMBEDDING_MODEL:-nomic-embed-text}
+      Ai__Embedding__Dimensions: ${AI_EMBEDDING_DIMENSIONS:-768}
+      Ai__Ollama__Url: http://ollama:11434
+      Ai__Anthropic__ApiKey: ${ANTHROPIC_API_KEY:?missing}
+    depends_on:
+      <<: *app-deps
+      # Not ollama-pull: startup makes no model call, so the worker doesn't wait for a download.
+      ollama:
+        condition: service_healthy
     stop_grace_period: 30s # time to finish in-flight work once queue consumers exist
 
   # Worker autoscaler (P14, ADR 0018): every 5 s it reads the work queue length and runs
@@ -144,6 +157,39 @@ services:
       worker:
         condition: service_started
 
+  # Local models on the CPU (ADR 0020): nomic-embed-text for embeddings, and llama3.2 when it's the chat fallback.
+  # Under Colima there's no GPU: the embedding model needs about 1 GB more memory, llama3.2 about 4 GB (README).
+  ollama:
+    image: ollama/ollama:0.40.21
+    # Host port 11435 (not 11434) avoids a clash with an Ollama already running on the host; the opt-in smoke test
+    # (SCRAPER_TEST_OLLAMA=1) uses it. Containers reach it as ollama:11434.
+    ports:
+      - "11435:11434"
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Runs once: pulls the embedding model (and the chat model when it's on Ollama) into the ollama volume, then exits 0.
+  # A no-op once the volume has them.
+  ollama-pull:
+    image: ollama/ollama:0.40.21
+    environment:
+      OLLAMA_HOST: ollama:11434
+      EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-nomic-embed-text}
+      CHAT_PROVIDER: ${AI_CHAT_PROVIDER:-anthropic}
+      CHAT_MODEL: ${AI_CHAT_MODEL:-claude-haiku-5-5}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - ollama pull "$$EMBEDDING_MODEL" && if [ "$$CHAT_PROVIDER" = ollama ]; then ollama pull "$$CHAT_MODEL"; fi
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+
   # Next.js web UI (P11). It calls the API server-side only; SESSION_SECRET seals the session cookie.
   web:
     build:
@@ -175,3 +221,4 @@ services:
 
 volumes:
   pgdata:
+  ollama:

@@ -13,5 +13,6 @@
     <ProjectReference Include="..\Scraper.Application\Scraper.Application.csproj" />
     <ProjectReference Include="..\Scraper.Infrastructure\Scraper.Infrastructure.csproj" />
     <ProjectReference Include="..\Scraper.Infrastructure.Browser\Scraper.Infrastructure.Browser.csproj" />
+    <ProjectReference Include="..\Scraper.Infrastructure.Ai\Scraper.Infrastructure.Ai.csproj" />
   </ItemGroup>
 </Project>

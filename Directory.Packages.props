@@ -20,8 +20,13 @@
     <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.15" />
   </ItemGroup>
   <ItemGroup Label="AI">
-    <!-- Phase 2 (ADR 0020). The abstractions stay on the 10.x line; Application may reference only them. -->
+    <!-- Phase 2 (ADR 0020). The abstractions stay on the 10.x line; Application may reference only them. The providers
+         are used by Scraper.Infrastructure.Ai, which only the Worker references. -->
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="10.11.1" />
+    <PackageVersion Include="Anthropic" Version="12.58.0" />
+    <PackageVersion Include="OllamaSharp" Version="5.5.2" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
   </ItemGroup>
   <ItemGroup Label="Hosts">
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
