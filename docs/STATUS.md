@@ -1,6 +1,6 @@
 # Project status
 
-*Updated 2026-12-07.*
+*Updated 2026-12-09.*
 
 **Phase 1 is complete.** All 14 plans (P1–P14) are done and merged, and `main` is tagged `phase-1` (2026-12-03).
 **Phase 2**, retrieval-augmented generation (RAG) over the crawled content, is in progress (milestones M7–M9, plans
@@ -27,6 +27,7 @@ P15a–P21). Its decisions are recorded:
 | Report | [`report/report.pdf`](report/report.pdf), built from Markdown and Mermaid by `scripts/build-report.sh`. Appendix A maps every requirement of the brief to its evidence | P13 | none |
 | Bonus: autoscaling | An autoscaler container keeps 2–4 workers running based on the work queue's length. It scales out at once, scales in after a delay, and shows on the dashboard | P14 | ADR 0018 |
 | Phase 2 decisions | Plain RAG only, with no Part C track. Every model call runs on a worker as a queued job, with a cost ledger and an embedding cache. Vectors go in pgvector in the existing PostgreSQL. The three sites and the model providers' terms were re-checked against the compliance gate (2026-12-07) | P15a | ADRs 0019–0021 |
+| Phase 2 plumbing | PostgreSQL with pgvector. The worker's model clients: Claude Haiku 5.5 for answers and `nomic-embed-text` on Ollama (in Compose, on the CPU) for embeddings, checked at startup. The `model_calls` cost ledger records every call. Nothing calls a model yet | P15b | ADRs 0020, 0021 |
 
 Where each requirement is proven: the [requirements map](../README.md#requirements-map) in the README and Appendix A of
 the report. How to check each feature by hand: [`manual-testing.md`](manual-testing.md).
@@ -34,7 +35,7 @@ the report. How to check each feature by hand: [`manual-testing.md`](manual-test
 ## What is not done yet
 
 - **Phase 2 (RAG):**
-  - **To build:** pgvector and model plumbing, the live re-crawl, chunking, embedding jobs, hybrid search, `POST /ask`
+  - **To build:** the live re-crawl, chunking, embedding jobs, hybrid search, `POST /ask`
     and the Ask page (M7); the evaluation (M8); the report, data dump and video, and re-ranking as a bonus (M9).
   - **Which sites:** only those that pass the Phase 2 compliance gate in [`compliance/sites.md`](compliance/sites.md)
     feed it.

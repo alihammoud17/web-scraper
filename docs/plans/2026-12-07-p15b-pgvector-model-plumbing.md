@@ -8,7 +8,7 @@
 - **Goal:** Put in place what every later Phase 2 plan needs: pgvector in PostgreSQL, a worker-only
   `Scraper.Infrastructure.Ai` project with the chat and embedding clients, Ollama in Compose, and the `model_calls`
   cost ledger, which records every call. No chunks, no jobs and no endpoints yet (P16a–P18a).
-- **Status:** in-progress (implemented and verified; the two PRs are not yet merged)
+- **Status:** done (PR #20 part 1; part 2 in PR #21, which merged into part 1's branch, then PR #22 to `main`; merged 2026-12-09)
 - **Approval:** approved in plan mode (2026-12-07)
 - **ADRs:** 0020 (models, model jobs, ledger), 0021 (pgvector)
 
@@ -327,3 +327,13 @@ and the live re-crawl (P15c).
     - `SCRAPER_TEST_OLLAMA=1`: the Ollama smoke test passes (768 floats, one free `Embed` row).
     - `docker compose config --quiet` passes with `.env.example`.
     - All suites and `dotnet format` pass again on this branch.
+- **2026-12-09: Closed out.**
+  - **Part 1** merged as PR #20.
+  - **Part 2:** PR #21 merged into its base, part 1's branch, after #20 had been squash-merged, so it never reached
+    `main`. It was cherry-picked onto `main` unchanged and merged as PR #22.
+  - **A CI flake on PR #22:** `RabbitMqConsumerTests.A_graceful_stop_finishes_and_acks_the_in_flight_message` failed
+    once, then passed on a re-run. It had failed on `main` once before (2026-12-04). The cause is a race in
+    `RabbitMqConsumer`: the in-flight task is recorded only after the handler starts. That is a separate fix, not
+    part of P15b.
+  - **Docs:** the plan index says ✅ done, `CLAUDE.md` ticks P15b, `docs/STATUS.md` lists the work, and the CHANGELOG
+    entries moved under `[P15b · M7]`. The three branches were deleted.

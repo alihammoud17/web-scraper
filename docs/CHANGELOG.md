@@ -11,6 +11,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+## [P15b · M7] pgvector and model plumbing: 2026-12-09 (PRs #20, #22)
+
 ### Added
 - **`Scraper.Infrastructure.Ai`** (P15b part 2, ADR 0020): `AddModels()` builds the worker's `IChatClient` (Claude via
   the Anthropic SDK, or Ollama) and `IEmbeddingGenerator` (Ollama), both wrapped in the ledger decorators.
@@ -59,6 +61,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   - **Existing `.env` files need these lines** (copy them from `.env.example`). Without them, compose stops on
     `ANTHROPIC_API_KEY`.
 - **Packages** (the AI project only): `Anthropic` 12.58.0, `OllamaSharp` 5.5.2.
+
+### Changed
+- **P15b closed out:** its entries moved under `[P15b · M7]`. The plan index, the plan file, `CLAUDE.md` and
+  `docs/STATUS.md` now mark it done. Part 2 reached `main` through PR #22, because PR #21 had merged into part 1's
+  branch.
 
 ## [P15a · M7] Phase 2 decisions: 2026-12-07 (PR #19)
 

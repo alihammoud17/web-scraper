@@ -216,7 +216,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P14: Autoscaling on queue length (autoscaler container, Compose over the Docker socket; ADR 0018)
 - **M7 RAG core** (Phase 2)
   - [x] P15a: Phase 2 decisions (ADRs 0019–0021, compliance re-check; docs only)
-  - [ ] P15b: pgvector and model plumbing (Ollama, Claude client, model jobs, `model_calls`)
+  - [x] P15b: pgvector and model plumbing (Ollama, Claude client, `model_calls`; the model jobs come with P16b/P17)
   - [ ] P15c: Live re-crawl of the three sites
   - [ ] P16a: Chunking (handles out of the text, emails masked)
   - [ ] P16b: Embedding jobs
