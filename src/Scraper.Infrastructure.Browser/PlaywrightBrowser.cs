@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 namespace Scraper.Infrastructure.Browser;
@@ -6,11 +7,16 @@ namespace Scraper.Infrastructure.Browser;
 /// The worker's one headless Chromium and its one browser context, reused for every navigation (ADR 0005): shared
 /// assets stay cached and no navigation pays for a browser start. Started lazily, so a worker that only crawls HTTP sites
 /// never starts Chromium; started again if it disconnects (crash, killed process). Images, fonts and media are aborted:
-/// they aren't content, and blocking them spares the site and us the bandwidth.
+/// they aren't content, and blocking them spares the site and us the bandwidth. Requests a page's own script makes to a
+/// path robots.txt disallows are aborted too: Artifact Hub's robots.txt (since 2026-12) disallows its package-view
+/// counter, which its app calls on every package page.
 /// </summary>
 public sealed class PlaywrightBrowser(BrowserOptions options) : IAsyncDisposable
 {
     private static readonly HashSet<string> BlockedResourceTypes = ["image", "font", "media"];
+
+    /// <summary>Artifact Hub's robots.txt rule <c>Disallow: /api/v1/packages/*/*/views$</c>, as a path pattern.</summary>
+    private static readonly Regex DisallowedPath = new("^/api/v1/packages/.*/.*/views$", RegexOptions.CultureInvariant);
 
     private readonly SemaphoreSlim _lock = new(1, 1);
     private IPlaywright? _playwright;
@@ -39,7 +45,7 @@ public sealed class PlaywrightBrowser(BrowserOptions options) : IAsyncDisposable
                 Locale = "en-US",
                 ServiceWorkers = ServiceWorkerPolicy.Block, // so every request passes through the route below
             });
-            await _context.RouteAsync("**/*", route => BlockedResourceTypes.Contains(route.Request.ResourceType)
+            await _context.RouteAsync("**/*", route => IsBlocked(route.Request.ResourceType, route.Request.Url)
                 ? route.AbortAsync()
                 : route.ContinueAsync());
             return _context;
@@ -49,6 +55,11 @@ public sealed class PlaywrightBrowser(BrowserOptions options) : IAsyncDisposable
             _lock.Release();
         }
     }
+
+    /// <summary>Whether a request from a rendered page is aborted: images, fonts, media, or a robots.txt-disallowed path.</summary>
+    public static bool IsBlocked(string resourceType, string url) =>
+        BlockedResourceTypes.Contains(resourceType)
+        || (Uri.TryCreate(url, UriKind.Absolute, out var uri) && DisallowedPath.IsMatch(uri.AbsolutePath + uri.Query));
 
     public async ValueTask DisposeAsync()
     {
