@@ -11,6 +11,19 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Changed
+- **Worker browser blocks Artifact Hub's view counter** (P15c): Artifact Hub's robots.txt (found 2026-12-09) disallows
+  `/api/v1/packages/*/*/views$`, which its package pages call from script. `PlaywrightBrowser.IsBlocked` now aborts
+  that path along with images, fonts and media, so a rendered page never requests a disallowed URL. Tests:
+  `PlaywrightBrowserTests`.
+
+### Added
+- **Live re-crawl on the Phase 2 stack** (P15c): `scripts/demo-live-sites.sh` PASS in 36.5 min with 4 workers:
+  jenkins.io 214 documents, Artifact Hub 136, the forum 552 (600 pages); counts per site and the comparison with P12
+  in the plan and `docs/STATUS.md`.
+- **Docs** (P15c): the plan `docs/plans/2026-12-09-p15c-live-recrawl.md`; `docs/compliance/sites.md` "Re-checked
+  2026-12-09" (robots.txt change, no maintenance banner).
+
 ## [P15b · M7] pgvector and model plumbing: 2026-12-09 (PRs #20, #22)
 
 ### Added
