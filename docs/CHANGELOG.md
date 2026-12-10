@@ -11,6 +11,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Changed
+- **`CLAUDE.md` engineering rules:** a new section that keeps changes minimal (no speculative features, no
+  abstraction without 2+ implementations unless the dependency rule needs a port, a test fake counting as one; no
+  unrequested patterns; NuGet packages and config options only on request; edit existing files, keeping one type per
+  file), so every choice stays defensible in the report.
+
 ## [P15c · M7] Live re-crawl: 2026-12-10 (PR #23)
 
 ### Changed

@@ -25,6 +25,17 @@ asserts, **no FluentAssertions**), GitHub Actions. Auth (P10, ADR 0008): API-iss
 `viewer` roles, users seeded (PBKDF2 hashes) by the migrator from env vars. Search (P10, ADR 0016): PostgreSQL `tsvector`
 on `document_versions` (GIN), computed once per version by the store.
 
+## Engineering rules
+- Build the simplest thing that meets the requirement. No speculative features.
+- No new abstraction (interface, base class, factory, generic) unless there are 2+ real implementations today,
+  or the dependency rule needs a port (Application → Infrastructure). A test fake counts as an implementation.
+- Don't add patterns (Repository over EF Core, Mediator, Specification, Strategy) unless I ask.
+- Don't add NuGet packages without asking.
+- Prefer editing existing files over creating new ones (one type per file still applies; plans, ADRs and migrations
+  are always new files).
+- No config options, flags, or extension points "for later".
+- If you think something more elaborate is warranted, propose it in one line and wait. Don't build it.
+
 ## Dependency rule (enforced by tests/Scraper.Application.Tests/ArchitectureTests.cs)
 `Domain ← Application ← Infrastructure / Infrastructure.Browser / hosts`
 - Domain and Application never reference EF Core, Npgsql, Redis, RabbitMQ, Playwright,
