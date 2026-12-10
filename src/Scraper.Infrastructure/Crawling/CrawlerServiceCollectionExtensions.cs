@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
 using Polly;
 using Polly.Timeout;
+using Scraper.Application.Ai;
 using Scraper.Application.Content;
 using Scraper.Application.Crawling;
 using Scraper.Infrastructure.Content;
@@ -16,7 +17,7 @@ public static class CrawlerServiceCollectionExtensions
 {
     /// <summary>
     /// The work queue and the crawl use cases that only enqueue or record (API and worker): RabbitMQ topology,
-    /// confirmed publisher and queue length, the retry policy (<c>Queue__MaxAttempts</c>, <c>Queue__RetryDelays</c>),
+    /// confirmed publisher and queue length, the index queue (embedding jobs, its own "index" topology), the retry policy (<c>Queue__MaxAttempts</c>, <c>Queue__RetryDelays</c>),
     /// site catalog, seen set, page budget, <see cref="StartCrawl"/>, <see cref="CancelCrawl"/>, <see cref="RetryDeadLetter"/> and
     /// <see cref="RecordDeadLetter"/>. Needs <c>AddInfrastructure</c> (database, Redis, RabbitMQ connection factory).
     /// </summary>
@@ -35,6 +36,9 @@ public static class CrawlerServiceCollectionExtensions
         services.TryAddSingleton<RabbitMqTaskQueue>();
         services.TryAddSingleton<ITaskQueue>(provider => provider.GetRequiredService<RabbitMqTaskQueue>());
         services.TryAddSingleton<RabbitMqQueueStats>();
+        services.TryAddKeyedSingleton(RabbitMqTopology.IndexKey, new RabbitMqTopology(RabbitMqTopology.IndexKey));
+        services.TryAddSingleton<RabbitMqIndexQueue>();
+        services.TryAddSingleton<IIndexQueue>(provider => provider.GetRequiredService<RabbitMqIndexQueue>());
 
         services.TryAddScoped<StartCrawl>();
         services.TryAddScoped<RetryDeadLetter>();

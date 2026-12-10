@@ -51,6 +51,7 @@ list with section references.
 | One-command start, CI | Docker Compose; GitHub Actions runs format, build, all tests, end-to-end tests and image builds | [`docker-compose.yml`](docker-compose.yml); [`ci.yml`](.github/workflows/ci.yml) |
 | Report and video | Report built from Markdown and Mermaid; the video is recorded after Phase 2 | [`docs/report/report.pdf`](docs/report/report.pdf); [video script](docs/report/video-script.md) |
 | RAG (Phase 2): chunks from structured content | Each new version is cut into chunks from its blocks, by heading path (and as sentence windows for comparison); tables split only between rows; forum handles kept out of the text; emails masked | [manual testing, step 18](docs/manual-testing.md#18-chunks-p16a); `ChunkingFixtureTests`; [ADR 0019](docs/decisions/0019-phase-2-scope.md) |
+| RAG (Phase 2): embeddings | Each new version's chunks are embedded by a queued job after the commit (`nomic-embed-text` on Ollama), cached by (model, chunk hash), stored in pgvector with an HNSW index; every call in `model_calls` | [manual testing, step 19](docs/manual-testing.md#19-embedding-jobs-p16b); `IndexVersionTests`, `PostgresIndexingTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
 | **Bonus:** autoscaling on queue length | An autoscaler container keeps 2–4 workers from the queue length | [demo run](docs/report/evidence/demo-autoscale.txt); [ADR 0018](docs/decisions/0018-autoscaling.md) |
 
 ## Target sites
@@ -70,7 +71,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 
 ## Architecture
 
-*Current as of **P16a** (chunks cut from each new version's blocks). The diagrams are updated with every plan that changes a
+*Current as of **P16b** (embedding jobs on the index queue, vectors in pgvector). The diagrams are updated with every plan that changes a
 component; plans are listed in [`docs/plans/`](docs/plans/README.md).*
 
 ### What runs (Docker Compose)
@@ -90,14 +91,14 @@ flowchart TB
 
     subgraph state["Shared state"]
         direction LR
-        mq[("RabbitMQ<br/>crawl.tasks · crawl.retry.* ·<br/>crawl.dead")]
+        mq[("RabbitMQ<br/>crawl.tasks · crawl.retry.* · crawl.dead<br/>index.tasks · index.retry.* · index.dead")]
         redis[("Redis<br/>rate limits · seen URLs ·<br/>budgets · robots.txt cache")]
-        pg[("PostgreSQL + pgvector<br/>jobs · tasks · pages · documents ·<br/>versions + search vector · blocks ·<br/>metrics · users · model_calls")]
+        pg[("PostgreSQL + pgvector<br/>jobs · tasks · pages · documents ·<br/>versions + search vector · blocks ·<br/>chunks · embeddings (HNSW) ·<br/>metrics · users · model_calls")]
     end
 
     subgraph workers["Workers × N"]
         direction LR
-        worker["Worker<br/>polite fetch · extract ·<br/>validate · version"]
+        worker["Worker<br/>polite fetch · extract ·<br/>validate · version · chunk<br/>+ index jobs: embed chunks"]
         chromium["Headless Chromium<br/>Playwright, Browser sites only"]
         worker --- chromium
     end
@@ -130,17 +131,18 @@ flowchart TB
     chromium -->|"5 render page"| hub
     worker -.->|HTTP or browser| testsite
     worker -->|"6 one transaction"| pg
-    worker -->|"7 ack, child tasks, retries"| mq
+    worker -->|"7 ack, child tasks, index job, retries"| mq
     autoscaler -.->|"queue length"| mq
     autoscaler -.->|"status, decisions"| redis
     autoscaler -->|"scale workers"| sock
     sock -.-> workers
     api -.->|"/autoscaler reads status"| redis
-    worker -.->|"embeddings (Phase 2 jobs)"| ollama
+    worker -.->|"embeddings (index jobs)"| ollama
     worker -.->|"answers (Phase 2 jobs)"| claude
 ```
 The numbers follow one crawl task: the API stores and publishes it (1–2), a worker takes it (3), gets permission from
-Redis (4), fetches the page (5), writes the results (6), and queues the links it found (7).
+Redis (4), fetches the page (5), writes the results (6), and queues the links it found and, for a new version, its index
+job (7).
 - **Work** flows through RabbitMQ, **results** go to PostgreSQL, and **shared crawl state** lives in Redis. That's why any
   number of workers can run, and any of them can die without losing work.
 - **The API never fetches pages:** it validates the request, stores the job and publishes the seeds. Only workers talk to
@@ -153,9 +155,11 @@ Redis (4), fetches the page (5), writes the results (6), and queues the links it
   a local demo, not for a shared host.
 - **Models** (ADR 0020): only workers hold the model clients and the Anthropic key. Embeddings run on Ollama
   (`nomic-embed-text`, on the CPU), answers on Claude Haiku 5.5 (`llama3.2` on Ollama is the free fallback). Every call is
-  a row in `model_calls`, the cost ledger. Vectors will live in PostgreSQL with pgvector (ADR 0021). The jobs that use
-  them come with the rest of Phase 2. Each new version is already cut into `chunks` (headings kept, forum handles and
-  emails kept out of the text) in the same transaction, without a model call.
+  a row in `model_calls`, the cost ledger. Each new version is cut into `chunks` (headings kept, forum handles and
+  emails kept out of the text) in the same transaction, without a model call. After the commit the worker publishes an
+  **index job** on its own queue (`index.tasks`, same retries and dead-letter rules as crawl tasks); a worker embeds the
+  chunks that aren't cached yet and stores the vectors in `embeddings` (pgvector, HNSW, cosine; ADR 0021). The cache key
+  is (model, chunk hash), so unchanged text is never embedded twice.
 
 ### How the code is organised (.NET projects)
 ```mermaid

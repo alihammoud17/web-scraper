@@ -1,0 +1,189 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
+using Scraper.Application.Ai;
+using Scraper.Application.Content;
+using Scraper.Application.Crawling;
+using Scraper.Domain.Ai;
+using Scraper.Domain.Content;
+using Scraper.Domain.Crawling;
+using Scraper.Domain.Sites;
+using Scraper.Domain.Urls;
+using Scraper.Infrastructure.Crawling;
+using Scraper.Infrastructure.Persistence.Stores;
+
+namespace Scraper.Infrastructure.Tests;
+
+/// <summary>
+/// Index jobs against real PostgreSQL and pgvector (P16b): the embedding cache and version 2 of a page. The model is a
+/// fake that records what it was asked to embed.
+/// </summary>
+public sealed class PostgresIndexingTests(PostgresDatabase database) : IClassFixture<PostgresDatabase>
+{
+    private const string Model = "nomic-embed-text";
+    private static readonly DateTimeOffset T0 = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly RecordingGenerator _generator = new();
+
+    [PostgresFact]
+    public async Task A_new_version_is_reported_once_for_its_index_job()
+    {
+        var url = NewUrl();
+        var completion = await CompletionAsync(url, ["Alpha.", "Beta.", "Gamma."], T0);
+
+        var first = await Store().CompleteTaskAsync(completion, CancellationToken.None);
+        var second = await Store().CompleteTaskAsync(completion, CancellationToken.None); // redelivered
+        var unchanged = await Store().CompleteTaskAsync(await CompletionAsync(url, ["Alpha.", "Beta.", "Gamma."], T0.AddHours(1)), CancellationToken.None);
+
+        Assert.NotNull(first.NewVersionId);
+        Assert.Null(second.NewVersionId);
+        Assert.Null(unchanged.NewVersionId);
+        Assert.Equal(first.NewVersionId, await Store().GetPageVersionAsync(completion.Message.TaskId, CancellationToken.None));
+    }
+
+    [PostgresFact]
+    public async Task Version_two_embeds_only_its_changed_chunks_and_leaves_other_pages_alone()
+    {
+        var pageA = NewUrl();
+        var pageB = NewUrl();
+        var a1 = await WriteAsync(pageA, [Long("alpha"), Long("beta"), Long("gamma")], T0);
+        var b1 = await WriteAsync(pageB, [Long("delta"), Long("epsilon")], T0);
+        await IndexAsync(a1);
+        await IndexAsync(b1);
+        var bEmbeddings = await EmbeddingCountAsync(b1);
+        _generator.Inputs.Clear();
+
+        var a2 = await WriteAsync(pageA, [Long("alpha"), Long("changed"), Long("gamma")], T0.AddHours(1));
+        await IndexAsync(a2);
+
+        var newHashes = (await HashesAsync(a2)).Except(await HashesAsync(a1)).Order().ToList();
+        Assert.NotEmpty(newHashes);
+        Assert.True(newHashes.Count < (await HashesAsync(a2)).Count); // unchanged sections are cache hits
+        Assert.Equal(newHashes, _generator.Inputs.Select(input => ContentHash.Compute(input[IndexVersion.DocumentPrefix.Length..]).Value).Order());
+        Assert.Equal([a2], await CurrentVersionsAsync(pageA));
+        Assert.Equal(0, await UnembeddedCurrentChunksAsync(pageA));
+        Assert.Equal(bEmbeddings, await EmbeddingCountAsync(b1));
+        Assert.Equal([b1], await CurrentVersionsAsync(pageB));
+    }
+
+    [PostgresFact]
+    public async Task Saving_the_same_hash_twice_keeps_one_row()
+    {
+        var hash = ContentHash.Compute(Guid.NewGuid().ToString()).Value;
+        var vector = RecordingGenerator.VectorFor(hash);
+
+        await new PostgresEmbeddingStore(database.CreateContext()).SaveAsync(Model, [new ChunkEmbedding(hash, vector)], CancellationToken.None);
+        await new PostgresEmbeddingStore(database.CreateContext()).SaveAsync(Model, [new ChunkEmbedding(hash, vector)], CancellationToken.None);
+
+        await using var db = database.CreateContext();
+        Assert.Equal(1, (await db.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM embeddings WHERE model = {Model} AND content_hash = {hash}
+            """).ToListAsync()).Single());
+    }
+
+    private async Task IndexAsync(Guid versionId)
+    {
+        var index = new IndexVersion(
+            new PostgresEmbeddingStore(database.CreateContext()), _generator, new NullLedger(), new EmbeddingModel(Model, 768),
+            new RetryPolicy(RetryOptions.Default), new FailureClassifier(), TimeProvider.System);
+        Assert.Same(TaskDisposition.Ack, await index.HandleAsync(new IndexJobMessage(versionId, 1), CancellationToken.None));
+    }
+
+    private async Task<Guid> WriteAsync(string url, IReadOnlyList<string> paragraphs, DateTimeOffset at) =>
+        (await Store().CompleteTaskAsync(await CompletionAsync(url, paragraphs, at), CancellationToken.None)).NewVersionId!.Value;
+
+    private async Task<List<string>> HashesAsync(Guid versionId)
+    {
+        await using var db = database.CreateContext();
+        return await db.Database.SqlQuery<string>($"""
+            SELECT DISTINCT content_hash AS "Value" FROM chunks WHERE document_version_id = {versionId}
+            """).ToListAsync();
+    }
+
+    private async Task<int> EmbeddingCountAsync(Guid versionId)
+    {
+        await using var db = database.CreateContext();
+        return (await db.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM embeddings e
+            WHERE e.model = {Model} AND e.content_hash IN (SELECT content_hash FROM chunks WHERE document_version_id = {versionId})
+            """).ToListAsync()).Single();
+    }
+
+    private async Task<List<Guid>> CurrentVersionsAsync(string url)
+    {
+        await using var db = database.CreateContext();
+        return await db.Database.SqlQuery<Guid>($"""
+            SELECT DISTINCT document_version_id AS "Value" FROM current_chunks WHERE source_url = {url}
+            """).ToListAsync();
+    }
+
+    private async Task<int> UnembeddedCurrentChunksAsync(string url)
+    {
+        await using var db = database.CreateContext();
+        return (await db.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM current_chunks c
+            WHERE c.source_url = {url} AND NOT EXISTS (SELECT 1 FROM embeddings e WHERE e.model = {Model} AND e.content_hash = c.content_hash)
+            """).ToListAsync()).Single();
+    }
+
+    private PostgresCrawlStore Store() => new(database.CreateContext());
+
+    private static string NewUrl() => $"http://testsite:8080/editable/{Guid.NewGuid():N}";
+
+    /// <summary>A section body of about 400 estimated tokens: the structure chunker keeps each such section in its own chunk.</summary>
+    private static string Long(string word) =>
+        string.Join(' ', Enumerable.Range(1, 40).Select(i => $"The {word} step number {i} runs a Jenkins pipeline stage."));
+
+    private async Task<TaskCompletion> CompletionAsync(string url, IReadOnlyList<string> paragraphs, DateTimeOffset at)
+    {
+        var job = CrawlJob.Request("testsite", CrawlMode.Incremental, T0);
+        job.Start(T0);
+        var task = CrawlTask.Enqueue(job.Id, NormalizedUrl.Create(url), 0, T0);
+        await Store().CreateJobAsync(job, [task], CancellationToken.None);
+
+        List<Block> blocks = [ContentBlock.Heading("Indexed page", 1)];
+        foreach (var (paragraph, i) in paragraphs.Select((p, i) => (p, i)))
+        {
+            blocks.Add(ContentBlock.Heading($"Section {i + 1}", 2));
+            blocks.Add(ContentBlock.Paragraph(paragraph));
+        }
+        var candidate = new DocumentCandidate(
+            "testsite", NormalizedUrl.Create(url), DocumentKind.Page, "Indexed page", null, new TestSiteFields(), blocks, null, at);
+        var valid = Assert.IsType<ValidationResult.Valid>(new DocumentValidator().Validate(candidate)).Document;
+        return new TaskCompletion(
+            new CrawlTaskMessage(task.Id, job.Id, "testsite", url, 0, 1),
+            TaskOutcome.Succeeded,
+            new FetchResult(200, new Dictionary<string, string> { ["content-type"] = "text/html" }, "<html></html>", null, null, null, null, TimeSpan.Zero),
+            FetchMode.Http, [], [], null, at, new TaskContent.Document(valid));
+    }
+
+    /// <summary>Records every input and returns a 768-dimension vector derived from it.</summary>
+    private sealed class RecordingGenerator : IEmbeddingGenerator<string, Embedding<float>>
+    {
+        public List<string> Inputs { get; } = [];
+
+        public static float[] VectorFor(string text)
+        {
+            var random = new Random(text.GetHashCode(StringComparison.Ordinal));
+            return [.. Enumerable.Range(0, 768).Select(_ => (float)random.NextDouble() + 0.01f)];
+        }
+
+        public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
+            IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            var inputs = values.ToList();
+            Inputs.AddRange(inputs);
+            return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(inputs.Select(i => new Embedding<float>(VectorFor(i)))));
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class NullLedger : IModelCallLedger
+    {
+        public Task RecordAsync(ModelCall call, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+}

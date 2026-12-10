@@ -6,7 +6,7 @@
 - **Goal:** every chunk of a new version is embedded by a queued job on a worker after the version commits; vectors in
   pgvector (HNSW, cosine), every model call in `model_calls`, embeddings cached by (model, chunk hash); a backfill
   command for what is already stored.
-- **Status:** planned
+- **Status:** in-progress (PR 1)
 - **Approval:** approved in plan mode
 
 ## Delivery: one plan, three PRs (the ~1,000-line limit)
@@ -140,16 +140,16 @@ by content hash, and every call is a ledger row.
 
 ## Steps
 **PR 1: embedding jobs**
-- [ ] 2. **Messaging:** `IndexJobMessage`, `IIndexQueue` (Application); `RabbitMqPublisher` extracted;
+- [x] 2. **Messaging:** `IndexJobMessage`, `IIndexQueue` (Application); `RabbitMqPublisher` extracted;
       `RabbitMqIndexQueue`; the keyed `"index"` topology in `AddCrawlQueue()` (the worker publishes; the API doesn't
       until PR 3).
-- [ ] 3. **Store and use case:** `TaskCommitted`, with `NewVersionId` from `WriteDocumentAsync`;
+- [x] 3. **Store and use case:** `TaskCommitted`, with `NewVersionId` from `WriteDocumentAsync`;
       `GetPageVersionAsync(taskId)`; `ProcessCrawlTask` publishes after commit and on the duplicate path.
-- [ ] 4. **Embedding:** `IEmbeddingStore`, `IndexVersion` (Application); `PostgresEmbeddingStore`; migration
+- [x] 4. **Embedding:** `IEmbeddingStore`, `IndexVersion` (Application); `PostgresEmbeddingStore`; migration
       `AddEmbeddings` (table + HNSW).
-- [ ] 5. **Worker:** `IndexJobConsumerService`.
-- [ ] 6. **Tests** (below, PR 1).
-- [ ] 8. **Docs:** CHANGELOG (Added, Database); ADR 0012 "Updated" note (the `index` topology, same rules); README
+- [x] 5. **Worker:** `IndexJobConsumerService`.
+- [x] 6. **Tests** (below, PR 1).
+- [x] 8. **Docs:** CHANGELOG (Added, Database); ADR 0012 "Updated" note (the `index` topology, same rules); README
       architecture diagram (index queue) + "current as of P16b" + requirements-map row; manual-testing: new step
       (`model_calls` with cache hits, embeddings per site, Ollama stopped → retries → `index.dead`), ER
       diagram gains `embeddings`, the crawl sequence gains the index publish; STATUS; plan index (P16b in progress);
@@ -270,4 +270,19 @@ Generated files (migration designers, snapshot, `openapi.json`, `schema.d.ts`) a
     chunk backfill and `ChunkWriter`) and the measurement move to a new PR 2, and the dead letters become PR 3.
   - **Effect:** steps and tests are regrouped by PR; their numbers stay as approved (1 and 7 move to PR 2, 5 and 6 are
     split), so the Changes entries can refer to them.
+- **2026-12-10: PR 1 implementation (embedding jobs).**
+  - **`EmbeddingModel` record** (Application, not in the plan): the configured model name and vector size, registered by
+    `AddModels()` from the existing `Ai__Embedding__Model` and `Ai__Embedding__Dimensions`. `IndexVersion` needs the name
+    for the cache key and checks every vector's size against it; no new setting.
+  - **A wrong vector count or size throws** `InvalidOperationException`: an unknown failure, so the consumer rejects the
+    job and the broker dead-letters it (as planned for "a wrong vector size"), and nothing is stored.
+  - **`IndexVersion` lives in `Application/Ai/`** beside the ledger decorators, as planned; the worker registers it.
+  - **Tests beyond the plan's list:** a version with every chunk cached makes no call; a vector of the wrong size is
+    thrown and nothing is stored; `CompleteTaskAsync` reports a new version once (not for a redelivery or an unchanged
+    re-crawl) and `GetPageVersionAsync` finds it; an index job lands confirmed and persistent in `index.tasks`, not
+    `crawl.tasks`.
+  - **Verified:** `dotnet test` with `SCRAPER_TEST_POSTGRES`, `SCRAPER_TEST_RABBITMQ` and `SCRAPER_TEST_REDIS` (all
+    suites pass; only the browser and paid/Ollama smoke tests skipped), `dotnet format --verify-no-changes`. On the
+    local stack the migrator applied `AddEmbeddings` and both workers consumed `index.tasks` with no failure (the run
+    measured in PR 2).
 

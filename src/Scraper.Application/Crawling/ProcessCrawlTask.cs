@@ -1,3 +1,4 @@
+using Scraper.Application.Ai;
 using Scraper.Application.Content;
 using Scraper.Domain.Crawling;
 using Scraper.Domain.Sites;
@@ -11,6 +12,7 @@ namespace Scraper.Application.Crawling;
 /// task's children have been published (confirmed). Anything earlier is lost with the worker and redone
 /// on redelivery; the database writes are idempotent, so redoing them changes nothing. Content processing (extract,
 /// validate, hash) happens in memory before that commit, so a page's document is committed with its fetch (ADR 0013).
+/// A new version's embedding job is published after the commit too (ADR 0020): the version row is its outbox.
 /// </summary>
 public sealed class ProcessCrawlTask(
     ICrawlStore store,
@@ -22,6 +24,7 @@ public sealed class ProcessCrawlTask(
     ISeenUrlStore seen,
     ICrawlBudget budget,
     ITaskQueue queue,
+    IIndexQueue index,
     RetryPolicy policy,
     IFailureClassifier failures,
     TimeProvider time)
@@ -35,8 +38,13 @@ public sealed class ProcessCrawlTask(
         if (!await store.TryStartTaskAsync(message.TaskId, cancellationToken))
         {
             // Duplicate delivery of a finished task. If the previous holder crashed after its commit but
-            // before publishing, its children are still queued: publish them again (the outbox rule).
+            // before publishing, its children are still queued: publish them again (the outbox rule). The same goes for
+            // the index job of the page's version; a redundant one costs nothing (every chunk is a cache hit).
             await queue.PublishAsync(await store.GetQueuedChildrenAsync(message.TaskId, cancellationToken), cancellationToken);
+            if (await store.GetPageVersionAsync(message.TaskId, cancellationToken) is { } versionId)
+            {
+                await index.PublishAsync([new IndexJobMessage(versionId, Attempt: 1)], cancellationToken);
+            }
             return TaskDisposition.Ack;
         }
 
@@ -98,10 +106,14 @@ public sealed class ProcessCrawlTask(
         var completion = new TaskCompletion(
             message, outcome, result, site?.FetchMode ?? FetchMode.Http, found, children, skipReason, at ?? time.GetUtcNow(), content);
 
-        // 1. Commit (one transaction). 2. Mark seen, publish children. 3. Only then ack.
-        var queued = await store.CompleteTaskAsync(completion, cancellationToken);
+        // 1. Commit (one transaction). 2. Mark seen, publish children and the new version's index job. 3. Only then ack.
+        var committed = await store.CompleteTaskAsync(completion, cancellationToken);
         await seen.MarkSeenAsync(message.JobId, [.. children.Select(c => c.Url)], cancellationToken);
-        await queue.PublishAsync(queued, cancellationToken);
+        await queue.PublishAsync(committed.Children, cancellationToken);
+        if (committed.NewVersionId is { } versionId)
+        {
+            await index.PublishAsync([new IndexJobMessage(versionId, Attempt: 1)], cancellationToken);
+        }
         await store.TryCompleteJobAsync(message.JobId, cancellationToken);
         return TaskDisposition.Ack;
     }

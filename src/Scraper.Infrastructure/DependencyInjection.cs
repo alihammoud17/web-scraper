@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddDbContext<ScraperDbContext>(options => options.UseNpgsql(postgres));
         services.AddScoped<ICrawlStore, PostgresCrawlStore>();
         services.AddSingleton<IModelCallLedger, PostgresModelCallLedger>();
+        services.AddScoped<IEmbeddingStore, PostgresEmbeddingStore>();
 
         AddRedisAndRabbitMq(services, configuration);
         services.AddSingleton<IAutoscalerStatusReader>(provider => new RedisAutoscalerLog(provider.GetRequiredService<IConnectionMultiplexer>()));

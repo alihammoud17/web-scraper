@@ -47,6 +47,37 @@ public class ProcessCrawlTaskTests
     }
 
     [Fact]
+    public async Task A_new_version_publishes_its_index_job_after_the_commit_and_the_children()
+    {
+        _fakes.Extractor.Links.Add("http://testsite:8080/pages/2");
+        _fakes.Store.NewVersionId = Guid.CreateVersion7();
+
+        Assert.Same(TaskDisposition.Ack, await _fakes.Processor().HandleAsync(CrawlFakes.Message(), CancellationToken.None));
+
+        Assert.Equal(["start", "fetch", "commit", "mark-seen", "publish:1", "publish-index:1", "complete-job"], _fakes.Events);
+        Assert.Equal(new Ai.IndexJobMessage(_fakes.Store.NewVersionId.Value, 1), Assert.Single(_fakes.IndexQueue.Published));
+    }
+
+    [Fact]
+    public async Task No_new_version_publishes_no_index_job()
+    {
+        await _fakes.Processor().HandleAsync(CrawlFakes.Message(), CancellationToken.None);
+
+        Assert.Empty(_fakes.IndexQueue.Published);
+    }
+
+    [Fact]
+    public async Task A_duplicate_delivery_republishes_the_index_job_of_the_pages_version()
+    {
+        _fakes.Store.StartSucceeds = false;
+        _fakes.Store.PageVersionId = Guid.CreateVersion7();
+
+        await _fakes.Processor().HandleAsync(CrawlFakes.Message(), CancellationToken.None);
+
+        Assert.Equal(new Ai.IndexJobMessage(_fakes.Store.PageVersionId.Value, 1), Assert.Single(_fakes.IndexQueue.Published));
+    }
+
+    [Fact]
     public async Task Children_are_filtered_by_scope_seen_set_and_budget()
     {
         _fakes.Extractor.Links.AddRange([

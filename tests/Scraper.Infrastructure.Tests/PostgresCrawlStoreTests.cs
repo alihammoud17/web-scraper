@@ -18,8 +18,8 @@ public sealed class PostgresCrawlStoreTests(PostgresDatabase database) : IClassF
         var completion = Completion(job, task, links: ["http://testsite:8080/a", "http://testsite:8080/b", "http://testsite:8080/a"],
             children: ["http://testsite:8080/a", "http://testsite:8080/b"]);
 
-        var first = await Store().CompleteTaskAsync(completion, CancellationToken.None);
-        var second = await Store().CompleteTaskAsync(completion, CancellationToken.None); // redelivered message
+        var first = (await Store().CompleteTaskAsync(completion, CancellationToken.None)).Children;
+        var second = (await Store().CompleteTaskAsync(completion, CancellationToken.None)).Children; // redelivered message
 
         await using var db = database.CreateContext();
         Assert.Equal(1, await db.Pages.CountAsync(p => p.Url == task.Url));
@@ -44,7 +44,7 @@ public sealed class PostgresCrawlStoreTests(PostgresDatabase database) : IClassF
             await db.SaveChangesAsync();
         }
 
-        var queued = await Store().CompleteTaskAsync(Completion(job, task, children: ["http://testsite:8080/shared"]), CancellationToken.None);
+        var queued = (await Store().CompleteTaskAsync(Completion(job, task, children: ["http://testsite:8080/shared"]), CancellationToken.None)).Children;
 
         Assert.Empty(queued); // the URL belongs to the task that discovered it first
         await using var check = database.CreateContext();

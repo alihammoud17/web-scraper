@@ -1,3 +1,4 @@
+using Scraper.Application.Ai;
 using Scraper.Application.Content;
 using Scraper.Application.Crawling;
 using Scraper.Domain.Crawling;
@@ -28,6 +29,8 @@ internal sealed class CrawlFakes
 
     public FakeQueue Queue { get; }
 
+    public FakeIndexQueue IndexQueue { get; }
+
     public FakeSeen Seen { get; }
 
     public FakeBudget Budget { get; }
@@ -47,6 +50,7 @@ internal sealed class CrawlFakes
     {
         Store = new FakeStore(Events);
         Queue = new FakeQueue(Events);
+        IndexQueue = new FakeIndexQueue(Events);
         Seen = new FakeSeen(Events);
         Budget = new FakeBudget();
         Fetcher = new FakeFetcher(Events);
@@ -54,7 +58,7 @@ internal sealed class CrawlFakes
 
     public ProcessCrawlTask Processor(RetryOptions? options = null) => new(
         Store, Sites, new PoliteFetcher(Sites, Robots, Fetcher, Fetcher), Extractor, ContentExtractors, new DocumentValidator(), Seen, Budget, Queue,
-        new RetryPolicy(options ?? RetryOptions.Default), new FakeClassifier(), TimeProvider.System);
+        IndexQueue, new RetryPolicy(options ?? RetryOptions.Default), new FakeClassifier(), TimeProvider.System);
 
     public static CrawlTaskMessage Message(string url = "http://testsite:8080/pages/1", int depth = 0, int attempt = 1, string siteId = "testsite") =>
         new(Guid.CreateVersion7(), Guid.CreateVersion7(), siteId, url, depth, attempt);
@@ -71,6 +75,12 @@ internal sealed class CrawlFakes
         public TaskContext Context { get; set; } = new(CrawlJobStatus.Running, CrawlMode.Full, null, null);
 
         public List<CrawlTaskMessage> AlreadyQueuedChildren { get; } = [];
+
+        /// <summary>The version <see cref="CompleteTaskAsync"/> reports as new (null: none).</summary>
+        public Guid? NewVersionId { get; set; }
+
+        /// <summary>The page's current version, as <see cref="GetPageVersionAsync"/> reports it.</summary>
+        public Guid? PageVersionId { get; set; }
 
         public TaskCompletion? Completed { get; private set; }
 
@@ -105,7 +115,7 @@ internal sealed class CrawlFakes
 
         public Task<TaskContext> GetTaskContextAsync(Guid taskId, CancellationToken cancellationToken) => Task.FromResult(Context);
 
-        public Task<IReadOnlyList<CrawlTaskMessage>> CompleteTaskAsync(TaskCompletion completion, CancellationToken cancellationToken)
+        public Task<TaskCommitted> CompleteTaskAsync(TaskCompletion completion, CancellationToken cancellationToken)
         {
             if (CompleteThrows is not null)
             {
@@ -115,8 +125,10 @@ internal sealed class CrawlFakes
             Completed = completion;
             IReadOnlyList<CrawlTaskMessage> queued =
                 [.. completion.Children.Select(c => new CrawlTaskMessage(Guid.CreateVersion7(), completion.Message.JobId, completion.Message.SiteId, c.Url.Value, c.Depth, 1))];
-            return Task.FromResult(queued);
+            return Task.FromResult(new TaskCommitted(queued, NewVersionId));
         }
+
+        public Task<Guid?> GetPageVersionAsync(Guid taskId, CancellationToken cancellationToken) => Task.FromResult(PageVersionId);
 
         public List<string> KnownPages { get; } = [];
 
@@ -173,6 +185,18 @@ internal sealed class CrawlFakes
                 throw new InvalidOperationException("broker unreachable");
             }
             events.Add($"publish:{messages.Count}");
+            Published.AddRange(messages);
+            return Task.CompletedTask;
+        }
+    }
+
+    internal sealed class FakeIndexQueue(List<string> events) : IIndexQueue
+    {
+        public List<IndexJobMessage> Published { get; } = [];
+
+        public Task PublishAsync(IReadOnlyList<IndexJobMessage> messages, CancellationToken cancellationToken)
+        {
+            events.Add($"publish-index:{messages.Count}");
             Published.AddRange(messages);
             return Task.CompletedTask;
         }
