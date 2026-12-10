@@ -11,6 +11,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Added
+- **P16a plan** ([`docs/plans/2026-12-10-p16a-chunking.md`](plans/2026-12-10-p16a-chunking.md), M7): chunking from
+  blocks, with two chunkers (by heading path, and sentence windows for P19), a `chunks` table and `current_chunks`
+  view, and forum handles and emails kept out of chunk text. The backfill of versions stored before P16a moves to P16b,
+  to keep the PR under the size limit.
+
 ### Changed
 - **`CLAUDE.md` engineering rules:** a new section that keeps changes minimal (no speculative features, no
   abstraction without 2+ implementations unless the dependency rule needs a port, a test fake counting as one; no
