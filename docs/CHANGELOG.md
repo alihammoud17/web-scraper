@@ -12,6 +12,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **P16a plan** ([`docs/plans/2026-12-10-p16a-chunking.md`](plans/2026-12-10-p16a-chunking.md), M7): chunking from
+  blocks, with two chunkers (by heading path, and sentence windows for P19), a `chunks` table and `current_chunks`
+  view, and forum handles and emails kept out of chunk text. The backfill of versions stored before P16a moves to P16b,
+  to keep the PR under the size limit.
 - **Chunking from blocks** (P16a, ADR 0019): every new version is cut into chunks in the same transaction, with no
   model call. Two chunkers run side by side: **structure** (the default: chunks follow the heading path, 300–500
   estimated tokens, small sections merged, long ones split between blocks, then rows, items, lines or sentences) and
