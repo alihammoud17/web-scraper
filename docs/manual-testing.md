@@ -1185,7 +1185,9 @@ The dead-lettered job waits in `index.dead`. Its `/dlq` row and retry come with 
 - **The cache** keys on the model and the chunk's `content_hash`, so the same text is embedded once across versions,
   documents and both chunkers. Changing the model starts a fresh cache.
 - **Batches of 32, each stored at once:** a job cut off halfway (a SIGTERM, a long page) keeps what it stored, and the
-  redelivered job carries on from there.
+  redelivered job carries on from there. A job stores at most 64 batches, then queues a continuation for the rest, so
+  even the largest page (`build-steps-from-json`, 6,118 distinct texts) never runs near RabbitMQ's 30-minute consumer
+  timeout.
 - **Same retry rules as crawl tasks** (ADR 0012): `Queue__MaxAttempts` and `Queue__RetryDelays` apply to the `index.*`
   queues too.
 

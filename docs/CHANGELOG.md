@@ -31,6 +31,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   chunks (the backfill moved here from P16a, with `ChunkWriter`, the one chunk insert shared with the store), then
   enqueues an index job for every current version with an unembedded chunk. Idempotent: a second run, once the jobs
   are done, enqueues nothing. Tests: `PostgresContentStoreTests` (chunk backfill), `PostgresIndexingTests` (reindex).
+- **A batch limit per index job** (P16b PR 2): a job stores at most 64 batches (2,048 texts), then publishes a
+  continuation for the same version, so no job runs near RabbitMQ's 30-minute consumer timeout (the largest jenkins.io
+  page took 29.6 minutes as one job). Test: `IndexVersionTests`.
 - **Embedding measurement** (P16b PR 2): the 2026-12-09 live crawl indexed with `--reindex`, in
   [`docs/report/evidence/p16b-embedding.txt`](report/evidence/p16b-embedding.txt) and the plan's Changes.
 
