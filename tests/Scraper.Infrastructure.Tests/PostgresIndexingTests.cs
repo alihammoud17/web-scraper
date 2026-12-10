@@ -113,7 +113,7 @@ public sealed class PostgresIndexingTests(PostgresDatabase database) : IClassFix
     private async Task IndexAsync(Guid versionId)
     {
         var index = new IndexVersion(
-            new PostgresEmbeddingStore(database.CreateContext()), _generator, new NullLedger(), new EmbeddingModel(Model, 768),
+            new PostgresEmbeddingStore(database.CreateContext()), _generator, new NullLedger(), new RecordingIndexQueue(), new EmbeddingModel(Model, 768),
             new RetryPolicy(RetryOptions.Default), new FailureClassifier(), TimeProvider.System);
         Assert.Same(TaskDisposition.Ack, await index.HandleAsync(new IndexJobMessage(versionId, 1), CancellationToken.None));
     }

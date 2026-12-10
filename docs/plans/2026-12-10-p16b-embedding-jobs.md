@@ -307,4 +307,15 @@ Generated files (migration designers, snapshot, `openapi.json`, `schema.d.ts`) a
     resumes, but each delivery that times out counts toward the delivery limit of 5. Not fixed here, as the plan says.
     **Proposed fix (one line, not built):** an index job stores at most 64 batches (2,048 texts, about 8 minutes here),
     then re-publishes itself for the same version (attempt 1) and acks; the cache makes the next one resume.
+- **2026-12-10: The batch limit per job, approved by the user for PR 2.**
+  - **What:** `IndexVersion` stores at most `MaxBatchesPerJob` = 64 batches (2,048 texts), then publishes a
+    continuation job for the same version (attempt 1, confirmed) before it returns, so the consumer acks only after
+    the rest is safely queued. The cache makes the continuation start where the job stopped.
+    `build-steps-from-json` (6,118 distinct texts) becomes 3 jobs of about 8 minutes each, and other versions' jobs
+    can run between them.
+  - **Why:** the measured 29.6-minute job left 23 seconds before RabbitMQ's consumer timeout; each timeout is a
+    redelivery that counts toward the delivery limit of 5. Raising the broker's `consumer_timeout` was rejected: it
+    hides the problem and still lets a job run without bound.
+  - **Tests:** `IndexVersionTests`: a version with 50 texts over the limit makes 64 calls, stores 2,048, publishes one
+    continuation, and the continuation embeds only the remaining 50 and publishes none.
 

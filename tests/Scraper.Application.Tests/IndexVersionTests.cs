@@ -13,6 +13,7 @@ public class IndexVersionTests
     private readonly FakeEmbeddingStore _store = new();
     private readonly FakeGenerator _generator = new();
     private readonly List<ModelCall> _ledger = [];
+    private readonly List<IndexJobMessage> _continuations = [];
 
     [Fact]
     public async Task An_unchanged_chunk_is_not_embedded_again()
@@ -43,6 +44,24 @@ public class IndexVersionTests
         Assert.Equal(3, _store.Saves);
         Assert.Equal(70, _store.Saved.Count);
         Assert.Empty(_ledger); // no cache hits, no free row
+    }
+
+    [Fact]
+    public async Task A_long_version_stops_after_the_batch_limit_and_hands_the_rest_to_a_continuation()
+    {
+        var limit = IndexVersion.MaxBatchesPerJob * IndexVersion.BatchSize;
+        _store.Chunks.AddRange(Enumerable.Range(0, limit + 50).Select(i => ($"h{i}", $"text {i}")));
+
+        Assert.Same(TaskDisposition.Ack, await Index().HandleAsync(new IndexJobMessage(VersionId, 3), CancellationToken.None));
+
+        Assert.Equal(IndexVersion.MaxBatchesPerJob, _generator.Calls.Count);
+        Assert.Equal(limit, _store.Saved.Count);
+        Assert.Equal(new IndexJobMessage(VersionId, 1), Assert.Single(_continuations)); // a fresh job, attempt 1
+
+        await Index().HandleAsync(Assert.Single(_continuations), CancellationToken.None);
+
+        Assert.Equal(limit + 50, _store.Saved.Count); // the continuation embeds only the rest
+        Assert.Single(_continuations);                // and needs none of its own
     }
 
     [Fact]
@@ -84,7 +103,7 @@ public class IndexVersionTests
     }
 
     private IndexVersion Index() => new(
-        _store, _generator, new ListLedger(_ledger), new EmbeddingModel("nomic-embed-text", Dimensions),
+        _store, _generator, new ListLedger(_ledger), new ListQueue(_continuations), new EmbeddingModel("nomic-embed-text", Dimensions),
         new RetryPolicy(RetryOptions.Default), new CrawlFakes.FakeClassifier(), TimeProvider.System);
 
     private sealed class FakeEmbeddingStore : IEmbeddingStore
@@ -135,6 +154,15 @@ public class IndexVersionTests
 
         public void Dispose()
         {
+        }
+    }
+
+    private sealed class ListQueue(List<IndexJobMessage> published) : IIndexQueue
+    {
+        public Task PublishAsync(IReadOnlyList<IndexJobMessage> messages, CancellationToken cancellationToken)
+        {
+            published.AddRange(messages);
+            return Task.CompletedTask;
         }
     }
 
