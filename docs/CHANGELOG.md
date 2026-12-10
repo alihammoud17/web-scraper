@@ -11,18 +11,24 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
-### Fixed
-- **CI restore failing on NU1903** (GHSA-jhxf-6qff-p2jg, CVE-2026-128145, a high-severity .NET denial-of-service
-  advisory published 2026-12-10): `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.15 pulls in
-  `Microsoft.Bcl.Cryptography` 10.0.2 through `Microsoft.IdentityModel.*`, and warnings are errors. `Scraper.Api` now
-  references `Microsoft.Bcl.Cryptography` 10.0.16 (the patched version) directly; the test projects get it through
-  their reference to the API.
+### Added
+- **P16a plan** ([`docs/plans/2026-12-10-p16a-chunking.md`](plans/2026-12-10-p16a-chunking.md), M7): chunking from
+  blocks, with two chunkers (by heading path, and sentence windows for P19), a `chunks` table and `current_chunks`
+  view, and forum handles and emails kept out of chunk text. The backfill of versions stored before P16a moves to P16b,
+  to keep the PR under the size limit.
 
 ### Changed
 - **`CLAUDE.md` engineering rules:** a new section that keeps changes minimal (no speculative features, no
   abstraction without 2+ implementations unless the dependency rule needs a port, a test fake counting as one; no
   unrequested patterns; NuGet packages and config options only on request; edit existing files, keeping one type per
   file), so every choice stays defensible in the report.
+
+### Fixed
+- **CI restore failing on NU1903** (GHSA-jhxf-6qff-p2jg, CVE-2026-128145, a high-severity .NET denial-of-service
+  advisory published 2026-12-10): `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.15 pulls in
+  `Microsoft.Bcl.Cryptography` 10.0.2 through `Microsoft.IdentityModel.*`, and warnings are errors. `Scraper.Api` now
+  references `Microsoft.Bcl.Cryptography` 10.0.16 (the patched version) directly; the test projects get it through
+  their reference to the API.
 
 ## [P15c · M7] Live re-crawl: 2026-12-10 (PR #23)
 
