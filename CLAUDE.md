@@ -231,7 +231,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P15a: Phase 2 decisions (ADRs 0019–0021, compliance re-check; docs only)
   - [x] P15b: pgvector and model plumbing (Ollama, Claude client, `model_calls`; the model jobs come with P16b/P17)
   - [x] P15c: Live re-crawl of the three sites (Artifact Hub's view counter blocked in the browser)
-  - [ ] P16a: Chunking (handles out of the text, emails masked)
+  - [x] P16a: Chunking (handles out of the text, emails masked)
   - [ ] P16b: Embedding jobs
   - [ ] P17: Hybrid search (`GET /search/hybrid`)
   - [ ] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap)

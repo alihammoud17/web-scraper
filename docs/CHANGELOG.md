@@ -11,6 +11,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+## [P16a · M7] Chunking: 2026-12-10 (PRs #24, #25)
+
 ### Added
 - **P16a plan** ([`docs/plans/2026-12-10-p16a-chunking.md`](plans/2026-12-10-p16a-chunking.md), M7): chunking from
   blocks, with two chunkers (by heading path, and sentence windows for P19), a `chunks` table and `current_chunks`
@@ -30,6 +32,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   become `[email]`.
 
 ### Changed
+- **P16a closed out:** its entries moved under `[P16a · M7]` (with the CLAUDE.md rules and the NU1903 fix merged in
+  the same window). The plan index, the plan file (steps ticked, implementation notes in `## Changes`), `CLAUDE.md`
+  and `docs/STATUS.md` now mark it done.
 - **Forum post heading format moved to `ForumTopicFields`** (P16a): `PostHeading` writes "#N · handle · date" for the
   extractor and `TryReadPostHeading` reads it back for the chunker. The extractor's output is unchanged, so no content
   hash changes.
