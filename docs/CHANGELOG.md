@@ -11,6 +11,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Fixed
+- **CI restore failing on NU1903** (GHSA-jhxf-6qff-p2jg, CVE-2026-128145, a high-severity .NET denial-of-service
+  advisory published 2026-12-10): `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.15 pulls in
+  `Microsoft.Bcl.Cryptography` 10.0.2 through `Microsoft.IdentityModel.*`, and warnings are errors. `Scraper.Api` now
+  references `Microsoft.Bcl.Cryptography` 10.0.16 (the patched version) directly; the test projects get it through
+  their reference to the API.
+
 ### Changed
 - **`CLAUDE.md` engineering rules:** a new section that keeps changes minimal (no speculative features, no
   abstraction without 2+ implementations unless the dependency rule needs a port, a test fake counting as one; no
