@@ -3,6 +3,7 @@ using Scraper.Infrastructure;
 using Scraper.Infrastructure.Ai;
 using Scraper.Infrastructure.Browser;
 using Scraper.Infrastructure.Crawling;
+using Scraper.Infrastructure.Persistence;
 using Scraper.Worker;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -15,6 +16,18 @@ builder.Services.AddCrawler(builder.Configuration);
 builder.Services.AddBrowserFetching(builder.Configuration); // only Browser sites use it; Chromium starts on first use
 builder.Services.AddModels(builder.Configuration); // chat + embedding clients, every call in model_calls (ADR 0020)
 builder.Services.AddScoped<IndexVersion>(); // index jobs: embed a new version's chunks (P16b)
+builder.Services.AddScoped<ChunkBackfill>();
+builder.Services.AddScoped<IndexBackfill>();
+
+// `docker compose run --rm worker --reindex`: chunk the current versions without chunks, enqueue an index job for every
+// current version with an unembedded chunk, then exit (P16b). The running workers' index consumers do the embedding.
+if (args.Contains("--reindex"))
+{
+    using var host = builder.Build();
+    await using var scope = host.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<IndexBackfill>().RunAsync(CancellationToken.None);
+    return 0;
+}
 
 builder.Services.AddHostedService<HeartbeatService>();
 builder.Services.AddHostedService<CrawlTaskConsumerService>();
@@ -23,3 +36,4 @@ builder.Services.AddHostedService<DeadLetterRecorderService>();
 builder.Services.AddHostedService<FetchProbeService>();
 
 await builder.Build().RunAsync();
+return 0;

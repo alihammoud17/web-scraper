@@ -1096,7 +1096,7 @@ with a cost above 0 (one call, under $0.0001).
 ## 18. Chunks (P16a)
 **Shows:** every new version is cut into chunks in the same transaction as its blocks, by two chunkers: `Structure` (the
 default, following the headings) and `SentenceWindow` (for P19's comparison). No model is called. Versions stored
-before P16a have no chunks yet: P16b's second PR (`worker --reindex`) backfills them.
+before P16a get their chunks from `worker --reindex` (step 19).
 
 After `docker compose up --build -d`, crawl something new: step 7 (local test site) or step 11.3 (the three live sites,
 on a fresh database), then:
@@ -1136,26 +1136,31 @@ deleted).
 ## 19. Embedding jobs (P16b)
 **Shows:** every new version's chunks are embedded by a queued **index job** after the version commits (ADR 0020):
 `nomic-embed-text` on Ollama, vectors in `embeddings` (pgvector, HNSW, cosine), one `model_calls` row per call, and a
-cache keyed by (model, chunk hash). Versions stored before this step get their index jobs from P16b's second PR
-(`worker --reindex`).
+cache keyed by (model, chunk hash). `worker --reindex` does the same for versions stored earlier.
 
-After `docker compose up --build -d` (the migrator adds `embeddings`), crawl something new: step 7 (local test site),
-then:
+After `docker compose up --build -d` (the migrator adds `embeddings`), new versions are indexed as they are crawled. To
+index what is already stored (here the 2026-12-09 live crawl):
 ```bash
+docker compose run --rm worker --reindex
+# Chunk backfill: 0 current versions chunked          (versions stored before P16a get their chunks here)
+# Reindex: 903 index jobs enqueued for model nomic-embed-text
 docker compose exec rabbitmq rabbitmqctl list_queues name messages_ready messages_unacknowledged | grep index
-# index.tasks drains to 0 0 while the workers log "Indexed version … in … ms"
+# index.tasks drains to 0 0 while the workers log "Indexed version … in … ms" (about 80 minutes for the live crawl with 2 workers)
 ```
 ```sql
--- Every chunk of the new versions has a vector once index.tasks is empty.
+-- Every current chunk has a vector once index.tasks is empty.
 select c.site_id, count(*) as chunks, count(e.content_hash) as embedded
 from current_chunks c left join embeddings e on e.model = 'nomic-embed-text' and e.content_hash = c.content_hash
-where c.site_id like 'testsite%' group by 1;
+group by 1 order by 1;
 
 -- Distinct texts actually embedded (the cache's saving), and what it cost.
 select count(*) from embeddings;
 select cache_hit, count(*) as rows, sum(input_tokens) as tokens, sum(cost_usd) as cost, round(avg(duration_ms)) as avg_ms
 from model_calls where kind = 'Embed' group by 1;          -- cost 0: Ollama is free; cache-hit rows have 0 tokens
 ```
+Run `--reindex` again once `index.tasks` is empty: it enqueues **0** jobs and makes no model call. The measured run is
+in [`report/evidence/p16b-embedding.txt`](report/evidence/p16b-embedding.txt).
+
 **Versioning:** edit a page on the local test site and re-crawl it (step 4 with a changed text). The new version's index
 job embeds only the chunks whose text changed; the others are cache hits (a `model_calls` row with `cache_hit = true`
 and cost 0). `current_chunks` then lists only the new version's chunks, all with vectors.
@@ -1170,7 +1175,8 @@ docker compose logs -f worker | grep "Index job"
 docker compose exec rabbitmq rabbitmqctl list_queues name messages | grep index.dead   # index.dead 1
 docker compose start ollama
 ```
-The dead-lettered job waits in `index.dead`. Its `/dlq` row and retry come with P16b's third PR.
+The dead-lettered job waits in `index.dead`. Its `/dlq` row and retry come with P16b's third PR; until then,
+`--reindex` re-enqueues the version.
 
 **Why:**
 - **After the commit, never inside it** (ADR 0020): a slow or failing model can't hold a transaction open or turn good
