@@ -35,6 +35,7 @@ public sealed class ModelTests : IDisposable
     [InlineData(typeof(Block), new[] { "DocumentVersionId", nameof(Block.Ordinal) })]
     [InlineData(typeof(MetricsSnapshot), new[] { nameof(MetricsSnapshot.CrawlTaskId) })]
     [InlineData(typeof(DeadLetterEntry), new[] { nameof(DeadLetterEntry.CrawlTaskId) })]
+    [InlineData(typeof(DeadLetterEntry), new[] { nameof(DeadLetterEntry.DocumentVersionId) })]
     [InlineData(typeof(DocumentVersion), new[] { nameof(DocumentVersion.DocumentId), nameof(DocumentVersion.VersionNumber) })]
     [InlineData(typeof(DocumentRejection), new[] { nameof(DocumentRejection.CrawlTaskId) })]
     [InlineData(typeof(User), new[] { nameof(User.Username) })]

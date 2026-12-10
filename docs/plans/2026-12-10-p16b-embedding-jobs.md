@@ -6,7 +6,7 @@
 - **Goal:** every chunk of a new version is embedded by a queued job on a worker after the version commits; vectors in
   pgvector (HNSW, cosine), every model call in `model_calls`, embeddings cached by (model, chunk hash); a backfill
   command for what is already stored.
-- **Status:** in-progress (PR 2)
+- **Status:** done
 - **Approval:** approved in plan mode
 
 ## Delivery: one plan, three PRs (the ~1,000-line limit)
@@ -164,13 +164,13 @@ by content hash, and every call is a ledger row.
 - [x] 8b. **Docs:** CHANGELOG; manual-testing step 19 gains `--reindex`; README, STATUS and CLAUDE.md mention it.
 
 **PR 3: dead letters for any job kind + chunk `tsvector`**
-- [ ] 9. **Database and domain:** migration `AddIndexDeadLetters` (dead-letter columns, CHECK, unique index; chunk
+- [x] 9. **Database and domain:** migration `AddIndexDeadLetters` (dead-letter columns, CHECK, unique index; chunk
       `search_vector` + GIN; `current_chunks` recreated); `DeadLetterEntry` and its configuration.
-- [ ] 10. **Recording and retry:** the index consumer in `DeadLetterRecorderService`; `RecordIndexDeadLetterAsync`;
+- [x] 10. **Recording and retry:** the index consumer in `DeadLetterRecorderService`; `RecordIndexDeadLetterAsync`;
       `ResetDeadLetterAsync` by kind; `RetryDeadLetter` publishes `RequeuedIndex`; the API registers the index queue.
-- [ ] 11. **API and web:** `/dlq` query and `DeadLetterResponse`; OpenAPI snapshot + `pnpm gen:api`; the web table.
-- [ ] 12. **Tests** (below, PR 3).
-- [ ] 13. **Docs:** CHANGELOG (Changed, Database); ADR 0012 note (dead letters of both kinds); manual-testing:
+- [x] 11. **API and web:** `/dlq` query and `DeadLetterResponse`; OpenAPI snapshot + `pnpm gen:api`; the web table.
+- [x] 12. **Tests** (below, PR 3).
+- [x] 13. **Docs:** CHANGELOG (Changed, Database); ADR 0012 note (dead letters of both kinds); manual-testing:
       Ollama stopped → retries → `/dlq` index row → Ollama started → retry → embedded; ER diagram (`dead_letter_entries`
       columns, chunk `search_vector`); STATUS; plan done in the index; CLAUDE.md M7 tick.
 
@@ -318,4 +318,22 @@ Generated files (migration designers, snapshot, `openapi.json`, `schema.d.ts`) a
     hides the problem and still lets a job run without bound.
   - **Tests:** `IndexVersionTests`: a version with 50 texts over the limit makes 64 calls, stores 2,048, publishes one
     continuation, and the continuation embeds only the remaining 50 and publishes none.
+- **2026-12-10: PR 3 implementation (dead letters of both kinds, chunk `tsvector`).**
+  - **As planned:** migration `AddIndexDeadLetters` (`kind`, nullable `crawl_task_id`, `document_version_id` with a
+    unique index and an FK, the CHECK; `chunks.search_vector` generated from `embed_text` with a GIN index;
+    `current_chunks` recreated in `Up` and `Down`); `DeadLetterKind`; the recorder consumes `index.dead` beside
+    `crawl.dead` (one handler, the message type and record call passed in); `RecordIndexDeadLetterAsync` takes the site
+    and URL from the version's page; `/dlq` left-joins the tasks; the web table shows the kind.
+  - **Added: `RetryDeadLetterResult.AlreadyRetried`** (409). A second retry of a crawl entry is caught by its task's
+    status (`NotDeadLettered`); an index entry has no task, so its own `retried_at` decides. The reset locks the entry
+    row (`FOR UPDATE`) as the crawl path locks the task.
+  - **`DeadLetterResponse` gains `Kind` and `DocumentVersionId`;** `TaskId` and `CrawlJobId` became nullable. Kind is a
+    string (`Crawl` | `Index`), as `Status` is elsewhere in the contract. OpenAPI snapshot rewritten, `pnpm gen:api` run.
+  - **The end-to-end "Ollama down" test drives the consumers' steps in order,** not the hosted services: `IndexVersion`
+    with a failing generator → `Retry` → a real retry tier → redelivered as attempt 2 → `DeadLetter` → `index.dead` →
+    `RecordDeadLetter.ExecuteIndexAsync` → the row. The hosted loops mirror the crawl ones and there is no Worker test
+    project; one would be a new project for one test. A `RabbitPostgresFact` attribute skips it unless both are set.
+  - **Tests:** `RetryDeadLetterTests` (+2), `PostgresIndexingTests` (+4: record, upsert and retry once; the CHECK; the
+    chunk vector through the view, stemmed; Ollama down to the row), `ModelTests` (the new natural key), `DlqTests`
+    (index entry listed with no task, 202 then 409, the fake index queue gets attempt 1), the web table's first test.
 

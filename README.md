@@ -51,7 +51,7 @@ list with section references.
 | One-command start, CI | Docker Compose; GitHub Actions runs format, build, all tests, end-to-end tests and image builds | [`docker-compose.yml`](docker-compose.yml); [`ci.yml`](.github/workflows/ci.yml) |
 | Report and video | Report built from Markdown and Mermaid; the video is recorded after Phase 2 | [`docs/report/report.pdf`](docs/report/report.pdf); [video script](docs/report/video-script.md) |
 | RAG (Phase 2): chunks from structured content | Each new version is cut into chunks from its blocks, by heading path (and as sentence windows for comparison); tables split only between rows; forum handles kept out of the text; emails masked | [manual testing, step 18](docs/manual-testing.md#18-chunks-p16a); `ChunkingFixtureTests`; [ADR 0019](docs/decisions/0019-phase-2-scope.md) |
-| RAG (Phase 2): embeddings | Each new version's chunks are embedded by a queued job after the commit (`nomic-embed-text` on Ollama), cached by (model, chunk hash), stored in pgvector with an HNSW index; every call in `model_calls`; `worker --reindex` for stored versions | [manual testing, step 19](docs/manual-testing.md#19-embedding-jobs-p16b); `IndexVersionTests`, `PostgresIndexingTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
+| RAG (Phase 2): embeddings | Each new version's chunks are embedded by a queued job after the commit (`nomic-embed-text` on Ollama), cached by (model, chunk hash), stored in pgvector with an HNSW index; every call in `model_calls`; `worker --reindex` for stored versions; an index job that gives up is a `/dlq` row like a crawl task's | [manual testing, step 19](docs/manual-testing.md#19-embedding-jobs-p16b); `IndexVersionTests`, `PostgresIndexingTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
 | **Bonus:** autoscaling on queue length | An autoscaler container keeps 2–4 workers from the queue length | [demo run](docs/report/evidence/demo-autoscale.txt); [ADR 0018](docs/decisions/0018-autoscaling.md) |
 
 ## Target sites
@@ -71,7 +71,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 
 ## Architecture
 
-*Current as of **P16b** (embedding jobs on the index queue, vectors in pgvector). The diagrams are updated with every plan that changes a
+*Current as of **P16b** (embedding jobs on the index queue, vectors in pgvector, dead letters of both kinds). The diagrams are updated with every plan that changes a
 component; plans are listed in [`docs/plans/`](docs/plans/README.md).*
 
 ### What runs (Docker Compose)
@@ -160,6 +160,8 @@ job (7).
   **index job** on its own queue (`index.tasks`, same retries and dead-letter rules as crawl tasks); a worker embeds the
   chunks that aren't cached yet and stores the vectors in `embeddings` (pgvector, HNSW, cosine; ADR 0021). The cache key
   is (model, chunk hash), so unchanged text is never embedded twice. `worker --reindex` indexes what was stored before.
+  An index job that gives up lands in `/dlq` beside the crawl tasks, and each chunk has a generated full-text vector for
+  hybrid search (P17).
 
 ### How the code is organised (.NET projects)
 ```mermaid
@@ -271,7 +273,7 @@ TOKEN=$(curl -s -X POST localhost:8080/auth/token -H 'content-type: application/
      | python3 -c 'import sys,json; print(json.load(sys.stdin)["accessToken"])')
 curl -X POST localhost:8080/crawls -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
      -d '{"siteId":"testsite","seeds":["http://testsite:8080/pages/1"]}'   # start a crawl → 202 {"jobId":…}
-curl -X POST localhost:8080/dlq/<id>/retry -H "authorization: Bearer $TOKEN"   # re-queue a dead-lettered task
+curl -X POST localhost:8080/dlq/<id>/retry -H "authorization: Bearer $TOKEN"   # re-queue a dead-lettered task or index job
 docker compose exec postgres psql -U scraper -d scraper   # SQL shell
 docker compose down                        # stop, keep the data
 docker compose down -v                     # stop and delete all data (.env stays)

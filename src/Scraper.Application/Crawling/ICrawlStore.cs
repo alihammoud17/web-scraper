@@ -39,9 +39,12 @@ public interface ICrawlStore
     /// <summary>Upserts the dead-letter entry (one per task) and marks the task dead-lettered.</summary>
     Task RecordDeadLetterAsync(DeadLetterNotice notice, DateTimeOffset at, CancellationToken cancellationToken);
 
+    /// <summary>Upserts the dead-letter entry of an index job (one per version), with the site and URL of the version's page.</summary>
+    Task RecordIndexDeadLetterAsync(IndexDeadLetterNotice notice, DateTimeOffset at, CancellationToken cancellationToken);
+
     /// <summary>
-    /// Re-queues the task of a dead-letter entry (by the entry's id, as <c>GET /dlq</c> lists it) from attempt 1 and
-    /// reopens its job.
+    /// Re-queues the work of a dead-letter entry (by the entry's id, as <c>GET /dlq</c> lists it) from attempt 1: a crawl
+    /// task (its job reopens) or an index job.
     /// </summary>
     Task<RetryDeadLetterResult> ResetDeadLetterAsync(Guid deadLetterId, DateTimeOffset at, CancellationToken cancellationToken);
 
@@ -114,6 +117,9 @@ public abstract record TaskContent
 /// <summary>Why and after how many attempts a task was given up.</summary>
 public sealed record DeadLetterNotice(CrawlTaskMessage Message, string Reason);
 
+/// <summary>Why and after how many attempts an index job was given up.</summary>
+public sealed record IndexDeadLetterNotice(Ai.IndexJobMessage Message, string Reason);
+
 public abstract record RetryDeadLetterResult
 {
     private RetryDeadLetterResult()
@@ -122,9 +128,15 @@ public abstract record RetryDeadLetterResult
 
     public sealed record Requeued(CrawlTaskMessage Message) : RetryDeadLetterResult;
 
+    /// <summary>An index job's entry: its job goes back on the index queue from attempt 1.</summary>
+    public sealed record RequeuedIndex(Ai.IndexJobMessage Message) : RetryDeadLetterResult;
+
     public sealed record NotFound : RetryDeadLetterResult;
 
     public sealed record NotDeadLettered(CrawlTaskStatus Status) : RetryDeadLetterResult;
+
+    /// <summary>An index job's entry that was already retried (index jobs have no task status to check).</summary>
+    public sealed record AlreadyRetried : RetryDeadLetterResult;
 
     /// <summary>The task's job was cancelled: a retry would be skipped at once, and must not restart the crawl.</summary>
     public sealed record JobCancelled(Guid JobId) : RetryDeadLetterResult;

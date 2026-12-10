@@ -10,14 +10,16 @@ using Scraper.Domain.Crawling;
 using Scraper.Domain.Sites;
 using Scraper.Domain.Urls;
 using Scraper.Infrastructure.Crawling;
+using Scraper.Infrastructure.Messaging;
 using Scraper.Infrastructure.Persistence;
 using Scraper.Infrastructure.Persistence.Stores;
 
 namespace Scraper.Infrastructure.Tests;
 
 /// <summary>
-/// Index jobs against real PostgreSQL and pgvector (P16b): the embedding cache, version 2 of a page, and the
-/// <c>--reindex</c> backfill. The model is a fake that records what it was asked to embed.
+/// Index jobs against real PostgreSQL and pgvector (P16b): the embedding cache, version 2 of a page, the
+/// <c>--reindex</c> backfill, index dead letters and the chunk search vector. The model is a fake that records what it
+/// was asked to embed.
 /// </summary>
 public sealed class PostgresIndexingTests(PostgresDatabase database) : IClassFixture<PostgresDatabase>
 {
@@ -98,6 +100,105 @@ public sealed class PostgresIndexingTests(PostgresDatabase database) : IClassFix
             await IndexAsync(versionId);
         }
         Assert.Empty(await ReindexAsync());
+    }
+
+    [PostgresFact]
+    public async Task An_index_dead_letter_names_its_page_is_kept_once_and_is_retried_once()
+    {
+        var url = NewUrl();
+        var versionId = await WriteAsync(url, [Long("alpha")], T0);
+        var job = new IndexJobMessage(versionId, 5);
+
+        await Store().RecordIndexDeadLetterAsync(new IndexDeadLetterNotice(job, "first"), T0, CancellationToken.None);
+        await Store().RecordIndexDeadLetterAsync(new IndexDeadLetterNotice(job, "gave up after 5 attempts: connection refused"), T0.AddMinutes(1), CancellationToken.None);
+
+        await using var db = database.CreateContext();
+        var entry = await db.DeadLetterEntries.AsNoTracking().SingleAsync(d => d.DocumentVersionId == versionId);
+        Assert.Equal((DeadLetterKind.Index, null, "testsite", url, "gave up after 5 attempts: connection refused", 5),
+            (entry.Kind, entry.CrawlTaskId, entry.SiteId, entry.Url.Value, entry.LastError, entry.AttemptCount));
+
+        var first = await Store().ResetDeadLetterAsync(entry.Id, T0.AddMinutes(2), CancellationToken.None);
+        var second = await Store().ResetDeadLetterAsync(entry.Id, T0.AddMinutes(3), CancellationToken.None);
+
+        Assert.Equal(new IndexJobMessage(versionId, 1), Assert.IsType<RetryDeadLetterResult.RequeuedIndex>(first).Message);
+        Assert.IsType<RetryDeadLetterResult.AlreadyRetried>(second);
+        Assert.Equal(T0.AddMinutes(2), (await db.DeadLetterEntries.AsNoTracking().SingleAsync(d => d.Id == entry.Id)).RetriedAt);
+    }
+
+    [PostgresFact]
+    public async Task A_dead_letter_with_both_a_task_and_a_version_is_refused()
+    {
+        var completion = await CompletionAsync(NewUrl(), [Long("beta")], T0);
+        var versionId = (await Store().CompleteTaskAsync(completion, CancellationToken.None)).NewVersionId!.Value;
+
+        await using var db = database.CreateContext();
+        var refused = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO dead_letter_entries (id, kind, crawl_task_id, document_version_id, site_id, url, last_error, attempt_count, dead_lettered_at)
+            VALUES ({Guid.CreateVersion7()}, 'Index', {completion.Message.TaskId}, {versionId}, 'testsite', 'http://testsite:8080/x', 'e', 1, now())
+            """));
+        Assert.Equal("ck_dead_letter_entries_kind", refused.ConstraintName);
+    }
+
+    [PostgresFact]
+    public async Task A_chunk_is_found_by_a_word_of_its_text_through_the_view()
+    {
+        var url = NewUrl();
+        await WriteAsync(url, [Long("zeppelin")], T0);
+
+        await using var db = database.CreateContext();
+        var matches = (await db.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM current_chunks
+            WHERE source_url = {url} AND search_vector @@ plainto_tsquery('english', 'zeppelins')
+            """).ToListAsync()).Single();
+        Assert.True(matches > 0); // stemmed: "zeppelins" finds "zeppelin"
+    }
+
+    /// <summary>
+    /// Ollama down, to the end: the job retries through a real retry tier, gives up, lands in <c>index.dead</c>, and its
+    /// dead letter becomes a <c>/dlq</c> row. Drives the pieces the two worker consumers call, in their order.
+    /// </summary>
+    [RabbitPostgresFact]
+    public async Task Ollama_down_retries_then_reaches_the_dead_letter_queue_and_the_dlq_table()
+    {
+        var versionId = await WriteAsync(NewUrl(), [Long("gamma")], T0);
+        var tier = TimeSpan.FromSeconds(1);
+        await using var rabbit = new TestRabbit();
+        await using var connection = new RabbitMqConnection(TestRabbit.Factory());
+        await using (var channel = await (await rabbit.ConnectAsync()).CreateChannelAsync())
+        {
+            await rabbit.Topology.DeclareCoreAsync(channel, CancellationToken.None);
+            await rabbit.Topology.DeclareRetryTiersAsync(channel, [tier], CancellationToken.None);
+        }
+        var queue = new RabbitMqIndexQueue(connection, rabbit.Topology);
+        var index = new IndexVersion(
+            new PostgresEmbeddingStore(database.CreateContext()), new DownGenerator(), new NullLedger(), queue, new EmbeddingModel(Model, 768),
+            new RetryPolicy(new RetryOptions(maxAttempts: 2, delays: [tier])), new FailureClassifier(), TimeProvider.System);
+
+        var first = await index.HandleAsync(new IndexJobMessage(versionId, 1), CancellationToken.None);
+        var retry = Assert.IsType<TaskDisposition.Retry>(first);
+        await queue.PublishRetryAsync(new IndexJobMessage(versionId, 1), retry.Delay, retry.Error, CancellationToken.None);
+        var redelivered = RabbitMqIndexQueue.Deserialize(await TakeAsync(rabbit, rabbit.Topology.WorkQueue));
+
+        var second = await index.HandleAsync(redelivered, CancellationToken.None);
+        var deadLetter = Assert.IsType<TaskDisposition.DeadLetter>(second);
+        await queue.PublishDeadLetterAsync(redelivered, deadLetter.Reason, CancellationToken.None);
+        var dead = RabbitMqIndexQueue.Deserialize(await TakeAsync(rabbit, rabbit.Topology.DeadLetterQueue));
+
+        await new RecordDeadLetter(Store(), TimeProvider.System).ExecuteIndexAsync(new IndexDeadLetterNotice(dead, deadLetter.Reason), CancellationToken.None);
+
+        Assert.Equal(new IndexJobMessage(versionId, 2), dead);
+        await using var db = database.CreateContext();
+        var entry = await db.DeadLetterEntries.AsNoTracking().SingleAsync(d => d.DocumentVersionId == versionId);
+        Assert.Equal((DeadLetterKind.Index, 2, null), (entry.Kind, entry.AttemptCount, entry.RetriedAt));
+        Assert.Contains("Ollama", entry.LastError, StringComparison.Ordinal);
+    }
+
+    private static async Task<ReadOnlyMemory<byte>> TakeAsync(TestRabbit rabbit, string queueName)
+    {
+        await rabbit.WaitForCountAsync(queueName, 1, TimeSpan.FromSeconds(10));
+        await using var channel = await (await rabbit.ConnectAsync()).CreateChannelAsync();
+        var delivery = await channel.BasicGetAsync(queueName, autoAck: true);
+        return delivery!.Body.ToArray();
     }
 
     private async Task<List<Guid>> ReindexAsync()
@@ -204,6 +305,20 @@ public sealed class PostgresIndexingTests(PostgresDatabase database) : IClassFix
             Inputs.AddRange(inputs);
             return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(inputs.Select(i => new Embedding<float>(VectorFor(i)))));
         }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
+    }
+
+    /// <summary>Ollama stopped: every call fails as a refused connection does.</summary>
+    private sealed class DownGenerator : IEmbeddingGenerator<string, Embedding<float>>
+    {
+        public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
+            IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default) =>
+            throw new HttpRequestException("Ollama is not answering: connection refused");
 
         public object? GetService(Type serviceType, object? serviceKey = null) => null;
 
