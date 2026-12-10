@@ -6,7 +6,7 @@ import { ConfirmAction } from "@/components/common/confirm-action";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { DeadLetter } from "@/lib/api/types";
 
-/** Admin: pages that failed for good, with their last error and attempts, each with a confirmed Retry. */
+/** Admin: crawl tasks and index jobs that failed for good, with their last error and attempts, each with a confirmed Retry. */
 export function DeadLetterTable({ items, now, onChanged, caption }: {
   readonly items: readonly DeadLetter[];
   readonly now: string;
@@ -20,6 +20,7 @@ export function DeadLetterTable({ items, now, onChanged, caption }: {
         <TableHeader>
           <TableRow>
             <TableHead scope="col">URL</TableHead>
+            <TableHead scope="col">Kind</TableHead>
             <TableHead scope="col">Site</TableHead>
             <TableHead scope="col">Last error</TableHead>
             <TableHead scope="col" className="text-right">Attempts</TableHead>
@@ -31,6 +32,7 @@ export function DeadLetterTable({ items, now, onChanged, caption }: {
           {items.map((d) => (
             <TableRow key={d.id}>
               <TableCell className="max-w-[26rem] truncate font-mono text-xs" title={d.url}>{d.url}</TableCell>
+              <TableCell>{d.kind === "Index" ? "Index job" : "Crawl"}</TableCell>
               <TableCell className="condensed">{d.siteId}</TableCell>
               <TableCell className="max-w-[22rem] truncate" title={d.lastError}>{d.lastError}</TableCell>
               <TableCell className="text-right">{d.attemptCount}</TableCell>
@@ -38,9 +40,11 @@ export function DeadLetterTable({ items, now, onChanged, caption }: {
               <TableCell className="text-right">
                 <ConfirmAction
                   label="Retry"
-                  title="Retry this page?"
-                  description={`${d.url} goes back into the queue from attempt 1 and its crawl runs again. Retry once the cause (${d.lastError}) is fixed.`}
-                  confirmLabel="Retry page"
+                  title={d.kind === "Index" ? "Retry this index job?" : "Retry this page?"}
+                  description={d.kind === "Index"
+                    ? `The chunks of ${d.url} go back into the index queue from attempt 1. Retry once the cause (${d.lastError}) is fixed.`
+                    : `${d.url} goes back into the queue from attempt 1 and its crawl runs again. Retry once the cause (${d.lastError}) is fixed.`}
+                  confirmLabel={d.kind === "Index" ? "Retry index job" : "Retry page"}
                   run={() => retryDeadLetter(d.id)}
                   {...(onChanged ? { onDone: () => onChanged() } : {})}
                 />

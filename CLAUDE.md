@@ -82,7 +82,7 @@ src/Scraper.Api                     minimal API: /health (anonymous, +queueLengt
                                     --migrate-only (migrations + user seeding); fallback policy = signed in; Queries/ (reads), Paging
                                     Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), Policies (viewer, admin), AuthEndpoints;
                                     OpenApi/: Bearer scheme + per-operation requirement (Scalar authorizes)
-src/Scraper.Worker                  CrawlTaskConsumerService, IndexJobConsumerService (index.tasks), --reindex, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
+src/Scraper.Worker                  CrawlTaskConsumerService, IndexJobConsumerService (index.tasks), --reindex, DeadLetterRecorderService (crawl.dead + index.dead), HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
 src/Scraper.Autoscaler              P14, ADR 0018: AutoscalerService (polls every 5 s), ComposeScaler (docker compose up --scale worker=N over the
                                     mounted socket), ProcessRunner; compose service "autoscaler" (socket + repo read-only at /project, no port)
 src/Scraper.Web                     Next.js app (not a .NET project; own package.json, pnpm, Node 26): App Router, BFF session
@@ -237,7 +237,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P15b: pgvector and model plumbing (Ollama, Claude client, `model_calls`; the model jobs come with P16b/P17)
   - [x] P15c: Live re-crawl of the three sites (Artifact Hub's view counter blocked in the browser)
   - [x] P16a: Chunking (handles out of the text, emails masked)
-  - [ ] P16b: Embedding jobs
+  - [x] P16b: Embedding jobs (re-indexing, dead letters of both kinds, chunk `tsvector`)
   - [ ] P17: Hybrid search (`GET /search/hybrid`)
   - [ ] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap)
   - [ ] P18b: Ask page

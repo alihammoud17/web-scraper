@@ -155,6 +155,12 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("ordinal");
 
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsvector")
+                        .HasColumnName("search_vector")
+                        .HasComputedColumnSql("to_tsvector('english'::regconfig, embed_text)", true);
+
                     b.Property<string>("SiteId")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -181,6 +187,11 @@ namespace Scraper.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DocumentId")
                         .HasDatabaseName("ix_chunks_document_id");
+
+                    b.HasIndex("SearchVector")
+                        .HasDatabaseName("ix_chunks_search_vector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "gin");
 
                     b.HasIndex("SiteId")
                         .HasDatabaseName("ix_chunks_site_id");
@@ -532,13 +543,25 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("attempt_count");
 
-                    b.Property<Guid>("CrawlTaskId")
+                    b.Property<Guid?>("CrawlTaskId")
                         .HasColumnType("uuid")
                         .HasColumnName("crawl_task_id");
 
                     b.Property<DateTimeOffset>("DeadLetteredAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("dead_lettered_at");
+
+                    b.Property<Guid?>("DocumentVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_version_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("Crawl")
+                        .HasColumnName("kind");
 
                     b.Property<string>("LastError")
                         .IsRequired()
@@ -568,10 +591,17 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_dead_letter_entries_crawl_task_id");
 
+                    b.HasIndex("DocumentVersionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_dead_letter_entries_document_version_id");
+
                     b.HasIndex("SiteId")
                         .HasDatabaseName("ix_dead_letter_entries_site_id");
 
-                    b.ToTable("dead_letter_entries", (string)null);
+                    b.ToTable("dead_letter_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_dead_letter_entries_kind", "(kind = 'Crawl' AND crawl_task_id IS NOT NULL AND document_version_id IS NULL) OR (kind = 'Index' AND document_version_id IS NOT NULL AND crawl_task_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Scraper.Domain.Pages.Link", b =>
@@ -1127,8 +1157,13 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("CrawlTaskId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_dead_letter_entries_crawl_tasks_crawl_task_id");
+
+                    b.HasOne("Scraper.Domain.Content.DocumentVersion", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_dead_letter_entries_document_versions_document_version_id");
 
                     b.HasOne("Scraper.Domain.Sites.SiteConfig", null)
                         .WithMany()

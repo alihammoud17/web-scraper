@@ -19,6 +19,18 @@ public sealed class RabbitFactAttribute : FactAttribute
     }
 }
 
+/// <summary>A fact that needs both a real RabbitMQ and a real PostgreSQL.</summary>
+public sealed class RabbitPostgresFactAttribute : FactAttribute
+{
+    public RabbitPostgresFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(TestRabbit.Uri) || string.IsNullOrWhiteSpace(PostgresDatabase.AdminConnectionString))
+        {
+            Skip = $"Set {TestRabbit.Variable} and {PostgresDatabase.Variable} to run tests that need both.";
+        }
+    }
+}
+
 /// <summary>A topology with a unique prefix per test, deleted afterwards.</summary>
 public sealed class TestRabbit : IAsyncDisposable
 {

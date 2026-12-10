@@ -43,8 +43,8 @@ public sealed class DlqTests(PostgresDatabase database) : IClassFixture<Postgres
         var mine = before!.Items.Where(d => d.Id == older.EntryId || d.Id == newer.EntryId).ToList();
         Assert.Equal([newer.EntryId, older.EntryId], mine.Select(d => d.Id)); // newest first
         var entry = mine[1];
-        Assert.Equal((older.TaskId, older.Job.Id, "testsite", 4, "gave up after 4 attempts: HTTP 500"),
-            (entry.TaskId, entry.CrawlJobId, entry.SiteId, entry.AttemptCount, entry.LastError));
+        Assert.Equal(("Crawl", older.TaskId, older.Job.Id, null, "testsite", 4, "gave up after 4 attempts: HTTP 500"),
+            (entry.Kind, entry.TaskId, entry.CrawlJobId, entry.DocumentVersionId, entry.SiteId, entry.AttemptCount, entry.LastError));
         Assert.StartsWith("http://testsite:8080/", entry.Url, StringComparison.Ordinal);
 
         var retry = await admin.PostAsync($"/dlq/{older.EntryId}/retry", null);
@@ -59,6 +59,25 @@ public sealed class DlqTests(PostgresDatabase database) : IClassFixture<Postgres
         Assert.Contains(Factory.Queue.Published, m => m.TaskId == older.TaskId && m.Attempt == 1);
         await using var db = database.CreateContext();
         Assert.Equal(CrawlJobStatus.Running, (await db.CrawlJobs.SingleAsync(j => j.Id == older.Job.Id)).Status); // reopened
+    }
+
+    [PostgresFact]
+    public async Task An_index_job_entry_is_listed_without_a_task_and_its_retry_queues_the_job_again()
+    {
+        var data = new TestData(database);
+        var (versionId, entryId) = await data.IndexDeadLetterAsync("gave up after 5 attempts: connection refused", DateTimeOffset.UtcNow);
+        var admin = Factory.ClientAs(UserRole.Admin);
+
+        var list = await admin.GetFromJsonAsync<PagedResponse<DeadLetterResponse>>("/dlq?pageSize=100");
+        var entry = Assert.Single(list!.Items, d => d.Id == entryId);
+        Assert.Equal(("Index", null, null, versionId, "testsite"), (entry.Kind, entry.TaskId, entry.CrawlJobId, entry.DocumentVersionId, entry.SiteId));
+
+        var retry = await admin.PostAsync($"/dlq/{entryId}/retry", null);
+        var again = await admin.PostAsync($"/dlq/{entryId}/retry", null);
+
+        Assert.Equal(HttpStatusCode.Accepted, retry.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Contains(Factory.IndexQueue.Published, m => m == new Scraper.Application.Ai.IndexJobMessage(versionId, 1));
     }
 
     [PostgresFact]

@@ -43,6 +43,9 @@ and a site must never be hammered harder because something failed.
   tiers, `Queue__MaxAttempts` and ack-after-commit rule. A worker publishes a new version's index job after the crawl
   task's commit; the version row is its outbox, as the child rows are for child tasks (a redelivered, already finished
   task re-publishes the job of its page's version).*
+- *Updated 2026-12-10 (P16b): `dead_letter_entries` holds both kinds: `kind` is `Crawl` (a `crawl_task_id`) or `Index`
+  (a `document_version_id`), one of the two set (a CHECK). The recorder consumes `crawl.dead` and `index.dead`;
+  `POST /dlq/{id}/retry` re-publishes an index job from attempt 1 on the index queue, with no crawl job to reopen.*
 - We run one RabbitMQ node, so quorum queues give no replication here; we still use them for durability, the
   delivery limit and at-least-once dead-lettering. A production setup would run three nodes.
 

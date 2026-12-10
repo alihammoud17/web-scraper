@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using NpgsqlTypes;
+using Scraper.Application.Ai;
 using Scraper.Application.Content;
 using Scraper.Application.Content.Chunking;
 using Scraper.Application.Crawling;
@@ -138,9 +139,44 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task RecordIndexDeadLetterAsync(IndexDeadLetterNotice notice, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(notice);
+        // The site and URL are the version's page, so /dlq's columns mean the same for both kinds.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO dead_letter_entries (id, kind, document_version_id, site_id, url, last_error, attempt_count, dead_lettered_at, retried_at)
+            SELECT {Guid.CreateVersion7()}, {nameof(DeadLetterKind.Index)}, v.id, p.site_id, p.url, {notice.Reason}, {notice.Message.Attempt}, {at}, NULL
+            FROM document_versions v
+            JOIN documents d ON d.id = v.document_id
+            JOIN pages p ON p.id = d.page_id
+            WHERE v.id = {notice.Message.DocumentVersionId}
+            ON CONFLICT (document_version_id) DO UPDATE
+            SET last_error = excluded.last_error, attempt_count = excluded.attempt_count,
+                dead_lettered_at = excluded.dead_lettered_at, retried_at = NULL
+            """, cancellationToken);
+    }
+
     public async Task<RetryDeadLetterResult> ResetDeadLetterAsync(Guid deadLetterId, DateTimeOffset at, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var indexEntries = await db.Database.SqlQuery<IndexResetRow>($"""
+            SELECT document_version_id AS version_id, retried_at AS retried_at
+            FROM dead_letter_entries
+            WHERE id = {deadLetterId} AND kind = {nameof(DeadLetterKind.Index)}
+            FOR UPDATE
+            """).ToListAsync(cancellationToken);
+        if (indexEntries.SingleOrDefault() is { } index)
+        {
+            if (index.RetriedAt is not null)
+            {
+                return new RetryDeadLetterResult.AlreadyRetried();
+            }
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE dead_letter_entries SET retried_at = {at} WHERE id = {deadLetterId}", cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return new RetryDeadLetterResult.RequeuedIndex(new IndexJobMessage(index.VersionId, Attempt: 1));
+        }
+
         var rows = await db.Database.SqlQuery<ResetRow>($"""
             SELECT t.id AS task_id, t.status AS status, t.crawl_job_id AS job_id, j.status AS job_status, j.site_id AS site_id,
                    t.url AS url, t.depth AS depth
@@ -427,4 +463,6 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
     private sealed record ChildRow(Guid TaskId, Guid JobId, string SiteId, string Url, int Depth);
 
     private sealed record ResetRow(Guid TaskId, string Status, Guid JobId, string JobStatus, string SiteId, string Url, int Depth);
+
+    private sealed record IndexResetRow(Guid VersionId, DateTimeOffset? RetriedAt);
 }

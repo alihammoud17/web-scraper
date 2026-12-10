@@ -250,7 +250,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Dead-lettered tasks not retried yet, newest first: URL, last error, attempt count (admin). */
+        /** Dead-lettered crawl tasks and index jobs not retried yet, newest first: kind, URL, last error, attempt count (admin). */
         get: operations["ListDeadLetters"];
         put?: never;
         post?: never;
@@ -269,7 +269,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Re-queue a dead-lettered task from attempt 1 and reopen its crawl (admin). The id is the dead-letter entry's. */
+        /** Re-queue a dead letter from attempt 1 (admin): a crawl task reopens its crawl, an index job goes back on the index queue. The id is the dead-letter entry's. */
         post: operations["RetryDeadLetter"];
         delete?: never;
         options?: never;
@@ -363,10 +363,13 @@ export interface components {
         DeadLetterResponse: {
             /** Format: uuid */
             id: string;
+            kind: string;
             /** Format: uuid */
-            taskId: string;
+            taskId: null | string;
             /** Format: uuid */
-            crawlJobId: string;
+            crawlJobId: null | string;
+            /** Format: uuid */
+            documentVersionId: null | string;
             siteId: string;
             url: string;
             lastError: string;

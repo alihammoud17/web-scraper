@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Scraper.Api.Auth;
+using Scraper.Application.Ai;
 using Scraper.Application.Crawling;
 using Scraper.Application.Scaling;
 using Scraper.Domain.Urls;
@@ -27,6 +28,9 @@ public sealed class ApiFactory(string? postgres = null, string signingKey = ApiF
 
     public InMemoryQueue Queue { get; } = new();
 
+    /// <summary>Index jobs a <c>/dlq</c> retry publishes instead of sending them to RabbitMQ.</summary>
+    public InMemoryIndexQueue IndexQueue { get; } = new();
+
     /// <summary>What <c>GET /autoscaler</c> reads instead of Redis.</summary>
     public FakeAutoscalerStatus Autoscaler { get; } = new();
 
@@ -48,6 +52,7 @@ public sealed class ApiFactory(string? postgres = null, string signingKey = ApiF
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<ITaskQueue>(Queue);
+            services.AddSingleton<IIndexQueue>(IndexQueue);
             services.AddSingleton<ISeenUrlStore, NothingSeen>();
             services.AddSingleton<ICrawlBudget, UnlimitedBudget>();
             services.AddSingleton<IAutoscalerStatusReader>(Autoscaler);
@@ -87,6 +92,21 @@ public sealed class InMemoryQueue : ITaskQueue
     public ConcurrentQueue<CrawlTaskMessage> Published { get; } = new();
 
     public Task PublishAsync(IReadOnlyList<CrawlTaskMessage> messages, CancellationToken cancellationToken)
+    {
+        foreach (var message in messages)
+        {
+            Published.Enqueue(message);
+        }
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Records published index jobs instead of sending them to RabbitMQ.</summary>
+public sealed class InMemoryIndexQueue : IIndexQueue
+{
+    public ConcurrentQueue<IndexJobMessage> Published { get; } = new();
+
+    public Task PublishAsync(IReadOnlyList<IndexJobMessage> messages, CancellationToken cancellationToken)
     {
         foreach (var message in messages)
         {

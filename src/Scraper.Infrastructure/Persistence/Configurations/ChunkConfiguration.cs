@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using NpgsqlTypes;
 using Scraper.Domain.Content;
 using Scraper.Domain.Sites;
 using Scraper.Infrastructure.Persistence.Converters;
@@ -26,6 +27,12 @@ internal sealed class ChunkConfiguration : IEntityTypeConfiguration<Chunk>
         builder.Property(c => c.AuthorHandles).IsTextArray();
 
         builder.HasIndex(c => new { c.DocumentVersionId, c.Chunker, c.Ordinal }).IsUnique();
+
+        // Chunk-level full-text search for hybrid search (P17): built by PostgreSQL from exactly what is embedded, so the
+        // two scores see the same text. A stored generated column, so the store never writes it. A shadow property.
+        builder.Property<NpgsqlTsVector>(DocumentVersionConfiguration.SearchVector)
+            .HasComputedColumnSql("to_tsvector('english'::regconfig, embed_text)", stored: true);
+        builder.HasIndex(DocumentVersionConfiguration.SearchVector).HasMethod("gin");
 
         builder.HasOne<Document>().WithMany().HasForeignKey(c => c.DocumentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<DocumentVersion>().WithMany().HasForeignKey(c => c.DocumentVersionId).OnDelete(DeleteBehavior.Restrict);

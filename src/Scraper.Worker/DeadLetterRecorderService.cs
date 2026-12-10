@@ -6,60 +6,81 @@ using Scraper.Infrastructure.Messaging;
 namespace Scraper.Worker;
 
 /// <summary>
-/// Consumes <c>crawl.dead</c> and writes a <c>dead_letter_entries</c> row for every message, whichever way it got
-/// there: a worker gave up (reason in <c>x-reason</c>) or the broker dead-lettered it (delivery limit, rejection;
-/// reason in <c>x-death</c>). The table is the queryable list an operator retries from (ADR 0010, ADR 0012).
+/// Consumes <c>crawl.dead</c> and <c>index.dead</c> (P16b) and writes a <c>dead_letter_entries</c> row for every message,
+/// whichever way it got there: a worker gave up (reason in <c>x-reason</c>) or the broker dead-lettered it (delivery
+/// limit, rejection; reason in <c>x-death</c>). The table is the queryable list an operator retries from (ADR 0010,
+/// ADR 0012).
 /// </summary>
 public sealed class DeadLetterRecorderService(
     RabbitMqConnection connection,
     RabbitMqTopology topology,
+    [FromKeyedServices(RabbitMqTopology.IndexKey)] RabbitMqTopology indexTopology,
     IServiceScopeFactory scopes,
     ILoggerFactory loggers) : BackgroundService
 {
     private static readonly TimeSpan PauseAfterFailure = TimeSpan.FromSeconds(5);
 
     private readonly ILogger _logger = loggers.CreateLogger<DeadLetterRecorderService>();
-    private RabbitMqConsumer? _consumer;
+    private RabbitMqConsumer? _crawlConsumer;
+    private RabbitMqConsumer? _indexConsumer;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var amqp = await connection.GetAsync(stoppingToken);
-        _consumer = new RabbitMqConsumer(amqp, topology.DeadLetterQueue, loggers.CreateLogger<RabbitMqConsumer>());
-        await _consumer.StartAsync(topology.DeclareCoreAsync, HandleAsync, stoppingToken);
+        _crawlConsumer = new RabbitMqConsumer(amqp, topology.DeadLetterQueue, loggers.CreateLogger<RabbitMqConsumer>());
+        _indexConsumer = new RabbitMqConsumer(amqp, indexTopology.DeadLetterQueue, loggers.CreateLogger<RabbitMqConsumer>());
+        await Task.WhenAll(
+            _crawlConsumer.StartAsync(topology.DeclareCoreAsync, (delivery, channel, ct) => HandleAsync(delivery, channel, RecordCrawlAsync, ct), stoppingToken),
+            _indexConsumer.StartAsync(indexTopology.DeclareCoreAsync, (delivery, channel, ct) => HandleAsync(delivery, channel, RecordIndexAsync, ct), stoppingToken));
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
-        if (_consumer is not null)
+        foreach (var consumer in new[] { _crawlConsumer, _indexConsumer })
         {
-            await _consumer.StopAsync(TimeSpan.FromSeconds(5));
-            await _consumer.DisposeAsync();
+            if (consumer is not null)
+            {
+                await consumer.StopAsync(TimeSpan.FromSeconds(5));
+                await consumer.DisposeAsync();
+            }
         }
         await base.StopAsync(cancellationToken);
     }
 
-    private async Task HandleAsync(BasicDeliverEventArgs delivery, IChannel channel, CancellationToken cancellationToken)
+    /// <summary>Records a crawl task's dead letter; returns what the log line names.</summary>
+    private static async Task<string> RecordCrawlAsync(ReadOnlyMemory<byte> body, string reason, RecordDeadLetter record, CancellationToken cancellationToken)
     {
-        CrawlTaskMessage message;
-        try
-        {
-            message = RabbitMqTaskQueue.Deserialize(delivery.Body);
-        }
-        catch (System.Text.Json.JsonException exception)
-        {
-            // Nothing to record without a task id; drop it rather than loop on it.
-            _logger.LogError(exception, "Unreadable dead-lettered message {DeliveryTag}; dropping it", delivery.DeliveryTag);
-            await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, CancellationToken.None);
-            return;
-        }
+        var message = RabbitMqTaskQueue.Deserialize(body);
+        await record.ExecuteAsync(new DeadLetterNotice(message, reason), cancellationToken);
+        return $"task {message.TaskId} {message.Url} after {message.Attempt} attempt(s)";
+    }
 
+    /// <summary>Records an index job's dead letter; returns what the log line names.</summary>
+    private static async Task<string> RecordIndexAsync(ReadOnlyMemory<byte> body, string reason, RecordDeadLetter record, CancellationToken cancellationToken)
+    {
+        var message = RabbitMqIndexQueue.Deserialize(body);
+        await record.ExecuteIndexAsync(new IndexDeadLetterNotice(message, reason), cancellationToken);
+        return $"index job of version {message.DocumentVersionId} after {message.Attempt} attempt(s)";
+    }
+
+    private async Task HandleAsync(
+        BasicDeliverEventArgs delivery,
+        IChannel channel,
+        Func<ReadOnlyMemory<byte>, string, RecordDeadLetter, CancellationToken, Task<string>> recordAsync,
+        CancellationToken cancellationToken)
+    {
         var reason = DeadLetterReason.From(delivery.BasicProperties.Headers);
         try
         {
             await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<RecordDeadLetter>().ExecuteAsync(new DeadLetterNotice(message, reason), cancellationToken);
-            _logger.LogWarning("Recorded dead letter for task {TaskId} {Url} after {Attempts} attempt(s): {Reason}",
-                message.TaskId, message.Url, message.Attempt, reason);
+            var what = await recordAsync(delivery.Body, reason, scope.ServiceProvider.GetRequiredService<RecordDeadLetter>(), cancellationToken);
+            _logger.LogWarning("Recorded dead letter for {What}: {Reason}", what, reason);
+            await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, CancellationToken.None);
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            // Nothing to record without an id; drop it rather than loop on it.
+            _logger.LogError(exception, "Unreadable dead-lettered message {DeliveryTag}; dropping it", delivery.DeliveryTag);
             await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, CancellationToken.None);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -70,7 +91,7 @@ public sealed class DeadLetterRecorderService(
         catch (Exception exception)
 #pragma warning restore CA1031
         {
-            _logger.LogWarning(exception, "Could not record dead letter for task {TaskId}; retrying in {Pause}", message.TaskId, PauseAfterFailure);
+            _logger.LogWarning(exception, "Could not record dead letter {DeliveryTag}; retrying in {Pause}", delivery.DeliveryTag, PauseAfterFailure);
             await Task.Delay(PauseAfterFailure, CancellationToken.None);
             await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: true, CancellationToken.None);
         }

@@ -1,3 +1,4 @@
+using Scraper.Application.Ai;
 using Scraper.Application.Content;
 using Scraper.Application.Crawling;
 using Scraper.Domain.Content;
@@ -110,6 +111,19 @@ public sealed class TestData(PostgresDatabase database)
             new DeadLetterNotice(new CrawlTaskMessage(task.Id, job.Id, "testsite", task.Url.Value, 0, 4), error), at, CancellationToken.None);
         await store.TryCompleteJobAsync(job.Id, CancellationToken.None);
         return (job, task.Id, db.DeadLetterEntries.Single(d => d.CrawlTaskId == task.Id).Id);
+    }
+
+    /// <summary>An index job's dead letter (written through the real store) for a new version of a new page.</summary>
+    public async Task<(Guid VersionId, Guid EntryId)> IndexDeadLetterAsync(string error, DateTimeOffset at)
+    {
+        var url = $"http://testsite:8080/editable/{Guid.NewGuid():N}";
+        await DocumentAsync("testsite", url, "Indexed", [ContentBlock.Paragraph("A paragraph to index.")], at);
+        await using var db = database.CreateContext();
+        var pageId = db.Pages.Single(p => p.SiteId == "testsite" && p.Url == NormalizedUrl.Create(url)).Id;
+        var versionId = db.Documents.Single(d => d.PageId == pageId).CurrentVersionId!.Value;
+        await new PostgresCrawlStore(db).RecordIndexDeadLetterAsync(
+            new IndexDeadLetterNotice(new IndexJobMessage(versionId, 5), error), at, CancellationToken.None);
+        return (versionId, db.DeadLetterEntries.Single(d => d.DocumentVersionId == versionId).Id);
     }
 
     /// <summary>

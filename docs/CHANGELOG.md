@@ -37,15 +37,29 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - **Embedding measurement** (P16b PR 2): the 2026-12-09 live crawl indexed with `--reindex`, in
   [`docs/report/evidence/p16b-embedding.txt`](report/evidence/p16b-embedding.txt) and the plan's Changes.
 
+- **Dead letters for index jobs** (P16b PR 3): the recorder consumes `index.dead` beside `crawl.dead`, so an index job
+  that gives up is a `/dlq` row (kind `Index`, the site and URL of its version's page) and `POST /dlq/{id}/retry`
+  re-publishes it from attempt 1 (409 once retried). The dashboard's dead-letter table shows the kind. Tests:
+  `PostgresIndexingTests` (Ollama down → retries → `index.dead` → the row), `DlqTests`, `RetryDeadLetterTests`, the web
+  table test.
+
 ### Changed
+- **`GET /dlq` items** (P16b PR 3): `DeadLetterResponse` gains `kind` and `documentVersionId`; `taskId` and
+  `crawlJobId` are null for an index job. OpenAPI snapshot and web types regenerated.
 - **`RabbitMqTaskQueue`'s confirmed-channel code moved to `RabbitMqPublisher`** (P16b), shared with the new
   `RabbitMqIndexQueue`; behaviour unchanged (the RabbitMQ tests pass as before). `ICrawlStore.CompleteTaskAsync` now
   returns `TaskCommitted` (the queued children and the new version's id, if any).
 - **Docs** (P16b): README architecture (index queue, `embeddings`, current as of P16b) and requirements map; manual
   testing step 19, the crawl sequence (index job) and the ER diagram (`embeddings`); ADR 0012 note on the `index`
-  topology; STATUS; CLAUDE.md layout.
+  topology; STATUS; CLAUDE.md layout. PR 3: manual testing step 19 (the `/dlq` index row and its retry, the chunk
+  search vector) and the ER diagram; a second ADR 0012 note (dead letters of both kinds); STATUS, plan index, CLAUDE.md
+  (P16b done).
 
 ### Database
+- **Dead letters of both kinds and the chunk search vector** (migration `AddIndexDeadLetters`, P16b PR 3):
+  `dead_letter_entries` gains `kind` (`Crawl` | `Index`, default `Crawl`) and `document_version_id` (FK, unique);
+  `crawl_task_id` becomes nullable; a CHECK sets exactly one of the two. `chunks.search_vector` is a stored generated
+  `tsvector` over `embed_text` with a GIN index, for hybrid search (P17); `current_chunks` is recreated to include it.
 - **`embeddings` table** (migration `AddEmbeddings`, P16b, ADR 0021): `(model, content_hash)` primary key,
   `embedding vector(768)`, an HNSW index with cosine distance. Hand-written SQL and outside the EF model, because EF
   can't map `vector` without a pgvector client package; vectors are written as `real[]` cast to `vector`. No FK to
