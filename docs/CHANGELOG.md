@@ -16,6 +16,31 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   embedding jobs and re-indexing, delivered in three PRs to stay under the size limit (PR 1: embedding jobs after the
   commit, with the cache; PR 2: `worker --reindex` and the measurement; PR 3: dead letters for any job kind and the
   chunk-level full-text vector).
+- **Embedding jobs** (P16b PR 1, ADR 0020): a new version's index job is published after the crawl task's commit, on its
+  own queue (`index.tasks`, `index.retry.<tier>`, `index.dead`: the crawl topology with the prefix `index`, same
+  retries and delivery limit). If a worker dies between the commit and the publish, the redelivered task finds itself
+  finished and re-publishes the job of its page's version. A worker (`IndexJobConsumerService`, `IndexVersion`) embeds
+  the version's chunks (both chunkers) that have no vector for the model yet, in batches of 32 with the
+  `search_document: ` prefix, and stores each batch at once, so a job cut off halfway carries on from there. Ollama down
+  → retry tiers → `index.dead`. Tests: `IndexVersionTests`, `ProcessCrawlTaskTests`, `PostgresIndexingTests`,
+  `RabbitMqIndexQueueTests`.
+- **Embedding cache** (P16b PR 1): vectors are keyed by (model, chunk content hash), so unchanged text is never embedded
+  again, across versions, documents and chunkers. A job with cache hits writes one free `model_calls` row
+  (`cache_hit = true`, cost 0); each real call is still one row (the existing ledger decorator).
+
+### Changed
+- **`RabbitMqTaskQueue`'s confirmed-channel code moved to `RabbitMqPublisher`** (P16b), shared with the new
+  `RabbitMqIndexQueue`; behaviour unchanged (the RabbitMQ tests pass as before). `ICrawlStore.CompleteTaskAsync` now
+  returns `TaskCommitted` (the queued children and the new version's id, if any).
+- **Docs** (P16b): README architecture (index queue, `embeddings`, current as of P16b) and requirements map; manual
+  testing step 19, the crawl sequence (index job) and the ER diagram (`embeddings`); ADR 0012 note on the `index`
+  topology; STATUS; CLAUDE.md layout.
+
+### Database
+- **`embeddings` table** (migration `AddEmbeddings`, P16b, ADR 0021): `(model, content_hash)` primary key,
+  `embedding vector(768)`, an HNSW index with cosine distance. Hand-written SQL and outside the EF model, because EF
+  can't map `vector` without a pgvector client package; vectors are written as `real[]` cast to `vector`. No FK to
+  `chunks`: one vector serves every chunk with that text.
 
 ## [P16a · M7] Chunking: 2026-12-10 (PRs #24, #25)
 

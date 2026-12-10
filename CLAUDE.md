@@ -57,11 +57,15 @@ src/Scraper.Application             crawl ports (IFetcher, IBrowserFetcher, …)
                                     (limits, token estimate, email and mention masks, embedding input)
                                     Scaling/: AutoscalePolicy (pure), AutoscalerOptions, ports IAutoscalerLog, IAutoscalerStatusReader, IWorkQueueStats
                                     Ai/: IModelCallLedger, ModelPrices (unknown → null), LedgerChatClient / LedgerEmbeddingGenerator
-                                    (every model call → one model_calls row), ModelJobOptions (API reply timeout)
+                                    (every model call → one model_calls row), ModelJobOptions (API reply timeout),
+                                    IndexVersion (P16b: embed a version's uncached chunks in batches of 32), IIndexQueue, IEmbeddingStore,
+                                    IndexJobMessage, EmbeddingModel
 src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, migrations, snake_case), Redis, RabbitMQ; AddInfrastructure()
                                     Crawling/: HttpFetcher, Redis rate limiter (token-bucket.lua), seen set, budget, robots cache, link extractor
-                                    Messaging/: RabbitMQ topology, consumer, confirmed publisher; Persistence/Stores/: PostgresCrawlStore
+                                    Messaging/: RabbitMQ topology (prefixes "crawl" and "index"), consumer, RabbitMqPublisher (confirmed),
+                                    RabbitMqTaskQueue, RabbitMqIndexQueue; Persistence/Stores/: PostgresCrawlStore
                                     Persistence/Stores/PostgresModelCallLedger (model_calls, ON CONFLICT (id) DO NOTHING, own transaction)
+                                    Persistence/Stores/PostgresEmbeddingStore (embeddings: pgvector, outside the EF model, real[]::vector)
                                     Content/: AngleSharpHtmlCleaner, JenkinsIoExtractor, JenkinsCommunityExtractor, ArtifactHubExtractor (rendered DOM), TestSiteExtractor
                                     Scaling/: RedisAutoscalerLog (autoscaler:status, autoscaler:decisions)
                                     AddCrawlQueue() (API + worker), AddCrawler() (worker), AddAutoscalerInfrastructure() (autoscaler: Redis + RabbitMQ only)
@@ -77,7 +81,7 @@ src/Scraper.Api                     minimal API: /health (anonymous, +queueLengt
                                     --migrate-only (migrations + user seeding); fallback policy = signed in; Queries/ (reads), Paging
                                     Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), Policies (viewer, admin), AuthEndpoints;
                                     OpenApi/: Bearer scheme + per-operation requirement (Scalar authorizes)
-src/Scraper.Worker                  CrawlTaskConsumerService, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
+src/Scraper.Worker                  CrawlTaskConsumerService, IndexJobConsumerService (index.tasks), DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
 src/Scraper.Autoscaler              P14, ADR 0018: AutoscalerService (polls every 5 s), ComposeScaler (docker compose up --scale worker=N over the
                                     mounted socket), ProcessRunner; compose service "autoscaler" (socket + repo read-only at /project, no port)
 src/Scraper.Web                     Next.js app (not a .NET project; own package.json, pnpm, Node 26): App Router, BFF session

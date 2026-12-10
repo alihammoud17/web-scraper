@@ -1,6 +1,6 @@
 # Manual testing
 
-Hands-on checks for everything built so far (current as of **P16a**, chunking from blocks; plan numbers are explained in
+Hands-on checks for everything built so far (current as of **P16b**, embedding jobs; plan numbers are explained in
 [`docs/plans/README.md`](plans/README.md)). Each step says **what it shows**, the **commands**, **what you should see**,
 and **why** it works that way, so you can follow what's happening and not just copy commands.
 
@@ -28,6 +28,7 @@ expected.
 | [16](#16-autoscaling-on-queue-length-p14) | Autoscaling on queue length (bonus) |
 | [17](#17-models-and-the-cost-ledger-p15b) | Phase 2 plumbing: pgvector, Ollama, the worker's model clients, the `model_calls` ledger |
 | [18](#18-chunks-p16a) | Phase 2 chunks: two chunkers, handles and emails kept out of the text, the `current_chunks` view |
+| [19](#19-embedding-jobs-p16b) | Phase 2 embeddings: index jobs after the commit, the embedding cache, `worker --reindex`, Ollama down → retries |
 
 Before step 11.3 (live sites), check Artifact Hub for an announced maintenance window, and never crawl during one.
 
@@ -57,8 +58,12 @@ sequenceDiagram
     W->>R: new links not seen in this job? within the page budget?
     W->>PG: ONE transaction: fetch, links, document version or rejection, metrics, child tasks
     W->>R: mark the child URLs seen
-    W->>MQ: publish the child tasks (confirmed), then ack the task
+    W->>MQ: publish the child tasks and, for a new version, its index job (confirmed), then ack the task
     Note over W,MQ: On failure: retry later through a crawl.retry queue, or dead-letter (step 8)
+    MQ->>W: deliver the index job (index.tasks, any worker)
+    W->>PG: which chunks have no embedding for this model?
+    W->>W: embed them in batches on Ollama (step 19)
+    W->>PG: store the vectors (embeddings), then ack the job
 ```
 - **Workers are stateless.** All shared state lives in PostgreSQL (results), Redis (rate limits, seen URLs, budgets,
   robots.txt cache) and RabbitMQ (work). So you can add, kill or restart workers at any time.
@@ -125,6 +130,7 @@ erDiagram
     documents ||--|{ document_versions : "versions (one per content hash)"
     document_versions ||--o{ content_blocks : "structured blocks"
     document_versions ||--o{ chunks : "cut into (both chunkers)"
+    chunks }o--o| embeddings : "vector by (model, content_hash), no FK"
     documents ||--o{ metrics_snapshots : "counters over time"
     crawl_tasks ||--o{ document_rejections : "failed validation"
     crawl_tasks ||--o| dead_letter_entries : "gave up"
@@ -196,6 +202,11 @@ erDiagram
         char content_hash "SHA-256 of embed_text"
         text_array author_handles "forum only, never in the text"
     }
+    embeddings {
+        text model PK
+        text content_hash PK "a chunk's hash"
+        vector embedding "768 floats, HNSW cosine"
+    }
     metrics_snapshots {
         uuid document_id FK
         uuid crawl_task_id FK,UK
@@ -232,7 +243,7 @@ erDiagram
 **Why:** the **unique keys are the natural identities** (a page is unique per site and URL; a version is unique per
 document and content hash). That makes every write idempotent. Crawls fill `crawl_jobs`, `crawl_tasks`, `pages`,
 `page_fetches` and `links`; content pages also fill `documents`, `document_versions`, `content_blocks`,
-`metrics_snapshots` or `document_rejections`, and every new version is cut into `chunks` (step 18). `users` stands alone: the migrator writes it, and the API reads it at login. `model_calls` stands alone too: it is the
+`metrics_snapshots` or `document_rejections`, and every new version is cut into `chunks` (step 18), whose vectors an index job stores in `embeddings` (step 19). `users` stands alone: the migrator writes it, and the API reads it at login. `model_calls` stands alone too: it is the
 cost ledger, one row per model call (step 17).
 
 ## 3. Idempotency: the same write twice adds one row
@@ -1085,7 +1096,7 @@ with a cost above 0 (one call, under $0.0001).
 ## 18. Chunks (P16a)
 **Shows:** every new version is cut into chunks in the same transaction as its blocks, by two chunkers: `Structure` (the
 default, following the headings) and `SentenceWindow` (for P19's comparison). No model is called. Versions stored
-before P16a have no chunks yet: P16b backfills them.
+before P16a have no chunks yet: P16b's second PR (`worker --reindex`) backfills them.
 
 After `docker compose up --build -d`, crawl something new: step 7 (local test site) or step 11.3 (the three live sites,
 on a fresh database), then:
@@ -1115,11 +1126,61 @@ deleted).
 - **Chunks come from the stored blocks,** never from flattened text, so headings give each chunk its context and a
   table is split only between rows, with its header row repeated in every piece.
 - **Same transaction, no model call** (ADR 0020): chunking is fast and deterministic like parsing. Embedding the
-  chunks is a queued job (P16b), keyed on the model and `content_hash`, so identical text is embedded once.
+  chunks is a queued job (step 19), keyed on the model and `content_hash`, so identical text is embedded once.
 - **Personal data** (compliance gate point 5): forum handles live in `author_handles` for attribution, not in the
   text the model sees; "@handle" mentions of the topic's authors become `@user`; emails become `[email]`. A handle that
   a poster wrote as an ordinary word (a signature, a URL) is left as written.
 - **`current_chunks`** is the one place that says "current version, page not removed", so retrieval (P17) can't
   return a stale or removed page.
+
+## 19. Embedding jobs (P16b)
+**Shows:** every new version's chunks are embedded by a queued **index job** after the version commits (ADR 0020):
+`nomic-embed-text` on Ollama, vectors in `embeddings` (pgvector, HNSW, cosine), one `model_calls` row per call, and a
+cache keyed by (model, chunk hash). Versions stored before this step get their index jobs from P16b's second PR
+(`worker --reindex`).
+
+After `docker compose up --build -d` (the migrator adds `embeddings`), crawl something new: step 7 (local test site),
+then:
+```bash
+docker compose exec rabbitmq rabbitmqctl list_queues name messages_ready messages_unacknowledged | grep index
+# index.tasks drains to 0 0 while the workers log "Indexed version … in … ms"
+```
+```sql
+-- Every chunk of the new versions has a vector once index.tasks is empty.
+select c.site_id, count(*) as chunks, count(e.content_hash) as embedded
+from current_chunks c left join embeddings e on e.model = 'nomic-embed-text' and e.content_hash = c.content_hash
+where c.site_id like 'testsite%' group by 1;
+
+-- Distinct texts actually embedded (the cache's saving), and what it cost.
+select count(*) from embeddings;
+select cache_hit, count(*) as rows, sum(input_tokens) as tokens, sum(cost_usd) as cost, round(avg(duration_ms)) as avg_ms
+from model_calls where kind = 'Embed' group by 1;          -- cost 0: Ollama is free; cache-hit rows have 0 tokens
+```
+**Versioning:** edit a page on the local test site and re-crawl it (step 4 with a changed text). The new version's index
+job embeds only the chunks whose text changed; the others are cache hits (a `model_calls` row with `cache_hit = true`
+and cost 0). `current_chunks` then lists only the new version's chunks, all with vectors.
+
+**Ollama down → retries → dead letter:**
+```bash
+docker compose stop ollama
+# edit and re-crawl a test-site page as above, then watch the worker:
+docker compose logs -f worker | grep "Index job"
+# Index job for version … will retry in 5s (attempt 2): HttpRequestException: …   (then 30s, 2m, 10m)
+# Index job for version … dead-lettered: gave up after 5 attempts: …
+docker compose exec rabbitmq rabbitmqctl list_queues name messages | grep index.dead   # index.dead 1
+docker compose start ollama
+```
+The dead-lettered job waits in `index.dead`. Its `/dlq` row and retry come with P16b's third PR.
+
+**Why:**
+- **After the commit, never inside it** (ADR 0020): a slow or failing model can't hold a transaction open or turn good
+  fetches into retries. The version row is the job's outbox: if a worker dies between the commit and the publish, the
+  redelivered crawl task finds itself finished and publishes the job again (a duplicate costs nothing).
+- **The cache** keys on the model and the chunk's `content_hash`, so the same text is embedded once across versions,
+  documents and both chunkers. Changing the model starts a fresh cache.
+- **Batches of 32, each stored at once:** a job cut off halfway (a SIGTERM, a long page) keeps what it stored, and the
+  redelivered job carries on from there.
+- **Same retry rules as crawl tasks** (ADR 0012): `Queue__MaxAttempts` and `Queue__RetryDelays` apply to the `index.*`
+  queues too.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).

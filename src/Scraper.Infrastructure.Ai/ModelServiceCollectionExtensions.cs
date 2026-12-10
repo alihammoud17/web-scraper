@@ -16,7 +16,7 @@ public static class ModelServiceCollectionExtensions
     /// <summary>
     /// The worker's model clients (ADR 0020): <see cref="IChatClient"/> on Anthropic or Ollama, and
     /// <see cref="IEmbeddingGenerator{TInput,TEmbedding}"/> on Ollama, each wrapped so every call is a <c>model_calls</c>
-    /// row. Needs an <see cref="IModelCallLedger"/> (AddInfrastructure registers it). Bad settings stop the host at startup.
+    /// row, and the <see cref="EmbeddingModel"/> (name and size) the index jobs use. Needs an <see cref="IModelCallLedger"/> (AddInfrastructure registers it). Bad settings stop the host at startup.
     /// </summary>
     public static IServiceCollection AddModels(this IServiceCollection services, IConfiguration configuration)
     {
@@ -39,6 +39,12 @@ public static class ModelServiceCollectionExtensions
             return new LedgerEmbeddingGenerator(
                 new OllamaApiClient(new Uri(options.Ollama.Url), options.Embedding.Model),
                 provider.GetRequiredService<IModelCallLedger>(), options.Embedding.Model, provider.GetRequiredService<TimeProvider>());
+        });
+
+        services.AddSingleton(provider =>
+        {
+            var embedding = provider.GetRequiredService<IOptions<AiOptions>>().Value.Embedding;
+            return new EmbeddingModel(embedding.Model, embedding.Dimensions);
         });
 
         services.AddHostedService<ModelsStartupLog>();

@@ -56,10 +56,11 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
         return new TaskContext(Enum.Parse<CrawlJobStatus>(row.JobStatus), Enum.Parse<CrawlMode>(row.Mode), row.ETag, row.LastModified);
     }
 
-    public async Task<IReadOnlyList<CrawlTaskMessage>> CompleteTaskAsync(TaskCompletion completion, CancellationToken cancellationToken)
+    public async Task<TaskCommitted> CompleteTaskAsync(TaskCompletion completion, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(completion);
         var message = completion.Message;
+        Guid? newVersionId = null;
 
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
@@ -69,7 +70,7 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
                 pageId = await UpsertPageAsync(message, result, completion.At, cancellationToken);
                 await InsertFetchAsync(pageId.Value, completion, result, cancellationToken);
                 await UpsertLinksAsync(pageId.Value, completion.Links, completion.At, cancellationToken);
-                await WriteContentAsync(pageId.Value, completion, cancellationToken);
+                newVersionId = await WriteContentAsync(pageId.Value, completion, cancellationToken);
             }
             await InsertChildrenAsync(message, completion.Children, completion.At, cancellationToken);
 
@@ -83,8 +84,18 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
             await transaction.CommitAsync(cancellationToken);
         }
 
-        return await GetQueuedChildrenAsync(message.TaskId, cancellationToken);
+        return new TaskCommitted(await GetQueuedChildrenAsync(message.TaskId, cancellationToken), newVersionId);
     }
+
+    public async Task<Guid?> GetPageVersionAsync(Guid taskId, CancellationToken cancellationToken) =>
+        (await db.Database.SqlQuery<Guid?>($"""
+            SELECT d.current_version_id AS "Value"
+            FROM crawl_tasks t
+            JOIN crawl_jobs j ON j.id = t.crawl_job_id
+            JOIN pages p ON p.site_id = j.site_id AND p.url = t.url
+            JOIN documents d ON d.page_id = p.id
+            WHERE t.id = {taskId}
+            """).ToListAsync(cancellationToken)).SingleOrDefault();
 
     public async Task<IReadOnlyList<CrawlTaskMessage>> GetQueuedChildrenAsync(Guid parentTaskId, CancellationToken cancellationToken)
     {
@@ -276,21 +287,28 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
             """, cancellationToken);
     }
 
-    private Task WriteContentAsync(Guid pageId, TaskCompletion completion, CancellationToken cancellationToken) => completion.Content switch
+    /// <summary>Returns the id of a version this task created, if any (the caller publishes its index job after the commit).</summary>
+    private async Task<Guid?> WriteContentAsync(Guid pageId, TaskCompletion completion, CancellationToken cancellationToken)
     {
-        TaskContent.Document document when completion.Outcome == TaskOutcome.Succeeded =>
-            WriteDocumentAsync(pageId, completion.Message.TaskId, document.Valid, cancellationToken),
-        TaskContent.Rejected rejected when completion.Outcome == TaskOutcome.Succeeded =>
-            WriteRejectionAsync(pageId, completion, rejected, cancellationToken),
-        _ => Task.CompletedTask,
-    };
+        switch (completion.Content)
+        {
+            case TaskContent.Document document when completion.Outcome == TaskOutcome.Succeeded:
+                return await WriteDocumentAsync(pageId, completion.Message.TaskId, document.Valid, cancellationToken);
+            case TaskContent.Rejected rejected when completion.Outcome == TaskOutcome.Succeeded:
+                await WriteRejectionAsync(pageId, completion, rejected, cancellationToken);
+                return null;
+            default:
+                return null;
+        }
+    }
 
     /// <summary>
     /// Document (one per page) → row lock → metrics (an observation of this task) → if this fetch is the newest: a version
     /// for this content hash (a new number only for new content; a revert reuses the old version), its blocks and its chunks
     /// (both chunkers, P16a), and the document points at it. Every insert is ON CONFLICT on a natural key, so a redelivered task changes nothing.
+    /// Returns the new version's id, or null when no version was created (unchanged content, a revert, or an older fetch).
     /// </summary>
-    private async Task WriteDocumentAsync(Guid pageId, Guid taskId, ValidDocument valid, CancellationToken cancellationToken)
+    private async Task<Guid?> WriteDocumentAsync(Guid pageId, Guid taskId, ValidDocument valid, CancellationToken cancellationToken)
     {
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO documents (id, page_id, kind, first_seen_at)
@@ -315,7 +333,7 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
 
         if (document.LastProcessedAt is { } last && valid.CapturedAt < last)
         {
-            return; // an older fetch lost the race: it must not move the current version back
+            return null; // an older fetch lost the race: it must not move the current version back
         }
 
         var next = (await db.Database.SqlQuery<int>($"""
@@ -345,7 +363,7 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
                 UPDATE document_versions SET search_vector = document_search_vector(id) WHERE id = {versionId}
                 """, cancellationToken);
             // Chunks (P16a): cut from the same blocks, in the same transaction, with no model call. Embedding them is a
-            // separate job (ADR 0020).
+            // separate job (ADR 0020), published by the caller after the commit.
             foreach (var chunk in DocumentChunks.Create(version, valid.SiteId, valid.Url))
             {
                 await InsertChunkAsync(chunk, cancellationToken);
@@ -362,6 +380,7 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE documents SET current_version_id = {versionId}, last_processed_at = {valid.CapturedAt} WHERE id = {document.DocumentId}
             """, cancellationToken);
+        return inserted.Count == 1 ? versionId : null;
     }
 
     /// <summary>Blocks are written only together with a new version (ordinal is unique per version).</summary>

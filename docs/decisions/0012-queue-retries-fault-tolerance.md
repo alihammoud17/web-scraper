@@ -38,6 +38,11 @@ and a site must never be hammered harder because something failed.
   message leaves a queue only once the target queue has confirmed it, so nothing is lost between queues.
 - Tier queue names include the delay, so changing `QUEUE_RETRY_DELAYS` creates new queues instead of failing on a
   changed queue argument.
+- *Updated 2026-12-10 (P16b): embedding jobs (ADR 0020) use a second instance of this topology with the prefix `index`
+  (`index.tasks`, `index.retry.<tier>`, `index.dlx`, `index.dead`): the same declaration code, delivery limit, retry
+  tiers, `Queue__MaxAttempts` and ack-after-commit rule. A worker publishes a new version's index job after the crawl
+  task's commit; the version row is its outbox, as the child rows are for child tasks (a redelivered, already finished
+  task re-publishes the job of its page's version).*
 - We run one RabbitMQ node, so quorum queues give no replication here; we still use them for durability, the
   delivery limit and at-least-once dead-lettering. A production setup would run three nodes.
 

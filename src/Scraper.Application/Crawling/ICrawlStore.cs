@@ -23,12 +23,15 @@ public interface ICrawlStore
 
     /// <summary>
     /// One transaction: page, fetch, links, child tasks and the task's final status. Returns this task's
-    /// children that are still queued, so the caller can publish them after the commit.
+    /// children that are still queued and the version it created, if any, so the caller can publish their jobs after the commit.
     /// </summary>
-    Task<IReadOnlyList<CrawlTaskMessage>> CompleteTaskAsync(TaskCompletion completion, CancellationToken cancellationToken);
+    Task<TaskCommitted> CompleteTaskAsync(TaskCompletion completion, CancellationToken cancellationToken);
 
     /// <summary>Children of a task that are still queued (re-published when the parent is redelivered).</summary>
     Task<IReadOnlyList<CrawlTaskMessage>> GetQueuedChildrenAsync(Guid parentTaskId, CancellationToken cancellationToken);
+
+    /// <summary>The current version of the task's page, if it has a document (its index job is re-published on redelivery).</summary>
+    Task<Guid?> GetPageVersionAsync(Guid taskId, CancellationToken cancellationToken);
 
     /// <summary>The attempt failed and will be retried through the queue.</summary>
     Task RecordRetryAsync(Guid taskId, string error, CancellationToken cancellationToken);
@@ -85,6 +88,9 @@ public sealed record TaskCompletion(
     string? SkipReason,
     DateTimeOffset At,
     TaskContent? Content = null);
+
+/// <summary>What a committed task left to publish: its still-queued children and the version it created (null if none).</summary>
+public sealed record TaskCommitted(IReadOnlyList<CrawlTaskMessage> Children, Guid? NewVersionId);
 
 /// <summary>What processing made of a fetched page.</summary>
 public abstract record TaskContent
