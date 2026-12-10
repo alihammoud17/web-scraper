@@ -11,6 +11,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Added
+- **P16b plan** ([`docs/plans/2026-12-10-p16b-embedding-jobs.md`](plans/2026-12-10-p16b-embedding-jobs.md), M7):
+  embedding jobs and re-indexing, delivered in three PRs to stay under the size limit (PR 1: embedding jobs after the
+  commit, with the cache; PR 2: `worker --reindex` and the measurement; PR 3: dead letters for any job kind and the
+  chunk-level full-text vector).
+
 ## [P16a · M7] Chunking: 2026-12-10 (PRs #24, #25)
 
 ### Added
