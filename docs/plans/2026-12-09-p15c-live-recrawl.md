@@ -5,7 +5,7 @@
 - **Branch:** `p15c-live-recrawl` (from `main` at `c1367dc`), one PR
 - **Goal:** Fresh content from the three real sites on the Phase 2 stack (pgvector image, Ollama, worker model
   clients), so P16a chunks current data. Run, check, record. Code only if the crawl fails.
-- **Status:** in-progress (all steps done; waiting for the PR)
+- **Status:** done (PR #23, merged 2026-12-10)
 - **Approval:** approved in plan mode (2026-12-09)
 - **ADRs:** none new (0019–0021 apply)
 
@@ -148,3 +148,5 @@ Docs only, ≈ 150–200 changed lines (mostly this plan). A step 5 fix stays wi
     browser tests 26/26; `dotnet format --verify-no-changes` clean.
   - **Not changed:** `data/sample/` (re-exported in P20), README and manual-testing (nothing new to test; the browser
     route has no setting), diagrams (no component change).
+- **2026-12-10: Closed out.** PR #23 squash-merged into `main` (`8f78fe1`). The plan index shows ✅, the CHANGELOG
+  entries moved under `[P15c · M7]`, `CLAUDE.md` ticks P15c, and `docs/STATUS.md` is dated 2026-12-10.

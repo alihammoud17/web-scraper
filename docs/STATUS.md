@@ -1,6 +1,6 @@
 # Project status
 
-*Updated 2026-12-09.*
+*Updated 2026-12-10.*
 
 **Phase 1 is complete.** All 14 plans (P1–P14) are done and merged, and `main` is tagged `phase-1` (2026-12-03).
 **Phase 2**, retrieval-augmented generation (RAG) over the crawled content, is in progress (milestones M7–M9, plans

@@ -35,7 +35,7 @@ under about 1,000 changed lines takes a letter (P15a, P15b, …).
 | **M6 Bonus** | P14 Autoscaling on queue length | ✅ done (PR #14, fix PR #15) | [2026-12-03-p14-autoscaling.md](2026-12-03-p14-autoscaling.md) |
 | **M7 RAG core** | P15a Phase 2 decisions (ADRs 0019–0021, compliance re-check) | ✅ done (PR #19) | [2026-12-07-p15a-phase-2-decisions.md](2026-12-07-p15a-phase-2-decisions.md) |
 | | P15b pgvector & model plumbing | ✅ done (PRs #20, #22) | [2026-12-07-p15b-pgvector-model-plumbing.md](2026-12-07-p15b-pgvector-model-plumbing.md) |
-| | P15c Live re-crawl | 🔄 in progress | [2026-12-09-p15c-live-recrawl.md](2026-12-09-p15c-live-recrawl.md) |
+| | P15c Live re-crawl | ✅ done (PR #23) | [2026-12-09-p15c-live-recrawl.md](2026-12-09-p15c-live-recrawl.md) |
 | | P16a Chunking | ⏳ planned | none yet |
 | | P16b Embedding jobs | ⏳ planned | none yet |
 | | P17 Hybrid search | ⏳ planned | none yet |

@@ -11,7 +11,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+## [P15c · M7] Live re-crawl: 2026-12-10 (PR #23)
+
 ### Changed
+- **P15c closed out:** its entries moved under `[P15c · M7]`. The plan index, the plan file, `CLAUDE.md` and
+  `docs/STATUS.md` now mark it done.
 - **Worker browser blocks Artifact Hub's view counter** (P15c): Artifact Hub's robots.txt (found 2026-12-09) disallows
   `/api/v1/packages/*/*/views$`, which its package pages call from script. `PlaywrightBrowser.IsBlocked` now aborts
   that path along with images, fonts and media, so a rendered page never requests a disallowed URL. Tests:
