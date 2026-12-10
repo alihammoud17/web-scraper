@@ -70,7 +70,9 @@ Phase 2 runs RAG over the crawled content (plain RAG only, ADR 0019). A site's c
    - no `/u/` pages, avatars or emails;
    - post text that names people is cited, never republished in bulk;
    - in Phase 2, handles live in chunk metadata, never in chunk text, and email addresses in the text are masked
-     (ADR 0019, P16a);
+     (ADR 0019). Built in P16a: post headings lose their handle (`chunks.author_handles` keeps it), "@handle" mentions
+     of a topic's post authors become `@user`, and emails become `[email]`. A handle a poster wrote as an ordinary word
+     (a signature, a URL) is post text and is left as written;
 6. use stays non-commercial and academic.
 
 All three current sites pass points 1–2 as of 2026-11-29 (re-checked 2026-12-03 and 2026-12-07). The model providers pass point 4 (2026-12-07). Points 3–6 are obligations on Phase 2.

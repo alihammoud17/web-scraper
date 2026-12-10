@@ -50,6 +50,7 @@ list with section references.
 | Compliance per site, sample data with licences | Dated robots.txt, terms and licence checks; content without a licence is exported as metadata and links only | [`docs/compliance/sites.md`](docs/compliance/sites.md); [`data/sample/`](data/sample/) |
 | One-command start, CI | Docker Compose; GitHub Actions runs format, build, all tests, end-to-end tests and image builds | [`docker-compose.yml`](docker-compose.yml); [`ci.yml`](.github/workflows/ci.yml) |
 | Report and video | Report built from Markdown and Mermaid; the video is recorded after Phase 2 | [`docs/report/report.pdf`](docs/report/report.pdf); [video script](docs/report/video-script.md) |
+| RAG (Phase 2): chunks from structured content | Each new version is cut into chunks from its blocks, by heading path (and as sentence windows for comparison); tables split only between rows; forum handles kept out of the text; emails masked | [manual testing, step 18](docs/manual-testing.md#18-chunks-p16a); `ChunkingFixtureTests`; [ADR 0019](docs/decisions/0019-phase-2-scope.md) |
 | **Bonus:** autoscaling on queue length | An autoscaler container keeps 2–4 workers from the queue length | [demo run](docs/report/evidence/demo-autoscale.txt); [ADR 0018](docs/decisions/0018-autoscaling.md) |
 
 ## Target sites
@@ -69,7 +70,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 
 ## Architecture
 
-*Current as of **P15b** (pgvector, Ollama and the worker's model clients). The diagrams are updated with every plan that changes a
+*Current as of **P16a** (chunks cut from each new version's blocks). The diagrams are updated with every plan that changes a
 component; plans are listed in [`docs/plans/`](docs/plans/README.md).*
 
 ### What runs (Docker Compose)
@@ -153,7 +154,8 @@ Redis (4), fetches the page (5), writes the results (6), and queues the links it
 - **Models** (ADR 0020): only workers hold the model clients and the Anthropic key. Embeddings run on Ollama
   (`nomic-embed-text`, on the CPU), answers on Claude Haiku 5.5 (`llama3.2` on Ollama is the free fallback). Every call is
   a row in `model_calls`, the cost ledger. Vectors will live in PostgreSQL with pgvector (ADR 0021). The jobs that use
-  them come with the rest of Phase 2.
+  them come with the rest of Phase 2. Each new version is already cut into `chunks` (headings kept, forum handles and
+  emails kept out of the text) in the same transaction, without a model call.
 
 ### How the code is organised (.NET projects)
 ```mermaid

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Scraper.Application.Content;
+using Scraper.Application.Content.Chunking;
 using Scraper.Application.Crawling;
 using Scraper.Domain.Content;
 using Scraper.Domain.Crawling;
@@ -217,6 +218,60 @@ public sealed class PostgresContentStoreTests(PostgresDatabase database) : IClas
         Assert.Single((await LoadAsync(url)).Versions);
         Assert.Equal(before, await SearchVectorAsync(version.Id));
         Assert.Equal(before, recomputed); // the migration's backfill and the store use this one function
+    }
+
+    [PostgresFact]
+    public async Task A_new_version_is_chunked_by_both_chunkers_once_and_an_unchanged_recrawl_adds_no_chunks()
+    {
+        var url = NewUrl();
+        var completion = await CompletionAsync(url, "Original content.", T0);
+        await Store().CompleteTaskAsync(completion, CancellationToken.None);
+        await Store().CompleteTaskAsync(completion, CancellationToken.None); // redelivered
+        await Store().CompleteTaskAsync(await CompletionAsync(url, "Original content.", T0.AddHours(1)), CancellationToken.None);
+
+        var (document, versions) = await LoadAsync(url);
+        var version = Assert.Single(versions);
+        await using var db = database.CreateContext();
+        var chunks = await db.Chunks.AsNoTracking().Where(c => c.DocumentVersionId == version.Id).OrderBy(c => c.Chunker).ThenBy(c => c.Ordinal).ToListAsync();
+        Assert.Equal([ChunkerKind.Structure, ChunkerKind.SentenceWindow], chunks.Select(c => c.Chunker).Distinct().Order());
+        var structure = chunks.First(c => c.Chunker == ChunkerKind.Structure);
+        Assert.Equal(document.Id, structure.DocumentId);
+        Assert.Equal("testsite", structure.SiteId);
+        Assert.Equal(NormalizedUrl.Create(url), structure.SourceUrl);
+        Assert.StartsWith("Editable page\n\n# Editable page", structure.EmbedText, StringComparison.Ordinal);
+        Assert.Contains("| Retries | 2 |", structure.Text, StringComparison.Ordinal);
+        Assert.Equal(ContentHash.Compute(structure.EmbedText), structure.ContentHash);
+        var expected = DocumentChunks.Create(version, "testsite", NormalizedUrl.Create(url)).OrderBy(c => c.Chunker.ToString(), StringComparer.Ordinal).ThenBy(c => c.Ordinal);
+        Assert.Equal(expected.Select(c => (c.Chunker, c.Ordinal, c.ContentHash)), chunks.Select(c => (c.Chunker, c.Ordinal, c.ContentHash)));
+    }
+
+    [PostgresFact]
+    public async Task Current_chunks_holds_only_the_current_version_of_a_page_that_is_not_removed()
+    {
+        var url = NewUrl();
+        await Store().CompleteTaskAsync(await CompletionAsync(url, "Text A.", T0), CancellationToken.None);
+        await Store().CompleteTaskAsync(await CompletionAsync(url, "Text B.", T0.AddMinutes(1)), CancellationToken.None);
+        var (_, versions) = await LoadAsync(url);
+
+        Assert.Equal([versions[1].Id], await CurrentChunkVersionsAsync(versions));
+        await using (var db = database.CreateContext())
+        {
+            Assert.True(await db.Chunks.AnyAsync(c => c.DocumentVersionId == versions[0].Id)); // older chunks are kept, just not retrieved
+        }
+
+        var (job, task) = await NewTaskAsync(url);
+        await Store().CompleteTaskAsync(Completion(job, task, T0.AddMinutes(2), new TaskContent.None(), outcome: TaskOutcome.PageRemoved, status: 404), CancellationToken.None);
+
+        Assert.Empty(await CurrentChunkVersionsAsync(versions));
+    }
+
+    private async Task<List<Guid>> CurrentChunkVersionsAsync(List<DocumentVersion> versions)
+    {
+        await using var db = database.CreateContext();
+        Guid[] ids = [.. versions.Select(v => v.Id)];
+        return await db.Database.SqlQuery<Guid>($"""
+            SELECT DISTINCT document_version_id AS "Value" FROM current_chunks WHERE document_version_id = ANY({ids})
+            """).ToListAsync();
     }
 
     private async Task<string?> SearchVectorAsync(Guid versionId)

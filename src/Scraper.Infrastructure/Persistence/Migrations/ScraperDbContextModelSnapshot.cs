@@ -109,6 +109,89 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("Scraper.Domain.Content.Chunk", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string[]>("AuthorHandles")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("author_handles");
+
+                    b.Property<string>("Chunker")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("chunker");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("content_hash")
+                        .IsFixedLength();
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<Guid>("DocumentVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_version_id");
+
+                    b.Property<string>("EmbedText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("embed_text");
+
+                    b.Property<string[]>("HeadingPath")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("heading_path");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordinal");
+
+                    b.Property<string>("SiteId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("site_id");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("source_url");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<int>("TokenCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("token_count");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chunks");
+
+                    b.HasIndex("DocumentId")
+                        .HasDatabaseName("ix_chunks_document_id");
+
+                    b.HasIndex("SiteId")
+                        .HasDatabaseName("ix_chunks_site_id");
+
+                    b.HasIndex("DocumentVersionId", "Chunker", "Ordinal")
+                        .IsUnique()
+                        .HasDatabaseName("ix_chunks_document_version_id_chunker_ordinal");
+
+                    b.ToTable("chunks", (string)null);
+                });
+
             modelBuilder.Entity("Scraper.Domain.Content.Document", b =>
                 {
                     b.Property<Guid>("Id")
@@ -913,6 +996,30 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_content_blocks_document_versions_document_version_id");
+                });
+
+            modelBuilder.Entity("Scraper.Domain.Content.Chunk", b =>
+                {
+                    b.HasOne("Scraper.Domain.Content.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_chunks_documents_document_id");
+
+                    b.HasOne("Scraper.Domain.Content.DocumentVersion", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_chunks_document_versions_document_version_id");
+
+                    b.HasOne("Scraper.Domain.Sites.SiteConfig", null)
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_chunks_sites_site_id");
                 });
 
             modelBuilder.Entity("Scraper.Domain.Content.Document", b =>
