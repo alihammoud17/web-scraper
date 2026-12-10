@@ -61,8 +61,7 @@ public sealed partial class JenkinsCommunityExtractor(AngleSharpHtmlCleaner clea
                 acceptedPost = number;
             }
             likes += UpvoteCount(post) ?? 0;
-            blocks.Add(ContentBlock.Heading(
-                $"#{number} · {handle ?? "unknown"} · {date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "undated"}{(accepted ? " · accepted answer" : "")}", 3));
+            blocks.Add(ContentBlock.Heading(ForumTopicFields.PostHeading(number, handle, date, accepted), 3));
             if (post.QuerySelector(".post[itemprop='text']") is { } body)
             {
                 blocks.AddRange(cleaner.ToBlocks(body));

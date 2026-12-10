@@ -1,6 +1,6 @@
 # Manual testing
 
-Hands-on checks for everything built so far (current as of **P15b**, pgvector and model plumbing; plan numbers are explained in
+Hands-on checks for everything built so far (current as of **P16a**, chunking from blocks; plan numbers are explained in
 [`docs/plans/README.md`](plans/README.md)). Each step says **what it shows**, the **commands**, **what you should see**,
 and **why** it works that way, so you can follow what's happening and not just copy commands.
 
@@ -27,6 +27,7 @@ expected.
 | [15](#15-build-the-report-p13) | Building the report PDF |
 | [16](#16-autoscaling-on-queue-length-p14) | Autoscaling on queue length (bonus) |
 | [17](#17-models-and-the-cost-ledger-p15b) | Phase 2 plumbing: pgvector, Ollama, the worker's model clients, the `model_calls` ledger |
+| [18](#18-chunks-p16a) | Phase 2 chunks: two chunkers, handles and emails kept out of the text, the `current_chunks` view |
 
 Before step 11.3 (live sites), check Artifact Hub for an announced maintenance window, and never crawl during one.
 
@@ -123,6 +124,7 @@ erDiagram
     pages ||--o| documents : "content of"
     documents ||--|{ document_versions : "versions (one per content hash)"
     document_versions ||--o{ content_blocks : "structured blocks"
+    document_versions ||--o{ chunks : "cut into (both chunkers)"
     documents ||--o{ metrics_snapshots : "counters over time"
     crawl_tasks ||--o{ document_rejections : "failed validation"
     crawl_tasks ||--o| dead_letter_entries : "gave up"
@@ -185,6 +187,15 @@ erDiagram
         varchar block_type "content or table"
         varchar kind "Heading, Paragraph, List, Code"
     }
+    chunks {
+        uuid document_version_id FK,UK
+        varchar chunker UK "Structure or SentenceWindow"
+        int ordinal UK
+        text_array heading_path
+        text embed_text "what P16b embeds"
+        char content_hash "SHA-256 of embed_text"
+        text_array author_handles "forum only, never in the text"
+    }
     metrics_snapshots {
         uuid document_id FK
         uuid crawl_task_id FK,UK
@@ -221,7 +232,7 @@ erDiagram
 **Why:** the **unique keys are the natural identities** (a page is unique per site and URL; a version is unique per
 document and content hash). That makes every write idempotent. Crawls fill `crawl_jobs`, `crawl_tasks`, `pages`,
 `page_fetches` and `links`; content pages also fill `documents`, `document_versions`, `content_blocks`,
-`metrics_snapshots` or `document_rejections`. `users` stands alone: the migrator writes it, and the API reads it at login. `model_calls` stands alone too: it is the
+`metrics_snapshots` or `document_rejections`, and every new version is cut into `chunks` (step 18). `users` stands alone: the migrator writes it, and the API reads it at login. `model_calls` stands alone too: it is the
 cost ledger, one row per model call (step 17).
 
 ## 3. Idempotency: the same write twice adds one row
@@ -1070,5 +1081,45 @@ with a cost above 0 (one call, under $0.0001).
   recorded even if the job around it rolls back. An unknown price is stored as null, never as $0.
 - **pgvector in the same PostgreSQL** (ADR 0021): one database, and the vector score, full-text rank and citation joins
   in one SQL query.
+
+## 18. Chunks (P16a)
+**Shows:** every new version is cut into chunks in the same transaction as its blocks, by two chunkers: `Structure` (the
+default, following the headings) and `SentenceWindow` (for P19's comparison). No model is called. Versions stored
+before P16a have no chunks yet: P16b backfills them.
+
+After `docker compose up --build -d`, crawl something new: step 7 (local test site) or step 11.3 (the three live sites,
+on a fresh database), then:
+```sql
+-- Chunks per site and chunker, and their size (estimated tokens: characters / 4).
+select site_id, chunker, count(*), round(avg(token_count)) as avg_tokens, max(token_count) as max_tokens
+from current_chunks group by 1, 2 order by 1, 2;
+-- Every max_tokens is 500 or less. Chunking the 2026-12-09 live crawl gave 2,038 / 362 / 1,532 structure chunks
+-- (jenkins.io / Artifact Hub / forum), averaging 382 / 283 / 301 tokens.
+
+-- What P16b will embed: title › heading path, a blank line, the text (here a chunk holding a table: header row first).
+select heading_path, left(embed_text, 300) from current_chunks
+where site_id = 'jenkins-io' and chunker = 'Structure' and text like '%' || chr(10) || '| %' limit 1;
+
+-- A forum chunk: post headings read "#N · date"; the handles are only in author_handles.
+select author_handles, left(text, 200) from current_chunks
+where site_id = 'jenkins-community' and chunker = 'Structure' and cardinality(author_handles) > 1 limit 1;
+
+-- No email address in any chunk.
+select count(*) from chunks where embed_text ~ '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}';  -- 0
+```
+To see versioning, edit a page on the local test site and re-crawl it as in step 4 with a changed text: the new version
+gets its own chunks, and `current_chunks` then shows only those (the old version keeps its chunks, as nothing is
+deleted).
+
+**Why:**
+- **Chunks come from the stored blocks,** never from flattened text, so headings give each chunk its context and a
+  table is split only between rows, with its header row repeated in every piece.
+- **Same transaction, no model call** (ADR 0020): chunking is fast and deterministic like parsing. Embedding the
+  chunks is a queued job (P16b), keyed on the model and `content_hash`, so identical text is embedded once.
+- **Personal data** (compliance gate point 5): forum handles live in `author_handles` for attribution, not in the
+  text the model sees; "@handle" mentions of the topic's authors become `@user`; emails become `[email]`. A handle that
+  a poster wrote as an ordinary word (a signature, a URL) is left as written.
+- **`current_chunks`** is the one place that says "current version, page not removed", so retrieval (P17) can't
+  return a stale or removed page.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).

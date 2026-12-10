@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using NpgsqlTypes;
 using Scraper.Application.Content;
+using Scraper.Application.Content.Chunking;
 using Scraper.Application.Crawling;
 using Scraper.Domain.Content;
 using Scraper.Domain.Crawling;
@@ -286,8 +287,8 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
 
     /// <summary>
     /// Document (one per page) → row lock → metrics (an observation of this task) → if this fetch is the newest: a version
-    /// for this content hash (a new number only for new content; a revert reuses the old version) and its blocks, and the
-    /// document points at it. Every insert is ON CONFLICT on a natural key, so a redelivered task changes nothing.
+    /// for this content hash (a new number only for new content; a revert reuses the old version), its blocks and its chunks
+    /// (both chunkers, P16a), and the document points at it. Every insert is ON CONFLICT on a natural key, so a redelivered task changes nothing.
     /// </summary>
     private async Task WriteDocumentAsync(Guid pageId, Guid taskId, ValidDocument valid, CancellationToken cancellationToken)
     {
@@ -343,6 +344,12 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
             await db.Database.ExecuteSqlInterpolatedAsync($"""
                 UPDATE document_versions SET search_vector = document_search_vector(id) WHERE id = {versionId}
                 """, cancellationToken);
+            // Chunks (P16a): cut from the same blocks, in the same transaction, with no model call. Embedding them is a
+            // separate job (ADR 0020).
+            foreach (var chunk in DocumentChunks.Create(version, valid.SiteId, valid.Url))
+            {
+                await InsertChunkAsync(chunk, cancellationToken);
+            }
         }
         else
         {
@@ -374,6 +381,16 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
             """, cancellationToken),
         _ => throw new InvalidOperationException($"Unknown block type {block.GetType().Name}."),
     };
+
+    /// <summary>Chunks are written only together with a new version ((version, chunker, ordinal) is unique).</summary>
+    private Task InsertChunkAsync(Chunk chunk, CancellationToken cancellationToken) => db.Database.ExecuteSqlInterpolatedAsync($"""
+        INSERT INTO chunks (id, document_id, document_version_id, site_id, source_url, chunker, ordinal, heading_path, text,
+                            embed_text, token_count, content_hash, author_handles)
+        VALUES ({chunk.Id}, {chunk.DocumentId}, {chunk.DocumentVersionId}, {chunk.SiteId}, {chunk.SourceUrl.Value},
+                {chunk.Chunker.ToString()}, {chunk.Ordinal}, {TextArray(chunk.HeadingPath)}, {chunk.Text}, {chunk.EmbedText},
+                {chunk.TokenCount}, {chunk.ContentHash.Value}, {TextArray(chunk.AuthorHandles)})
+        ON CONFLICT (document_version_id, chunker, ordinal) DO NOTHING
+        """, cancellationToken);
 
     /// <summary>One rejection per task: the reasons (and the title, if any) are what the selector-breakage query counts.</summary>
     private Task WriteRejectionAsync(Guid pageId, TaskCompletion completion, TaskContent.Rejected rejected, CancellationToken cancellationToken)

@@ -28,6 +28,7 @@ P15a–P21). Its decisions are recorded:
 | Bonus: autoscaling | An autoscaler container keeps 2–4 workers running based on the work queue's length. It scales out at once, scales in after a delay, and shows on the dashboard | P14 | ADR 0018 |
 | Phase 2 decisions | Plain RAG only, with no Part C track. Every model call runs on a worker as a queued job, with a cost ledger and an embedding cache. Vectors go in pgvector in the existing PostgreSQL. The three sites and the model providers' terms were re-checked against the compliance gate (2026-12-07) | P15a | ADRs 0019–0021 |
 | Phase 2 plumbing | PostgreSQL with pgvector. The worker's model clients: Claude Haiku 5.5 for answers and `nomic-embed-text` on Ollama (in Compose, on the CPU) for embeddings, checked at startup. The `model_calls` cost ledger records every call. Nothing calls a model yet | P15b | ADRs 0020, 0021 |
+| Chunking | Every new version is cut into chunks in the same transaction, by two chunkers (by heading path, the default; and sentence windows for the evaluation). Tables split only between rows; forum handles are metadata, never chunk text; emails are masked. Retrieval reads the `current_chunks` view. Versions stored before P16a get their chunks from a backfill in P16b | P16a | ADR 0019 |
 | Live re-crawl | The three sites re-crawled on the Phase 2 stack (2026-12-09), every check passing: the content P16a will chunk. Counts below. Artifact Hub's new robots.txt rule (its view counter) is blocked in the worker's browser | P15c | none |
 
 **Live re-crawl, 2026-12-09** (`scripts/demo-live-sites.sh`, 4 workers, fresh database), next to P12's crawl of 2026-12-02:
@@ -45,7 +46,7 @@ the report. How to check each feature by hand: [`manual-testing.md`](manual-test
 ## What is not done yet
 
 - **Phase 2 (RAG):**
-  - **To build:** chunking, embedding jobs, hybrid search, `POST /ask`
+  - **To build:** embedding jobs, hybrid search, `POST /ask`
     and the Ask page (M7); the evaluation (M8); the report, data dump and video, and re-ranking as a bonus (M9).
   - **Which sites:** only those that pass the Phase 2 compliance gate in [`compliance/sites.md`](compliance/sites.md)
     feed it.

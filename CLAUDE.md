@@ -48,11 +48,13 @@ on `document_versions` (GIN), computed once per version by the store.
 
 ## Layout
 ```
-src/Scraper.Domain                  entities, value objects (NormalizedUrl, ContentHash, pages, documents, versions), RobotsTxt, document rejections, users,
+src/Scraper.Domain                  entities, value objects (NormalizedUrl, ContentHash, pages, documents, versions, chunks), RobotsTxt, document rejections, users,
                                     site fields (JenkinsDocFields, ForumTopicFields, ArtifactHubPackageFields, TestSiteFields)
 src/Scraper.Application             crawl ports (IFetcher, IBrowserFetcher, …), PoliteFetcher (routes on FetchMode), RetryPolicy, crawl exceptions,
                                     use cases (ProcessCrawlTask, StartCrawl, CancelCrawl, RetryDeadLetter, RecordDeadLetter)
                                     Content/: IHtmlCleaner, IContentExtractor, IDocumentValidator + DocumentValidator, ConceptTagger (rules)
+                                    Content/Chunking/ (P16a): StructureChunker, SentenceWindowChunker, DocumentChunks (both), ChunkText
+                                    (limits, token estimate, email and mention masks, embedding input)
                                     Scaling/: AutoscalePolicy (pure), AutoscalerOptions, ports IAutoscalerLog, IAutoscalerStatusReader, IWorkQueueStats
                                     Ai/: IModelCallLedger, ModelPrices (unknown → null), LedgerChatClient / LedgerEmbeddingGenerator
                                     (every model call → one model_calls row), ModelJobOptions (API reply timeout)

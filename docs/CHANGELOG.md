@@ -16,8 +16,23 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   blocks, with two chunkers (by heading path, and sentence windows for P19), a `chunks` table and `current_chunks`
   view, and forum handles and emails kept out of chunk text. The backfill of versions stored before P16a moves to P16b,
   to keep the PR under the size limit.
+- **Chunking from blocks** (P16a, ADR 0019): every new version is cut into chunks in the same transaction, with no
+  model call. Two chunkers run side by side: **structure** (the default: chunks follow the heading path, 300–500
+  estimated tokens, small sections merged, long ones split between blocks, then rows, items, lines or sentences) and
+  **sentence windows** (5 sentences, 2 overlapping, for P19's comparison). A table is split only between rows, and
+  every piece repeats its caption and header row. The embedding input is "title › heading path" plus the text, stored
+  as `embed_text`, so P16b embeds exactly that; its SHA-256 is the cache key. Tokens are estimated (characters / 4,
+  cap 512) because there is no tokenizer package. Code: `Scraper.Application/Content/Chunking/`,
+  `PostgresCrawlStore`. Tests: `StructureChunkerTests`, `SentenceWindowChunkerTests`, `ChunkingFixtureTests` (real
+  jenkins.io, forum and Artifact Hub fixtures), `PostgresContentStoreTests`.
+- **Personal data in chunks** (P16a, compliance gate point 5): forum post headings lose their handle ("#N · date") and
+  the handles go to `author_handles`; "@handle" mentions of the topic's post authors become `@user`; email addresses
+  become `[email]`.
 
 ### Changed
+- **Forum post heading format moved to `ForumTopicFields`** (P16a): `PostHeading` writes "#N · handle · date" for the
+  extractor and `TryReadPostHeading` reads it back for the chunker. The extractor's output is unchanged, so no content
+  hash changes.
 - **`CLAUDE.md` engineering rules:** a new section that keeps changes minimal (no speculative features, no
   abstraction without 2+ implementations unless the dependency rule needs a port, a test fake counting as one; no
   unrequested patterns; NuGet packages and config options only on request; edit existing files, keeping one type per
@@ -29,6 +44,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `Microsoft.Bcl.Cryptography` 10.0.2 through `Microsoft.IdentityModel.*`, and warnings are errors. `Scraper.Api` now
   references `Microsoft.Bcl.Cryptography` 10.0.16 (the patched version) directly; the test projects get it through
   their reference to the API.
+
+### Database
+- **`chunks` table** (migration `AddChunks`, P16a): document, version, site, source URL, chunker, ordinal, heading
+  path, text, embedding input, estimated tokens, content hash and author handles; unique (version, chunker, ordinal),
+  written with `ON CONFLICT DO NOTHING`, every FK `ON DELETE RESTRICT`. The view **`current_chunks`** holds only the
+  chunks of each document's current version on pages that are not removed: the only chunks retrieval reads.
 
 ## [P15c · M7] Live re-crawl: 2026-12-10 (PR #23)
 

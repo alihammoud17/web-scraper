@@ -34,6 +34,8 @@ public sealed class ScraperDbContext(DbContextOptions<ScraperDbContext> options)
 
     public DbSet<Block> ContentBlocks => Set<Block>();
 
+    public DbSet<Chunk> Chunks => Set<Chunk>();
+
     public DbSet<MetricsSnapshot> MetricsSnapshots => Set<MetricsSnapshot>();
 
     public DbSet<DocumentRejection> DocumentRejections => Set<DocumentRejection>();
