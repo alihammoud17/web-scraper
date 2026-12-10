@@ -25,12 +25,6 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   the handles go to `author_handles`; "@handle" mentions of the topic's post authors become `@user`; email addresses
   become `[email]`.
 
-### Database
-- **`chunks` table** (migration `AddChunks`, P16a): document, version, site, source URL, chunker, ordinal, heading
-  path, text, embedding input, estimated tokens, content hash and author handles; unique (version, chunker, ordinal),
-  written with `ON CONFLICT DO NOTHING`, every FK `ON DELETE RESTRICT`. The view **`current_chunks`** holds only the
-  chunks of each document's current version on pages that are not removed: the only chunks retrieval reads.
-
 ### Changed
 - **Forum post heading format moved to `ForumTopicFields`** (P16a): `PostHeading` writes "#N · handle · date" for the
   extractor and `TryReadPostHeading` reads it back for the chunker. The extractor's output is unchanged, so no content
@@ -39,6 +33,19 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   abstraction without 2+ implementations unless the dependency rule needs a port, a test fake counting as one; no
   unrequested patterns; NuGet packages and config options only on request; edit existing files, keeping one type per
   file), so every choice stays defensible in the report.
+
+### Fixed
+- **CI restore failing on NU1903** (GHSA-jhxf-6qff-p2jg, CVE-2026-128145, a high-severity .NET denial-of-service
+  advisory published 2026-12-10): `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.15 pulls in
+  `Microsoft.Bcl.Cryptography` 10.0.2 through `Microsoft.IdentityModel.*`, and warnings are errors. `Scraper.Api` now
+  references `Microsoft.Bcl.Cryptography` 10.0.16 (the patched version) directly; the test projects get it through
+  their reference to the API.
+
+### Database
+- **`chunks` table** (migration `AddChunks`, P16a): document, version, site, source URL, chunker, ordinal, heading
+  path, text, embedding input, estimated tokens, content hash and author handles; unique (version, chunker, ordinal),
+  written with `ON CONFLICT DO NOTHING`, every FK `ON DELETE RESTRICT`. The view **`current_chunks`** holds only the
+  chunks of each document's current version on pages that are not removed: the only chunks retrieval reads.
 
 ## [P15c · M7] Live re-crawl: 2026-12-10 (PR #23)
 
