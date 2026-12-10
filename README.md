@@ -51,7 +51,7 @@ list with section references.
 | One-command start, CI | Docker Compose; GitHub Actions runs format, build, all tests, end-to-end tests and image builds | [`docker-compose.yml`](docker-compose.yml); [`ci.yml`](.github/workflows/ci.yml) |
 | Report and video | Report built from Markdown and Mermaid; the video is recorded after Phase 2 | [`docs/report/report.pdf`](docs/report/report.pdf); [video script](docs/report/video-script.md) |
 | RAG (Phase 2): chunks from structured content | Each new version is cut into chunks from its blocks, by heading path (and as sentence windows for comparison); tables split only between rows; forum handles kept out of the text; emails masked | [manual testing, step 18](docs/manual-testing.md#18-chunks-p16a); `ChunkingFixtureTests`; [ADR 0019](docs/decisions/0019-phase-2-scope.md) |
-| RAG (Phase 2): embeddings | Each new version's chunks are embedded by a queued job after the commit (`nomic-embed-text` on Ollama), cached by (model, chunk hash), stored in pgvector with an HNSW index; every call in `model_calls` | [manual testing, step 19](docs/manual-testing.md#19-embedding-jobs-p16b); `IndexVersionTests`, `PostgresIndexingTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
+| RAG (Phase 2): embeddings | Each new version's chunks are embedded by a queued job after the commit (`nomic-embed-text` on Ollama), cached by (model, chunk hash), stored in pgvector with an HNSW index; every call in `model_calls`; `worker --reindex` for stored versions | [manual testing, step 19](docs/manual-testing.md#19-embedding-jobs-p16b); `IndexVersionTests`, `PostgresIndexingTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
 | **Bonus:** autoscaling on queue length | An autoscaler container keeps 2–4 workers from the queue length | [demo run](docs/report/evidence/demo-autoscale.txt); [ADR 0018](docs/decisions/0018-autoscaling.md) |
 
 ## Target sites
@@ -159,7 +159,7 @@ job (7).
   emails kept out of the text) in the same transaction, without a model call. After the commit the worker publishes an
   **index job** on its own queue (`index.tasks`, same retries and dead-letter rules as crawl tasks); a worker embeds the
   chunks that aren't cached yet and stores the vectors in `embeddings` (pgvector, HNSW, cosine; ADR 0021). The cache key
-  is (model, chunk hash), so unchanged text is never embedded twice.
+  is (model, chunk hash), so unchanged text is never embedded twice. `worker --reindex` indexes what was stored before.
 
 ### How the code is organised (.NET projects)
 ```mermaid

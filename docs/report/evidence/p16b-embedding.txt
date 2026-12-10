@@ -1,0 +1,100 @@
+P16b: embedding the 2026-12-09 live crawl (2026-12-10, local stack)
+
+Setup: docker compose on Colima (macOS, Apple silicon), 2 workers, Ollama 0.40.21 on the CPU (no GPU),
+nomic-embed-text, batches of 32, both chunkers embedded. Started with:
+  docker compose run --rm worker --reindex
+  -> Chunk backfill: 0 current versions chunked
+  -> Reindex: 903 index jobs enqueued for model nomic-embed-text
+index.tasks drained at 17:23:58 UTC; nothing reached index.dead, no worker error.
+
+Queries: the SQL below (run with psql), output as printed.
+
+  \pset footer off
+  \echo '== Current chunks per chunker, and distinct texts (what the cache embeds once)'
+  select chunker, count(*) as chunks, count(distinct content_hash) as distinct_texts, sum(token_count) as est_tokens
+  from current_chunks group by 1 order by 1;
+  select count(*) as chunks, count(distinct content_hash) as distinct_texts from current_chunks;
+  
+  \echo '== Coverage: current chunks with and without a vector'
+  select count(*) as chunks, count(e.content_hash) as embedded
+  from current_chunks c left join embeddings e on e.model = 'nomic-embed-text' and e.content_hash = c.content_hash;
+  select count(*) as embeddings_rows from embeddings;
+  
+  \echo '== Ledger: embedding calls (cache_hit = false) and cache-hit rows'
+  select cache_hit, succeeded, count(*) as rows, sum(input_tokens) as tokens, sum(cost_usd) as cost_usd,
+         round(avg(duration_ms)) as avg_ms, max(duration_ms) as max_ms, round(sum(duration_ms) / 60000.0, 1) as call_minutes
+  from model_calls where kind = 'Embed' group by 1, 2 order by 1, 2;
+  
+  \echo '== Wall time: first to last embedding call'
+  select min(called_at) as first_call, max(called_at) as last_call,
+         round(extract(epoch from max(called_at) - min(called_at)) / 60.0, 1) as wall_minutes
+  from model_calls where kind = 'Embed' and not cache_hit;
+  
+  \echo '== Tokens: reported by Ollama vs estimated (characters / 4) for the distinct texts'
+  select (select sum(input_tokens) from model_calls where kind = 'Embed' and not cache_hit) as reported,
+         (select sum(t) from (select max(token_count) as t from current_chunks group by content_hash) x) as estimated;
+  
+  \echo '== The largest versions by chunks (the generated Pipeline steps-reference pages)'
+  select c.document_version_id, min(c.source_url) as url, count(*) as chunks, count(distinct c.content_hash) as distinct_texts,
+         sum(c.token_count) as est_tokens,
+         round(100.0 * count(*) / (select count(*) from current_chunks), 1) as pct_chunks
+  from current_chunks c group by 1 order by 3 desc limit 4;
+
+== Current chunks per chunker, and distinct texts (what the cache embeds once)
+    chunker     | chunks | distinct_texts | est_tokens 
+----------------+--------+----------------+------------
+ SentenceWindow |  21105 |          18723 |    2467242
+ Structure      |   3933 |           3678 |    1342003
+
+ chunks | distinct_texts 
+--------+----------------
+  25038 |          22202
+
+== Coverage: current chunks with and without a vector
+ chunks | embedded 
+--------+----------
+  25038 |    25038
+
+ embeddings_rows 
+-----------------
+           22202
+
+== Ledger: embedding calls (cache_hit = false) and cache-hit rows
+ cache_hit | succeeded | rows | tokens  |  cost_usd  | avg_ms | max_ms | call_minutes 
+-----------+-----------+------+---------+------------+--------+--------+--------------
+ f         | t         | 1302 | 3460971 | 0.00000000 |   7392 |  29603 |        160.4
+ t         | t         |   11 |       0 | 0.00000000 |      0 |      0 |          0.0
+
+== Wall time: first to last embedding call
+          first_call           |           last_call           | wall_minutes 
+-------------------------------+-------------------------------+--------------
+ 2026-12-10 16:03:11.868929+00 | 2026-12-10 17:23:44.819189+00 |         80.5
+
+== Tokens: reported by Ollama vs estimated (characters / 4) for the distinct texts
+ reported | estimated 
+----------+-----------
+  3460971 |   3319297
+
+== The largest versions by chunks (the generated Pipeline steps-reference pages)
+         document_version_id          |                               url                                | chunks | distinct_texts | est_tokens | pct_chunks 
+--------------------------------------+------------------------------------------------------------------+--------+----------------+------------+------------
+ 01a25c88-ad75-7619-abe5-7b2a8a7b3eaa | https://www.jenkins.io/doc/pipeline/steps/build-steps-from-json/ |   8399 |           6118 |    1286008 |       33.5
+ 01a25c7b-606d-71f0-8c6b-c6e080d20eef | https://www.jenkins.io/doc/pipeline/steps/                       |    917 |            917 |      83655 |        3.7
+ 01a25c88-e260-7dab-8126-04bdb1433542 | https://www.jenkins.io/doc/pipeline/steps/onepassword-secrets/   |    376 |            150 |      67554 |        1.5
+ 01a25c89-63f4-7726-8501-cb34335170fd | https://www.jenkins.io/doc/pipeline/steps/artifactory/           |    215 |            215 |      16462 |        0.9
+
+
+Job durations (worker log lines "Indexed version <id> in <n> ms", 903 jobs):
+  median 5,644 ms; 90th percentile 18,562 ms; sum 161 minutes of job time (2 workers, 80.5 minutes wall)
+  build-steps-from-json   1,776,947 ms (29.6 min)  8,399 chunks, 6,118 distinct texts
+  /doc/pipeline/steps/      258,358 ms  (4.3 min)    917 chunks
+  onepassword-secrets        67,078 ms  (1.1 min)    376 chunks, 150 distinct texts
+
+RabbitMQ's consumer timeout (rabbitmqctl environment): {consumer_timeout,1800000}, i.e. 30 minutes.
+The build-steps-from-json job finished 23 seconds under it.
+
+Second run, once index.tasks was empty:
+  docker compose run --rm worker --reindex
+  -> Chunk backfill: 0 current versions chunked
+  -> Reindex: 0 index jobs enqueued for model nomic-embed-text
+  model_calls rows before and after: 1313 and 1313 (no model call)

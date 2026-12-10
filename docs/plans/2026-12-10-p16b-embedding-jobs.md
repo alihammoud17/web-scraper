@@ -6,7 +6,7 @@
 - **Goal:** every chunk of a new version is embedded by a queued job on a worker after the version commits; vectors in
   pgvector (HNSW, cosine), every model call in `model_calls`, embeddings cached by (model, chunk hash); a backfill
   command for what is already stored.
-- **Status:** in-progress (PR 1)
+- **Status:** in-progress (PR 2)
 - **Approval:** approved in plan mode
 
 ## Delivery: one plan, three PRs (the ~1,000-line limit)
@@ -156,12 +156,12 @@ by content hash, and every call is a ledger row.
       CLAUDE.md layout.
 
 **PR 2: re-indexing**
-- [ ] 1. **Chunk backfill:** bring `ChunkBackfill` + `ChunkWriter` from `p16b-chunk-backfill`; the store's
+- [x] 1. **Chunk backfill:** bring `ChunkBackfill` + `ChunkWriter` from `p16b-chunk-backfill`; the store's
       `InsertChunkAsync` uses `ChunkWriter`.
-- [ ] 5b. **`--reindex`** in the worker's `Program.cs` (`IndexBackfill`).
-- [ ] 6b. **Tests** (below, PR 2).
-- [ ] 7. **Measure** on the 2026-12-09 live data (below).
-- [ ] 8b. **Docs:** CHANGELOG; manual-testing step 19 gains `--reindex`; README, STATUS and CLAUDE.md mention it.
+- [x] 5b. **`--reindex`** in the worker's `Program.cs` (`IndexBackfill`).
+- [x] 6b. **Tests** (below, PR 2).
+- [x] 7. **Measure** on the 2026-12-09 live data (below).
+- [x] 8b. **Docs:** CHANGELOG; manual-testing step 19 gains `--reindex`; README, STATUS and CLAUDE.md mention it.
 
 **PR 3: dead letters for any job kind + chunk `tsvector`**
 - [ ] 9. **Database and domain:** migration `AddIndexDeadLetters` (dead-letter columns, CHECK, unique index; chunk
@@ -285,4 +285,26 @@ Generated files (migration designers, snapshot, `openapi.json`, `schema.d.ts`) a
     suites pass; only the browser and paid/Ollama smoke tests skipped), `dotnet format --verify-no-changes`. On the
     local stack the migrator applied `AddEmbeddings` and both workers consumed `index.tasks` with no failure (the run
     measured in PR 2).
+- **2026-12-10: PR 2 implementation (re-indexing) and the measurement.**
+  - **`--reindex` as planned:** `ChunkBackfill` and `ChunkWriter` from the P16a branch, unchanged; `IndexBackfill`
+    (keyset-paged, 500 versions per publish). Tests: the chunk backfill (from the branch) and `--reindex` enqueuing
+    only current versions with an unembedded chunk, then nothing.
+  - **Measured** on the 2026-12-09 crawl, 2 workers, Ollama on the CPU (full output:
+    `docs/report/evidence/p16b-embedding.txt`):
+    - 25,038 current chunks (Structure 3,933; SentenceWindow 21,105), **22,202 distinct texts**: the cache saved 11%
+      of the calls' inputs. Every current chunk has a vector.
+    - **1,302 embedding calls, 3,460,971 tokens** (reported by Ollama, so the null-tokens fallback wasn't needed), cost
+      $0; mean 7.4 s per call, 160 minutes of call time; **80.5 minutes wall**. The estimate (characters / 4, P16a)
+      came to 3,319,297 tokens for the same texts: 4% under, plus the task prefix.
+    - **Ollama is the bottleneck:** it ran at about 400% CPU (four cores) while the workers idled, so a second worker
+      added little. More workers won't make embedding faster on this machine.
+    - **The two generated steps-reference pages:** `build-steps-from-json` has 8,399 chunks (33.5% of all) and took
+      **29.6 minutes as one job**; `/doc/pipeline/steps/` has 917 chunks and took 4.3 minutes. The median job took
+      5.6 s.
+    - A second `--reindex` enqueued 0 jobs and made 0 model calls.
+  - **Risk found: the largest job finished 23 seconds under RabbitMQ's 30-minute consumer timeout.** Past it, the
+    broker closes the channel and redelivers the job; the stored batches survive (cache hits), so the redelivery
+    resumes, but each delivery that times out counts toward the delivery limit of 5. Not fixed here, as the plan says.
+    **Proposed fix (one line, not built):** an index job stores at most 64 batches (2,048 texts, about 8 minutes here),
+    then re-publishes itself for the same version (attempt 1) and acks; the cache makes the next one resume.
 

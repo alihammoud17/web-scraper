@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Scraper.Application.Content;
 using Scraper.Application.Content.Chunking;
 using Scraper.Application.Crawling;
@@ -6,6 +7,7 @@ using Scraper.Domain.Content;
 using Scraper.Domain.Crawling;
 using Scraper.Domain.Sites;
 using Scraper.Domain.Urls;
+using Scraper.Infrastructure.Persistence;
 using Scraper.Infrastructure.Persistence.Stores;
 
 namespace Scraper.Infrastructure.Tests;
@@ -263,6 +265,31 @@ public sealed class PostgresContentStoreTests(PostgresDatabase database) : IClas
         await Store().CompleteTaskAsync(Completion(job, task, T0.AddMinutes(2), new TaskContent.None(), outcome: TaskOutcome.PageRemoved, status: 404), CancellationToken.None);
 
         Assert.Empty(await CurrentChunkVersionsAsync(versions));
+    }
+
+    [PostgresFact]
+    public async Task The_backfill_chunks_a_current_version_without_chunks_once()
+    {
+        var url = NewUrl();
+        await Store().CompleteTaskAsync(await CompletionAsync(url, "Stored before P16a.", T0), CancellationToken.None);
+        var version = Assert.Single((await LoadAsync(url)).Versions);
+        await using (var db = database.CreateContext())
+        {
+            // Test setup only: a version as it was stored before P16a, without chunks.
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM chunks WHERE document_version_id = {version.Id}");
+        }
+
+        await using (var db = database.CreateContext())
+        {
+            Assert.Equal(1, await new ChunkBackfill(db, NullLogger<ChunkBackfill>.Instance).RunAsync(CancellationToken.None));
+        }
+        await using (var db = database.CreateContext())
+        {
+            Assert.Equal(0, await new ChunkBackfill(db, NullLogger<ChunkBackfill>.Instance).RunAsync(CancellationToken.None));
+            var hashes = await db.Chunks.Where(c => c.DocumentVersionId == version.Id).OrderBy(c => c.Chunker).ThenBy(c => c.Ordinal).Select(c => c.ContentHash).ToListAsync();
+            var expected = DocumentChunks.Create(version, "testsite", NormalizedUrl.Create(url)).OrderBy(c => c.Chunker.ToString(), StringComparer.Ordinal).ThenBy(c => c.Ordinal);
+            Assert.Equal(expected.Select(c => c.ContentHash), hashes); // ORDER BY chunker sorts the stored text
+        }
     }
 
     private async Task<List<Guid>> CurrentChunkVersionsAsync(List<DocumentVersion> versions)

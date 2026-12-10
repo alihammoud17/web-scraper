@@ -65,7 +65,8 @@ src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, 
                                     Messaging/: RabbitMQ topology (prefixes "crawl" and "index"), consumer, RabbitMqPublisher (confirmed),
                                     RabbitMqTaskQueue, RabbitMqIndexQueue; Persistence/Stores/: PostgresCrawlStore
                                     Persistence/Stores/PostgresModelCallLedger (model_calls, ON CONFLICT (id) DO NOTHING, own transaction)
-                                    Persistence/Stores/PostgresEmbeddingStore (embeddings: pgvector, outside the EF model, real[]::vector)
+                                    Persistence/Stores/PostgresEmbeddingStore (embeddings: pgvector, outside the EF model, real[]::vector);
+                                    Persistence/ChunkBackfill + IndexBackfill (worker --reindex)
                                     Content/: AngleSharpHtmlCleaner, JenkinsIoExtractor, JenkinsCommunityExtractor, ArtifactHubExtractor (rendered DOM), TestSiteExtractor
                                     Scaling/: RedisAutoscalerLog (autoscaler:status, autoscaler:decisions)
                                     AddCrawlQueue() (API + worker), AddCrawler() (worker), AddAutoscalerInfrastructure() (autoscaler: Redis + RabbitMQ only)
@@ -81,7 +82,7 @@ src/Scraper.Api                     minimal API: /health (anonymous, +queueLengt
                                     --migrate-only (migrations + user seeding); fallback policy = signed in; Queries/ (reads), Paging
                                     Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), Policies (viewer, admin), AuthEndpoints;
                                     OpenApi/: Bearer scheme + per-operation requirement (Scalar authorizes)
-src/Scraper.Worker                  CrawlTaskConsumerService, IndexJobConsumerService (index.tasks), DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
+src/Scraper.Worker                  CrawlTaskConsumerService, IndexJobConsumerService (index.tasks), --reindex, DeadLetterRecorderService, HeartbeatService, FetchProbeService (off unless Crawler__ProbeUrl)
 src/Scraper.Autoscaler              P14, ADR 0018: AutoscalerService (polls every 5 s), ComposeScaler (docker compose up --scale worker=N over the
                                     mounted socket), ProcessRunner; compose service "autoscaler" (socket + repo read-only at /project, no port)
 src/Scraper.Web                     Next.js app (not a .NET project; own package.json, pnpm, Node 26): App Router, BFF session

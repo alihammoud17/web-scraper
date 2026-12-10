@@ -27,6 +27,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - **Embedding cache** (P16b PR 1): vectors are keyed by (model, chunk content hash), so unchanged text is never embedded
   again, across versions, documents and chunkers. A job with cache hits writes one free `model_calls` row
   (`cache_hit = true`, cost 0); each real call is still one row (the existing ledger decorator).
+- **`worker --reindex`** (P16b PR 2): `docker compose run --rm worker --reindex` chunks the current versions that have no
+  chunks (the backfill moved here from P16a, with `ChunkWriter`, the one chunk insert shared with the store), then
+  enqueues an index job for every current version with an unembedded chunk. Idempotent: a second run, once the jobs
+  are done, enqueues nothing. Tests: `PostgresContentStoreTests` (chunk backfill), `PostgresIndexingTests` (reindex).
+- **Embedding measurement** (P16b PR 2): the 2026-12-09 live crawl indexed with `--reindex`, in
+  [`docs/report/evidence/p16b-embedding.txt`](report/evidence/p16b-embedding.txt) and the plan's Changes.
 
 ### Changed
 - **`RabbitMqTaskQueue`'s confirmed-channel code moved to `RabbitMqPublisher`** (P16b), shared with the new

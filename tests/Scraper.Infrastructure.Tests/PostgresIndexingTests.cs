@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging.Abstractions;
 using Scraper.Application.Ai;
 using Scraper.Application.Content;
 using Scraper.Application.Crawling;
@@ -9,13 +10,14 @@ using Scraper.Domain.Crawling;
 using Scraper.Domain.Sites;
 using Scraper.Domain.Urls;
 using Scraper.Infrastructure.Crawling;
+using Scraper.Infrastructure.Persistence;
 using Scraper.Infrastructure.Persistence.Stores;
 
 namespace Scraper.Infrastructure.Tests;
 
 /// <summary>
-/// Index jobs against real PostgreSQL and pgvector (P16b): the embedding cache and version 2 of a page. The model is a
-/// fake that records what it was asked to embed.
+/// Index jobs against real PostgreSQL and pgvector (P16b): the embedding cache, version 2 of a page, and the
+/// <c>--reindex</c> backfill. The model is a fake that records what it was asked to embed.
 /// </summary>
 public sealed class PostgresIndexingTests(PostgresDatabase database) : IClassFixture<PostgresDatabase>
 {
@@ -78,6 +80,34 @@ public sealed class PostgresIndexingTests(PostgresDatabase database) : IClassFix
         Assert.Equal(1, (await db.Database.SqlQuery<int>($"""
             SELECT count(*)::int AS "Value" FROM embeddings WHERE model = {Model} AND content_hash = {hash}
             """).ToListAsync()).Single());
+    }
+
+    [PostgresFact]
+    public async Task Reindex_enqueues_only_current_versions_with_unembedded_chunks_and_nothing_the_second_time()
+    {
+        var indexed = await WriteAsync(NewUrl(), [Long("indexed")], T0);
+        var pending = await WriteAsync(NewUrl(), [Long("pending")], T0);
+        await IndexAsync(indexed);
+
+        var first = await ReindexAsync();
+        Assert.Contains(pending, first);
+        Assert.DoesNotContain(indexed, first);
+
+        foreach (var versionId in first)
+        {
+            await IndexAsync(versionId);
+        }
+        Assert.Empty(await ReindexAsync());
+    }
+
+    private async Task<List<Guid>> ReindexAsync()
+    {
+        var queue = new RecordingIndexQueue();
+        await using var db = database.CreateContext();
+        await new IndexBackfill(db, new ChunkBackfill(db, NullLogger<ChunkBackfill>.Instance), queue, new EmbeddingModel(Model, 768),
+            NullLogger<IndexBackfill>.Instance).RunAsync(CancellationToken.None);
+        Assert.All(queue.Published, m => Assert.Equal(1, m.Attempt));
+        return [.. queue.Published.Select(m => m.DocumentVersionId)];
     }
 
     private async Task IndexAsync(Guid versionId)
@@ -179,6 +209,17 @@ public sealed class PostgresIndexingTests(PostgresDatabase database) : IClassFix
 
         public void Dispose()
         {
+        }
+    }
+
+    private sealed class RecordingIndexQueue : IIndexQueue
+    {
+        public List<IndexJobMessage> Published { get; } = [];
+
+        public Task PublishAsync(IReadOnlyList<IndexJobMessage> messages, CancellationToken cancellationToken)
+        {
+            Published.AddRange(messages);
+            return Task.CompletedTask;
         }
     }
 
