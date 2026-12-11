@@ -107,6 +107,11 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+          # Test fixtures are saved third-party pages (jenkins.io loads CDN scripts without an integrity hash); our
+          # code only parses them and never serves them (ADR 0022).
+          config: |
+            paths-ignore:
+              - tests/**/Fixtures/**
 
       - if: matrix.language == 'csharp'
         uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0

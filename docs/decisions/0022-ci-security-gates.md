@@ -56,4 +56,8 @@ covers generic secrets instead.
 - **The code must stay clean:** the CodeQL step counts every finding in the code, not only new ones. A false positive
   is excluded in the code or with a CodeQL query filter, recorded here; a dismissal in GitHub's UI doesn't reach the
   results file.
+- **Excluded from CodeQL:** `tests/**/Fixtures/**`. The first run (PR #41) found 10 alerts, all
+  `js/functionality-from-untrusted-source` (severity 6.0) in saved jenkins.io pages there: the pages load CDN scripts
+  without an integrity hash. They are third-party HTML our extractors parse in tests; the application never serves
+  them. Nothing was found in our own code.
 - **A secret inside `data/sample/`** is not caught by gitleaks; push protection still catches known token formats.
