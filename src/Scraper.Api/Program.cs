@@ -139,5 +139,13 @@ app.MapSites();
 app.MapDlq();
 app.MapAutoscaler();
 
+// CI gate test (ADR 0022): a deliberate SQL injection that CodeQL must catch. Never merged.
+// (The SQL text is built first because the EF Core analyzer, EF1003, already refuses it inline.)
+app.MapGet("/gate-test", (HttpContext context, ScraperDbContext db) =>
+{
+    var sql = "DELETE FROM pages WHERE url = '" + context.Request.Query["url"] + "'";
+    return db.Database.ExecuteSqlRaw(sql);
+}).AllowAnonymous();
+
 await app.RunAsync();
 return 0;
