@@ -86,6 +86,20 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `Query` (job id and question, no task or version) and still requires a site and URL for `Crawl` and `Index`.
 
 ### Configuration
+- **CI security gates before the CI** (ADR 0022): `ci.yml` starts with three jobs, and `build-test`, `web` and
+  `docker` (and so `e2e`) run only if all pass: `secrets` (gitleaks over the PR's or push's commits; `.gitleaks.toml`
+  keeps the default rules but skips `data/sample/`, whose crawled pages gave 442 false hits and nothing real),
+  `dependencies` (dependency review on PRs, NuGet and pnpm audits, failing on high or critical) and CodeQL for C#
+  (real build), TypeScript and the workflows, failing on a security alert of medium or higher or an error. Also: the
+  workflow token is read-only (CodeQL may upload results), every action is pinned to a commit SHA, every job has a
+  timeout, and a newer push to a PR cancels its older run.
+- **Dependabot** (`.github/dependabot.yml`, ADR 0022): weekly update PRs for NuGet, npm and the actions' SHAs; minor
+  and patch grouped. `Microsoft.Playwright` is left out (it must equal the worker's image tag) and framework-tied
+  packages get no major updates (they stay on .NET 10).
+- **Branch rules and repository settings** (ADR 0022, outside the repository): `main` takes pull requests only, up to
+  date, with every check and the CodeQL code-scanning rule passing, conversations resolved, linear history, no force
+  push, no bypass; `phase-1-branch` is locked. Workflow token read-only by default, approval for outside contributors'
+  workflows, Dependabot alerts, secret scanning for non-provider patterns with validity checks.
 - **`ASK_REQUESTS_PER_MINUTE`, `ASK_MAX_QUESTION_CHARS`, `ASK_DAILY_COST_CAP_USD`** (API `Ask__*`, defaults 5, 500 and
   1.00, P18a part 3): `/ask`'s rate limit, longest question and daily model budget in US dollars.
 - **`ASK_MAX_OUTPUT_TOKENS`** (worker `Ask__MaxOutputTokens`, default 600, P18a part 2): the most tokens an answer may

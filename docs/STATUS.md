@@ -60,5 +60,5 @@ the report. How to check each feature by hand: [`manual-testing.md`](manual-test
 ## Where the history is
 
 - [`plans/README.md`](plans/README.md): every plan, its status, and what changed during implementation.
-- [`decisions/`](decisions/): architecture decision records, 0001–0021.
+- [`decisions/`](decisions/): architecture decision records, 0001–0022.
 - [`CHANGELOG.md`](CHANGELOG.md): every notable change, newest first.

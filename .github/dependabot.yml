@@ -1,0 +1,45 @@
+# Weekly update PRs (ADR 0022). They go through the same gates and CI as any PR; nothing merges itself.
+# Minor and patch updates come as one grouped PR per ecosystem, major updates one PR each.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      nuget-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # The worker's Dockerfile image tag (mcr.microsoft.com/playwright/dotnet:vX.Y.Z) must equal this version:
+      # update both together, by hand.
+      - dependency-name: Microsoft.Playwright
+      # Framework-tied packages stay on .NET 10 (CLAUDE.md): no major updates.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: [version-update:semver-major]
+      - dependency-name: Microsoft.Bcl.Cryptography
+        update-types: [version-update:semver-major]
+      - dependency-name: Npgsql.EntityFrameworkCore.PostgreSQL
+        update-types: [version-update:semver-major]
+      - dependency-name: EFCore.NamingConventions
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /src/Scraper.Web
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  # Keeps the commit SHAs that pin every action in .github/workflows current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

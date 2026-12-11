@@ -1,0 +1,11 @@
+# Secret scan (CI job "secrets", ADR 0022): gitleaks' default rules, minus the sample export.
+# data/sample/ holds crawled public pages: plugin version strings that forum posts quote (read as "generic API keys"),
+# the example private key printed in jenkins.io's onepassword-secrets docs and "--user USER:TOKEN" placeholders. A full
+# history scan on 2026-12-12 found 442 such hits there and none anywhere else. GitHub's push protection still covers
+# known token formats in these files.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Crawled public pages in the sample export"
+paths = ['''^data/sample/''']
