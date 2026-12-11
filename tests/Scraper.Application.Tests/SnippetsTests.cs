@@ -1,4 +1,6 @@
-namespace Scraper.Api.Tests;
+using Scraper.Application.Search;
+
+namespace Scraper.Application.Tests;
 
 public class SnippetsTests
 {

@@ -1,6 +1,6 @@
 # Manual testing
 
-Hands-on checks for everything built so far (current as of **P17**, hybrid search; plan numbers are explained in
+Hands-on checks for everything built so far (current as of **P18a** part 1 of 3, a licence per document; plan numbers are explained in
 [`docs/plans/README.md`](plans/README.md)). Each step says **what it shows**, the **commands**, **what you should see**,
 and **why** it works that way, so you can follow what's happening and not just copy commands.
 
@@ -30,6 +30,7 @@ expected.
 | [18](#18-chunks-p16a) | Phase 2 chunks: two chunkers, handles and emails kept out of the text, the `current_chunks` view |
 | [19](#19-embedding-jobs-p16b) | Phase 2 embeddings: index jobs after the commit, the embedding cache, `worker --reindex`, Ollama down → retries → `/dlq` → retry, the chunk search vector |
 | [20](#20-hybrid-search-p17) | Phase 2 hybrid search: keyword + vector rankings fused by RRF; the question embedded on a worker by request-reply; Ollama down or no worker → keyword only, degraded; a failed query job in `/dlq` |
+| [21](#21-a-licence-for-every-document-p18a) | Phase 2 licences: the `document_licences` view (per site, a package's own or its repository's), copied from the checked CSV |
 
 Before step 11.3 (live sites), check Artifact Hub for an announced maintenance window, and never crawl during one.
 
@@ -133,6 +134,8 @@ erDiagram
     document_versions ||--o{ chunks : "cut into (both chunkers)"
     document_versions ||--o| dead_letter_entries : "index job gave up"
     chunks }o--o| embeddings : "vector by (model, content_hash), no FK"
+    documents ||--|| document_licences : "licence (view)"
+    document_licences }o--o| artifacthub_repository_licences : "by repository and package, no FK"
     documents ||--o{ metrics_snapshots : "counters over time"
     crawl_tasks ||--o{ document_rejections : "failed validation"
     crawl_tasks ||--o| dead_letter_entries : "gave up"
@@ -237,6 +240,16 @@ erDiagram
         varchar password_hash "PBKDF2, never the password"
         varchar role "Admin or Viewer"
     }
+    document_licences {
+        uuid document_id "a view over current versions"
+        text licence "null = never sent to a model"
+        text licence_source "site, package or repository"
+    }
+    artifacthub_repository_licences {
+        text repository PK
+        text package PK "* = every package"
+        text licence "copied from the checked CSV"
+    }
     model_calls {
         uuid id PK "one per model call"
         text kind "Embed or Chat"
@@ -251,7 +264,8 @@ erDiagram
 document and content hash). That makes every write idempotent. Crawls fill `crawl_jobs`, `crawl_tasks`, `pages`,
 `page_fetches` and `links`; content pages also fill `documents`, `document_versions`, `content_blocks`,
 `metrics_snapshots` or `document_rejections`, and every new version is cut into `chunks` (step 18), whose vectors an index job stores in `embeddings` (step 19). `users` stands alone: the migrator writes it, and the API reads it at login. `model_calls` stands alone too: it is the
-cost ledger, one row per model call (step 17).
+cost ledger, one row per model call (step 17). `document_licences` is a view: the licence of each document's current
+version, partly from `artifacthub_repository_licences` (step 21).
 
 ## 3. Idempotency: the same write twice adds one row
 **Shows:** writing the same thing twice is harmless, which is what makes a redelivered task safe.
@@ -1276,5 +1290,30 @@ docker compose logs worker | grep "after its deadline"   # the waiting job is dr
   them required for crawl and index entries). A query entry can't be retried: search again.
 - **The deadline is in the message,** not a broker TTL: a job that reaches a worker too late is dropped quietly, while a
   TTL would dead-letter it and fill `/dlq` with timeouts that aren't failures.
+
+## 21. A licence for every document (P18a)
+**Shows:** each document's current version has a licence in the database, which `/ask` will cite (Phase 2 compliance
+gate, point 3: every answer names its source's licence). The view `document_licences` gives jenkins.io CC BY-SA 4.0
+and the forum "No licence stated: short quotes only"; an Artifact Hub package has its own licence if its publisher
+states one, else its source repository's from the hand-checked list, else none. Hybrid retrieval (step 20) now returns
+each chunk's text and licence.
+
+```sql
+select p.site_id, l.licence_source, l.licence, count(*)
+from document_licences l join documents d on d.id = l.document_id join pages p on p.id = d.page_id
+group by 1, 2, 3 order by 1, 2, 3;
+-- artifacthub | package | Apache-2.0 | 7 · artifacthub | package | MIT | 1 · artifacthub | repository | Apache-2.0 | 117
+-- artifacthub | repository | GPL-3.0 | 2 · artifacthub | (null) | (null) | 9
+-- jenkins-community | site | No licence stated: short quotes only | 552 · jenkins-io | site | CC BY-SA 4.0 | 214  (2026-12-09 crawl)
+select repository, package, licence, checked from artifacthub_repository_licences order by 1, 2 limit 3;   -- 20 rows in all
+```
+
+**Why:**
+- **A view, not a stored column:** it always follows the current version and the checked list, and needed no backfill.
+- **The checked list lives in two places on purpose:** `docs/compliance/artifacthub-repository-licences.csv` is the
+  evidence (with how each licence was checked), the table is the copy SQL can join; `DocumentLicenceTests` fails if
+  they differ.
+- **No licence, no model:** the 9 packages with neither their own licence nor a checked repository's stay searchable,
+  but `/ask` will never send their text to a model.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).

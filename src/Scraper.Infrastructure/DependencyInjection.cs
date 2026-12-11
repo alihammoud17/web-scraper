@@ -6,6 +6,7 @@ using RabbitMQ.Client;
 using Scraper.Application.Ai;
 using Scraper.Application.Crawling;
 using Scraper.Application.Scaling;
+using Scraper.Application.Search;
 using Scraper.Infrastructure.Messaging;
 using Scraper.Infrastructure.Persistence;
 using Scraper.Infrastructure.Persistence.Stores;
@@ -29,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<ICrawlStore, PostgresCrawlStore>();
         services.AddSingleton<IModelCallLedger, PostgresModelCallLedger>();
         services.AddScoped<IEmbeddingStore, PostgresEmbeddingStore>();
+        services.AddScoped<IChunkRetriever, PostgresChunkRetriever>(); // hybrid retrieval: /search/hybrid (API), /ask (worker)
 
         AddRedisAndRabbitMq(services, configuration);
         services.AddSingleton<IAutoscalerStatusReader>(provider => new RedisAutoscalerLog(provider.GetRequiredService<IConnectionMultiplexer>()));
