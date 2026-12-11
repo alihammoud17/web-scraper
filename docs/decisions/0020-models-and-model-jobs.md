@@ -100,3 +100,7 @@ dollars per million tokens:
 - **Training:** the providers' terms are checked against compliance gate point 4 (no training) in
   `docs/compliance/sites.md`.
 - **The vector store** is ADR 0021.
+- *Updated 2026-12-11 (as built in P15b and P16b): the `model_calls` columns are `kind` (`Embed` | `Chat`, the
+  "purpose" above), `succeeded` (the "status") and `cache_hit` (a job's cache hits as one free row), next to the time,
+  model, tokens, cost and duration. There is no shared rate limit on model calls yet: the `/ask` rate limit comes with
+  P18a. Query-time request-reply is built in P17 (only its timeout setting, `ModelJobs__ReplyTimeoutSeconds`, exists).*

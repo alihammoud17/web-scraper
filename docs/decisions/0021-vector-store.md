@@ -30,3 +30,8 @@ writes are `INSERT … ON CONFLICT` on a natural key (ADR 0010).
 - **Fixed dimensions:** the column is fixed at 768. Changing the embedding model (e.g. `bge-m3`, 1024) means a
   migration and re-embedding every chunk. The content-hash cache (ADR 0020) includes the model, so old entries are
   never mixed with new ones.
+- *Updated 2026-12-11 (as built in P16b): the vectors are not a column on `chunks` but a separate cache table,
+  `embeddings`, keyed by `(model, content_hash)`, with `vector(768)` and an HNSW index (cosine). Chunks reach their
+  vector by joining on the hash and model, so one vector serves every chunk with that text. The table is hand-written
+  SQL outside the EF model (no pgvector client package). Writes are `INSERT … ON CONFLICT DO NOTHING` in one short
+  transaction per batch, after the version has committed (ADR 0020), not in the version's transaction.*

@@ -11,6 +11,15 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Changed
+- **The Phase 2 plan list is fixed** (docs sync, [`docs/plans/2026-12-11-phase-2-plan-sync.md`](plans/2026-12-11-phase-2-plan-sync.md),
+  M7, no plan number): CLAUDE.md gains Phase 2 rule 10, and CLAUDE.md and `docs/plans/README.md` no longer say a split
+  plan takes a new letter; a big plan becomes "part 1 of 2" PRs of the same plan. "Updated" notes record what was
+  built differently from the ADRs: ADR 0019 (model jobs came in P16b and P17, not P15b), ADR 0020 (the `model_calls`
+  columns as built; no model rate limit until P18a; request-reply in P17), ADR 0021 (the separate `embeddings` cache
+  table, per-batch transactions after the commit). Stale lines fixed in `docs/STATUS.md` (P15b, P15c rows) and
+  manual-testing step 17 ("Nothing calls a model yet").
+
 ## [P16b · M7] Embedding jobs: 2026-12-11 (PRs #28, #29, #30, #31)
 
 ### Added

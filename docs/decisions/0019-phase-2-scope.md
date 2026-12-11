@@ -48,6 +48,9 @@ what is asked; a working, measured RAG beats a broad but shallow one.
 | **M9 Phase 2 delivery** | P20 | Report, data dump and video |
 | | P21 | Re-ranking (bonus) |
 
+*Updated 2026-12-11: this plan list is fixed; a plan too big for one PR is split into PRs of the same plan, never a new
+number. The model jobs listed under P15b were built later: index jobs in P16b, query-time request-reply in P17.*
+
 **Security and responsible AI**, and where each item is built:
 
 | Item | Plan |

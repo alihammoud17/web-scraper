@@ -158,7 +158,8 @@ dated entry (`- **YYYY-MM-DD: <short title>.**`) with sub-bullets for each chang
 differently from the approved plan or added to it (extra files, tests, renamed columns, new
 decisions) and **why**, plus how it was verified. Also tick off finished steps and keep the plan's
 status current (`planned` → `in-progress` → `done`) here and in `docs/plans/README.md`. New plans are named
-`YYYY-MM-DD-pN-<slug>.md` (a plan split into parts adds a letter: `p15a`, `p15b`) and have a `- **Milestone:** Mx <name>` line after the date. The plan explains the *why* for that step; the
+`YYYY-MM-DD-pN-<slug>.md` (the letters in `p15a`–`p15c`, `p16a`–`p16b`, `p18a`–`p18b` belong to the fixed Phase 2 list; a
+plan too big for one PR is delivered as "part 1 of 2" PRs of the same plan, never a new letter) and have a `- **Milestone:** Mx <name>` line after the date. The plan explains the *why* for that step; the
 changelog lists the *what* across the project.
 
 ## Configuration rules
@@ -197,6 +198,7 @@ compliance gate in `docs/compliance/sites.md` feed it.
 8. **`/ask`:** excerpts are marked as untrusted data in the prompt; the answer call has no tools; a rate limit and a
    daily cost cap.
 9. **PR size:** every PR stays under about 1,000 changed lines (generated files not counted).
+10. The plan list is fixed (docs/plans/README.md); split big plans into parts, never new numbers.
 
 ## Volatile-fields rule
 Counters change constantly: forum **likes, views and reply counts** and Artifact Hub **stars**. Store them as
