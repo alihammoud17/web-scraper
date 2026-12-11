@@ -31,7 +31,7 @@ P15a–P21). Its decisions are recorded:
 | Chunking | Every new version is cut into chunks in the same transaction, by two chunkers (by heading path, the default; and sentence windows for the evaluation). Tables split only between rows; forum handles are metadata, never chunk text; emails are masked. Retrieval reads the `current_chunks` view. Versions stored before P16a get their chunks from `worker --reindex` (P16b) | P16a (PRs #24, #25) | ADR 0019 |
 | Embeddings | Each new version's chunks are embedded by a queued index job after the commit (`nomic-embed-text` on Ollama), on its own queue with the crawl queue's retry rules. Vectors in pgvector (HNSW, cosine), cached by (model, chunk hash), every call in `model_calls`. `worker --reindex` indexes the versions stored before. An index job that gives up is a `/dlq` row (kind `Index`), retried from the API or the dashboard. Chunks carry a generated full-text vector (GIN) for hybrid search | P16b (PRs #28–#31) | ADRs 0020, 0021 |
 | Hybrid search | `GET /search/hybrid`: keyword and vector rankings over the chunks of current versions, fused by reciprocal rank (k = 60), with a site filter. The question is embedded on a worker by RabbitMQ request-reply (the API never calls a model); without a reply in time the search is keyword only, marked degraded, and a failed query job is a `/dlq` row (kind `Query`) | P17 (PRs #33, #34, #35) | ADRs 0016, 0020, 0021 |
-| Answers (in progress) | Every document has a licence in the database (`document_licences`: CC BY-SA 4.0 for jenkins.io, the package's or its repository's for Artifact Hub, short quotes only for the forum). A worker answers an ask job (on `query.tasks`) with six cited excerpts: a distance gate refuses without a model call, chunks without a licence are never sent, excerpts are marked as untrusted, and the server checks every citation (status `grounded`, `unverified` or `refused`). `POST /ask` and its limits come in part 3 | P18a (parts 1 and 2 of 3; PR #37) | ADR 0020 |
+| Cited answers | `POST /ask`: a worker retrieves excerpts from licensed documents only (`document_licences`: CC BY-SA 4.0 for jenkins.io, the package's or its repository's licence for Artifact Hub, short quotes only for the forum), refuses without a model call when none is close (distance gate), and makes one chat call (Claude Haiku 5.5, no tools or thinking) over excerpts marked as untrusted. The server checks every citation (status `grounded`, `unverified` or `refused`) and cites the URL and licence from the database. A per-user rate limit (5 a minute) and a daily cost cap (from `model_calls`) answer 429. About 2 s and $0.0006 per answer | P18a (PRs #37, #38, part 3) | ADR 0020 |
 | Live re-crawl | The three sites re-crawled on the Phase 2 stack (2026-12-09), every check passing: the content P16a chunked and P16b embedded. Counts below. Artifact Hub's new robots.txt rule (its view counter) is blocked in the worker's browser | P15c | none |
 
 **Live re-crawl, 2026-12-09** (`scripts/demo-live-sites.sh`, 4 workers, fresh database), next to P12's crawl of 2026-12-02:
@@ -49,8 +49,7 @@ the report. How to check each feature by hand: [`manual-testing.md`](manual-test
 ## What is not done yet
 
 - **Phase 2 (RAG):**
-  - **To build:** `POST /ask` with its rate limit and daily cost cap (P18a part 3)
-    and the Ask page (M7); the evaluation (M8); the report, data dump and video, and re-ranking as a bonus (M9).
+  - **To build:** the Ask page (M7); the evaluation (M8); the report, data dump and video, and re-ranking as a bonus (M9).
   - **Which sites:** only those that pass the Phase 2 compliance gate in [`compliance/sites.md`](compliance/sites.md)
     feed it.
   - **Plans:** [`plans/README.md`](plans/README.md).

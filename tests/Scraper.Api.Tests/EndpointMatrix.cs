@@ -45,6 +45,8 @@ public static class EndpointMatrix
         new("GET", "/documents/{id:guid}/metrics", $"/documents/{AnyId}/metrics", Access.Viewer),
         new("GET", "/search", "/search?q=pipeline", Access.Viewer),
         new("GET", "/search/hybrid", "/search/hybrid?q=pipeline", Access.Viewer),
+        // A blank question is a validation problem: no job is published, no database is needed.
+        new("POST", "/ask", "/ask", Access.Viewer, """{"question":""}"""),
         new("GET", "/sites", "/sites", Access.Viewer),
         new("GET", "/dlq", "/dlq", Access.Admin),
         new("POST", "/dlq/{id:guid}/retry", $"/dlq/{AnyId}/retry", Access.Admin),

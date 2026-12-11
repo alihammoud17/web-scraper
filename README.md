@@ -53,6 +53,7 @@ list with section references.
 | RAG (Phase 2): chunks from structured content | Each new version is cut into chunks from its blocks, by heading path (and as sentence windows for comparison); tables split only between rows; forum handles kept out of the text; emails masked | [manual testing, step 18](docs/manual-testing.md#18-chunks-p16a); `ChunkingFixtureTests`; [ADR 0019](docs/decisions/0019-phase-2-scope.md) |
 | RAG (Phase 2): embeddings | Each new version's chunks are embedded by a queued job after the commit (`nomic-embed-text` on Ollama), cached by (model, chunk hash), stored in pgvector with an HNSW index; every call in `model_calls`; `worker --reindex` for stored versions; an index job that gives up is a `/dlq` row like a crawl task's | [manual testing, step 19](docs/manual-testing.md#19-embedding-jobs-p16b); `IndexVersionTests`, `PostgresIndexingTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
 | RAG (Phase 2): hybrid retrieval | `GET /search/hybrid`: keyword and vector rankings over current chunks fused by reciprocal rank (k = 60), with a site filter; the question is embedded on a worker by RabbitMQ request-reply, and without a reply in time the search is keyword only, marked degraded | [manual testing, step 20](docs/manual-testing.md#20-hybrid-search-p17); `RankFusionTests`, `HybridSearchTests`, `RabbitMqQueryClientTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
+| RAG (Phase 2): cited answers | `POST /ask`: a worker retrieves excerpts (licensed documents only), refuses without a model call when none is close, and makes one chat call (Claude Haiku 5.5, no tools) over excerpts marked as untrusted; the server checks every `[n]` citation (grounded, unverified or refused) and cites the URL and licence from the database. Per-user rate limit and a daily cost cap | [manual testing, steps 21 and 22](docs/manual-testing.md#22-ask-a-cited-answer-p18a); `CitationCheckTests`, `AnswerQuestionTests`, `AskTests`, `DocumentLicenceTests`; [`prompts/ask-v1.md`](prompts/ask-v1.md) |
 | **Bonus:** autoscaling on queue length | An autoscaler container keeps 2–4 workers from the queue length | [demo run](docs/report/evidence/demo-autoscale.txt); [ADR 0018](docs/decisions/0018-autoscaling.md) |
 
 ## Target sites
@@ -72,7 +73,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 
 ## Architecture
 
-*Current as of **P18a** part 2 (ask jobs: a worker retrieves, gates on distance, asks the chat model and checks the citations). The diagrams are updated with every plan that changes a
+*Current as of **P18a** (`POST /ask`: a worker retrieves, gates on distance, asks the chat model and checks the citations). The diagrams are updated with every plan that changes a
 component; plans are listed in [`docs/plans/`](docs/plans/README.md).*
 
 ### What runs (Docker Compose)
@@ -83,7 +84,7 @@ flowchart TB
     subgraph front["Entry points"]
         direction LR
         web["Web UI · :8081 · Next.js<br/>session cookie (BFF),<br/>calls the API server-side"]
-        api["API · :8080 · JWT roles<br/>/auth/token · /crawls · /documents ·<br/>/search · /search/hybrid · /pages · /dlq · /health"]
+        api["API · :8080 · JWT roles<br/>/auth/token · /crawls · /documents ·<br/>/search · /search/hybrid · /ask ·<br/>/pages · /dlq · /health"]
         migrator["migrator<br/>applies migrations, seeds<br/>the users, then exits"]
     end
 
@@ -173,7 +174,9 @@ job (7).
   call over six numbered excerpts marked as untrusted (`prompts/ask-v1.md`, no tools, no thinking), then the server's citation check.
   Citations carry the URL and licence from the database (`document_licences`: CC BY-SA 4.0 for jenkins.io, the
   package's or its repository's licence for Artifact Hub, short quotes only for the forum); a chunk without a licence
-  is never sent to the model.
+  is never sent to the model. `POST /ask` publishes the ask job after its limits: a question of at most 500
+  characters, 5 questions a minute per user (429 with `Retry-After`), and a daily model budget summed from `model_calls`
+  (429 until 00:00 UTC). No reply in time is 504, a failed answer 502.
 - **Hybrid search** (`GET /search/hybrid`) ranks the chunks of current versions twice in one SQL statement: by keyword
   (the chunk `tsvector`, any word of the question) and by meaning (cosine distance to the question's vector, an exact
   scan), 20 each, and fuses the two by reciprocal rank (k = 60). Without a reply in time it answers keyword only, marked
