@@ -51,6 +51,10 @@ covers generic secrets instead.
 | No weekly CodeQL schedule | In `ci.yml` it would run the whole CI weekly; CodeQL already runs on every PR and push to `main`. |
 
 ## Consequences
+- **Tested 2026-12-11** ([`docs/report/evidence/ci-gates.txt`](../report/evidence/ci-gates.txt)): a direct push to
+  `main` and one to `phase-1-branch` were rejected; a PR with a fake key failed `secrets`, and one with a SQL injection
+  failed `Analyze (csharp)` (`cs/sql-injection`, 8.8). In both PRs the four CI jobs never started and the merge was
+  blocked.
 - **Nobody pushes to `main` directly.** Every change, docs included, goes through a pull request and the whole CI.
 - **Slower pull requests:** the CI starts after the slowest gate, CodeQL's C# build.
 - **The code must stay clean:** the CodeQL step counts every finding in the code, not only new ones. A false positive

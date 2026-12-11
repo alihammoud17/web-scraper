@@ -1,0 +1,60 @@
+# CI gate tests (ADR 0022), run 2026-12-11 23:00 UTC on main a5eb200, by hand (git, gh). Colour codes removed.
+# Rulesets active: "main: pull requests and security gates" and "phase-1-branch: locked", no bypass actors.
+
+
+== 1. Direct push to main (an empty commit)
+   $ git push origin main   # 2026-12-11T23:00:15Z
+   remote: error: GH013: Repository rule violations found for refs/heads/main.
+   remote: Review all repository rules at https://github.com/alihammoud17/web-scraper/rules?ref=refs%2Fheads%2Fmain
+   remote:
+   remote: - Changes must be made through a pull request.
+   remote:
+   remote: - 9 of 9 required status checks are expected.
+   remote:
+   remote: - Code scanning is waiting for results from CodeQL for the commit 58ad809.
+   remote:
+   To https://github.com/alihammoud17/web-scraper.git
+    ! [remote rejected] main -> main (push declined due to repository rule violations)
+   error: failed to push some refs to 'https://github.com/alihammoud17/web-scraper.git'
+   exit=1
+   ok    push rejected                                   GH013, 3 rules: pull request, 9 required checks, CodeQL results
+
+== 1b. Push to phase-1-branch (an empty commit)
+   $ git push origin HEAD:phase-1-branch   # 2026-12-11T23:00:27Z
+   remote: error: GH013: Repository rule violations found for refs/heads/phase-1-branch.
+   remote: Review all repository rules at https://github.com/alihammoud17/web-scraper/rules?ref=refs%2Fheads%2Fphase-1-branch
+   remote:
+   remote: - Cannot update this protected ref.
+   remote:
+   To https://github.com/alihammoud17/web-scraper.git
+    ! [remote rejected] HEAD -> phase-1-branch (push declined due to repository rule violations)
+   error: failed to push some refs to 'https://github.com/alihammoud17/web-scraper.git'
+   exit=1
+   ok    push rejected                                   GH013: cannot update this protected ref
+
+== 2. Fake secret, draft PR #43 (gate-test/fake-secret.txt: scraper_api_key = "<40 random characters>")
+   Pushed without a block from GitHub's push protection (it knows provider token formats only).
+   CI run 48894133493, job "secrets" (gitleaks):
+      Finding:     scraper_api_key = "REDACTED"
+      RuleID:      generic-api-key
+      File:        gate-test/fake-secret.txt
+      WRN leaks found: 1
+   ok    secrets                                         failure
+   ok    dependencies, Analyze (csharp | javascript-typescript | actions)   success
+   ok    build-test, web, e2e, docker                    skipped (never started)
+   ok    PR merge state                                  BLOCKED
+   Closed without merging; branch deleted.
+
+== 3. SQL injection, draft PR #44 (GET /gate-test: a query-string value concatenated into ExecuteSqlRaw)
+   First version (inline concatenation) didn't compile: EF Core analyzer EF1003, warnings are errors. The test
+   builds the SQL text in a variable first, so the code compiles and CodeQL is what has to catch it.
+   CI run 48894222035, job "Analyze (csharp)":
+      ##[error]cs/sql-injection (security severity 8.8): src/Scraper.Api/Program.cs:147
+   ok    Analyze (csharp)                                failure
+   ok    secrets, dependencies, Analyze (javascript-typescript | actions)   success
+   ok    build-test, web, e2e, docker                    skipped (never started)
+   ok    code-scanning alert on the PR                   cs/sql-injection, high, src/Scraper.Api/Program.cs:147
+   ok    PR merge state                                  BLOCKED
+   Closed without merging; branch deleted.
+
+PASS: 4 of 4 gates blocked the change.
