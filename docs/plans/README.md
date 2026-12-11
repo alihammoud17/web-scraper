@@ -39,7 +39,7 @@ to the new numbers.
 | | P15c Live re-crawl | ✅ done (PR #23) | [2026-12-09-p15c-live-recrawl.md](2026-12-09-p15c-live-recrawl.md) |
 | | P16a Chunking | ✅ done (PRs #24, #25) | [2026-12-10-p16a-chunking.md](2026-12-10-p16a-chunking.md) |
 | | P16b Embedding jobs | ✅ done (PRs #28, #29, #30, #31) | [2026-12-10-p16b-embedding-jobs.md](2026-12-10-p16b-embedding-jobs.md) |
-| | P17 Hybrid search | ✅ done (PRs #33, #34; part 2 in review) | [2026-12-11-p17-hybrid-search.md](2026-12-11-p17-hybrid-search.md) |
+| | P17 Hybrid search | ✅ done (PRs #33, #34, #35) | [2026-12-11-p17-hybrid-search.md](2026-12-11-p17-hybrid-search.md) |
 | | P18a `POST /ask` | ⏳ planned | none yet |
 | | P18b Ask page | ⏳ planned | none yet |
 | **M8 Evaluation** | P19 Evaluation (incl. prompt-injection checks) | ⏳ planned | none yet |

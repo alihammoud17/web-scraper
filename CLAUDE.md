@@ -245,7 +245,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P15c: Live re-crawl of the three sites (Artifact Hub's view counter blocked in the browser)
   - [x] P16a: Chunking (handles out of the text, emails masked)
   - [x] P16b: Embedding jobs (re-indexing, dead letters of both kinds, chunk `tsvector`; PRs #28–#31)
-  - [x] P17: Hybrid search (`GET /search/hybrid`; query jobs by request-reply; PRs #33, #34 and part 2)
+  - [x] P17: Hybrid search (`GET /search/hybrid`; query jobs by request-reply; PRs #33, #34, #35)
   - [ ] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap)
   - [ ] P18b: Ask page
 - **M8 Evaluation**
