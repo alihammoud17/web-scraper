@@ -37,7 +37,7 @@ under about 1,000 changed lines takes a letter (P15a, P15b, …).
 | | P15b pgvector & model plumbing | ✅ done (PRs #20, #22) | [2026-12-07-p15b-pgvector-model-plumbing.md](2026-12-07-p15b-pgvector-model-plumbing.md) |
 | | P15c Live re-crawl | ✅ done (PR #23) | [2026-12-09-p15c-live-recrawl.md](2026-12-09-p15c-live-recrawl.md) |
 | | P16a Chunking | ✅ done (PRs #24, #25) | [2026-12-10-p16a-chunking.md](2026-12-10-p16a-chunking.md) |
-| | P16b Embedding jobs | ✅ done (PRs #28, #29, #30 and PR 3) | [2026-12-10-p16b-embedding-jobs.md](2026-12-10-p16b-embedding-jobs.md) |
+| | P16b Embedding jobs | ✅ done (PRs #28, #29, #30, #31) | [2026-12-10-p16b-embedding-jobs.md](2026-12-10-p16b-embedding-jobs.md) |
 | | P17 Hybrid search | ⏳ planned | none yet |
 | | P18a `POST /ask` | ⏳ planned | none yet |
 | | P18b Ask page | ⏳ planned | none yet |

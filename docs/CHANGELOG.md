@@ -11,6 +11,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+## [P16b · M7] Embedding jobs: 2026-12-11 (PRs #28, #29, #30, #31)
+
 ### Added
 - **P16b plan** ([`docs/plans/2026-12-10-p16b-embedding-jobs.md`](plans/2026-12-10-p16b-embedding-jobs.md), M7):
   embedding jobs and re-indexing, delivered in three PRs to stay under the size limit (PR 1: embedding jobs after the
@@ -44,6 +46,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   table test.
 
 ### Changed
+- **P16b closed out:** its entries moved under `[P16b · M7]`. The plan index, the plan file, `docs/STATUS.md` and
+  `CLAUDE.md` carry the PR numbers.
 - **`GET /dlq` items** (P16b PR 3): `DeadLetterResponse` gains `kind` and `documentVersionId`; `taskId` and
   `crawlJobId` are null for an index job. OpenAPI snapshot and web types regenerated.
 - **`RabbitMqTaskQueue`'s confirmed-channel code moved to `RabbitMqPublisher`** (P16b), shared with the new

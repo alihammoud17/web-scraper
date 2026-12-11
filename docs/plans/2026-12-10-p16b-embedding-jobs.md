@@ -336,4 +336,10 @@ Generated files (migration designers, snapshot, `openapi.json`, `schema.d.ts`) a
   - **Tests:** `RetryDeadLetterTests` (+2), `PostgresIndexingTests` (+4: record, upsert and retry once; the CHECK; the
     chunk vector through the view, stemmed; Ollama down to the row), `ModelTests` (the new natural key), `DlqTests`
     (index entry listed with no task, 202 then 409, the fake index queue gets attempt 1), the web table's first test.
+- **2026-12-11: Closed out.**
+  - Merged as four PRs: #28 (the plan), #29 (embedding jobs), #30 (`--reindex`, the measurement and the batch limit)
+    and #31 (dead letters of both kinds and the chunk `tsvector`). Each stayed under the size limit, and CI passed on
+    all four (#29's first e2e run failed on the runner's font packages; the re-run passed).
+  - #29 was first opened on the plan's branch; once #28 was squash-merged it was rebased onto `main` with the same
+    content.
 
