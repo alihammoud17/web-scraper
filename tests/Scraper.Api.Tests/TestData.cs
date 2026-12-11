@@ -126,6 +126,15 @@ public sealed class TestData(PostgresDatabase database)
         return (versionId, db.DeadLetterEntries.Single(d => d.DocumentVersionId == versionId).Id);
     }
 
+    /// <summary>A failed query job's dead letter (P17): the question, no site or URL. Returns the entry's id.</summary>
+    public async Task<Guid> QueryDeadLetterAsync(string question, string error, DateTimeOffset at)
+    {
+        var job = new QueryEmbeddingJob(Guid.CreateVersion7(), question, at);
+        await using var db = database.CreateContext();
+        await new PostgresCrawlStore(db).RecordQueryDeadLetterAsync(new QueryDeadLetterNotice(job, error), at, CancellationToken.None);
+        return db.DeadLetterEntries.Single(d => d.QueryId == job.Id).Id;
+    }
+
     /// <summary>
     /// Crawls <paramref name="url"/> once more (a new job) and stores the content through the real store, as a worker does:
     /// a new version when the content changed. Returns the document's id.

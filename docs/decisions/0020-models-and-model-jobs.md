@@ -104,3 +104,8 @@ dollars per million tokens:
   "purpose" above), `succeeded` (the "status") and `cache_hit` (a job's cache hits as one free row), next to the time,
   model, tokens, cost and duration. There is no shared rate limit on model calls yet: the `/ask` rate limit comes with
   P18a. Query-time request-reply is built in P17 (only its timeout setting, `ModelJobs__ReplyTimeoutSeconds`, exists).*
+- *Updated 2026-12-11 (P17 part 1, as built): the query-time job embeds the question only (`search_query:` prefix, one
+  `model_calls` row; questions aren't cached) and replies with the model and the vector; the API runs the searches. The
+  job carries its deadline (now + the reply timeout): a worker that takes it later drops it, so a slow queue never
+  fills `/dlq` with timeouts. A failed job sends an error reply at once (the API stops waiting) and becomes a `/dlq`
+  row of kind `Query`. Queue details in ADR 0012.*

@@ -191,6 +191,40 @@ public sealed class PostgresCrawlStoreTests(PostgresDatabase database) : IClassF
         Assert.Equal(CrawlTaskStatus.DeadLettered, await StatusAsync(task.Id)); // untouched
     }
 
+    [PostgresFact]
+    public async Task A_query_job_dead_letter_is_kept_once_with_its_question_and_is_not_retryable()
+    {
+        var job = new Application.Ai.QueryEmbeddingJob(Guid.CreateVersion7(), "how do I use withCredentials?", Now);
+
+        await Store().RecordQueryDeadLetterAsync(new QueryDeadLetterNotice(job, "HttpRequestException: refused"), Now, CancellationToken.None);
+        await Store().RecordQueryDeadLetterAsync(new QueryDeadLetterNotice(job, "second copy"), Now.AddMinutes(1), CancellationToken.None);
+
+        await using var db = database.CreateContext();
+        var entry = await db.DeadLetterEntries.AsNoTracking().SingleAsync(d => d.QueryId == job.Id);
+        Assert.Equal((DeadLetterKind.Query, "how do I use withCredentials?", "HttpRequestException: refused", 1, (string?)null, (NormalizedUrl?)null, (Guid?)null),
+            (entry.Kind, entry.QueryText, entry.LastError, entry.AttemptCount, entry.SiteId, entry.Url, entry.CrawlTaskId));
+        Assert.IsType<RetryDeadLetterResult.NotRetryable>(await Store().ResetDeadLetterAsync(entry.Id, Now, CancellationToken.None));
+        Assert.Null((await db.DeadLetterEntries.AsNoTracking().SingleAsync(d => d.Id == entry.Id)).RetriedAt);
+    }
+
+    [PostgresFact]
+    public async Task A_query_dead_letter_with_a_task_or_a_crawl_entry_without_a_url_is_refused()
+    {
+        var (_, task) = await NewJobAsync("http://testsite:8080/query-check");
+
+        await using var db = database.CreateContext();
+        var withTask = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO dead_letter_entries (id, kind, crawl_task_id, query_id, query_text, last_error, attempt_count, dead_lettered_at)
+            VALUES ({Guid.CreateVersion7()}, 'Query', {task.Id}, {Guid.CreateVersion7()}, 'q', 'e', 1, now())
+            """));
+        var withoutUrl = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO dead_letter_entries (id, kind, crawl_task_id, site_id, last_error, attempt_count, dead_lettered_at)
+            VALUES ({Guid.CreateVersion7()}, 'Crawl', {task.Id}, 'testsite', 'e', 1, now())
+            """));
+        Assert.Equal("ck_dead_letter_entries_kind", withTask.ConstraintName);
+        Assert.Equal("ck_dead_letter_entries_kind", withoutUrl.ConstraintName);
+    }
+
     private async Task<Guid> DeadLetterIdAsync(Guid taskId)
     {
         await using var db = database.CreateContext();

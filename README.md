@@ -71,7 +71,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 
 ## Architecture
 
-*Current as of **P16b** (embedding jobs on the index queue, vectors in pgvector, dead letters of both kinds). The diagrams are updated with every plan that changes a
+*Current as of **P17** part 1 (query jobs: a worker embeds a search question for the API by request-reply; failed ones in the dead-letter list). The diagrams are updated with every plan that changes a
 component; plans are listed in [`docs/plans/`](docs/plans/README.md).*
 
 ### What runs (Docker Compose)
@@ -91,14 +91,14 @@ flowchart TB
 
     subgraph state["Shared state"]
         direction LR
-        mq[("RabbitMQ<br/>crawl.tasks · crawl.retry.* · crawl.dead<br/>index.tasks · index.retry.* · index.dead")]
+        mq[("RabbitMQ<br/>crawl.tasks · crawl.retry.* · crawl.dead<br/>index.tasks · index.retry.* · index.dead<br/>query.tasks · query.dead · query.reply.*")]
         redis[("Redis<br/>rate limits · seen URLs ·<br/>budgets · robots.txt cache")]
         pg[("PostgreSQL + pgvector<br/>jobs · tasks · pages · documents ·<br/>versions + search vector · blocks ·<br/>chunks · embeddings (HNSW) ·<br/>metrics · users · model_calls")]
     end
 
     subgraph workers["Workers × N"]
         direction LR
-        worker["Worker<br/>polite fetch · extract ·<br/>validate · version · chunk<br/>+ index jobs: embed chunks"]
+        worker["Worker<br/>polite fetch · extract ·<br/>validate · version · chunk<br/>+ index jobs: embed chunks<br/>+ query jobs: embed a question"]
         chromium["Headless Chromium<br/>Playwright, Browser sites only"]
         worker --- chromium
     end
@@ -137,6 +137,7 @@ flowchart TB
     autoscaler -->|"scale workers"| sock
     sock -.-> workers
     api -.->|"/autoscaler reads status"| redis
+    api <-.->|"query job · reply (request-reply)"| mq
     worker -.->|"embeddings (index jobs)"| ollama
     worker -.->|"answers (Phase 2 jobs)"| claude
 ```
@@ -161,7 +162,12 @@ job (7).
   chunks that aren't cached yet and stores the vectors in `embeddings` (pgvector, HNSW, cosine; ADR 0021). The cache key
   is (model, chunk hash), so unchanged text is never embedded twice. `worker --reindex` indexes what was stored before.
   An index job that gives up lands in `/dlq` beside the crawl tasks, and each chunk has a generated full-text vector for
-  hybrid search (P17).
+  hybrid search.
+- **Query-time model calls run on workers too** (ADR 0020): the API publishes a **query job** (embed this question) on
+  `query.tasks` with a correlation id and its own reply queue (`query.reply.<id>`, one per API instance, gone with it),
+  and waits up to `ModelJobs__ReplyTimeoutSeconds`. A worker embeds the question and replies with the vector. Query jobs
+  are never retried (the caller waits seconds); a failed one gets an error reply at once and lands in `/dlq` with its
+  question, and a job that reaches a worker after its deadline is dropped.
 
 ### How the code is organised (.NET projects)
 ```mermaid

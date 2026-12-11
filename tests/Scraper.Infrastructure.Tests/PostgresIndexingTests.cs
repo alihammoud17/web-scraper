@@ -115,7 +115,7 @@ public sealed class PostgresIndexingTests(PostgresDatabase database) : IClassFix
         await using var db = database.CreateContext();
         var entry = await db.DeadLetterEntries.AsNoTracking().SingleAsync(d => d.DocumentVersionId == versionId);
         Assert.Equal((DeadLetterKind.Index, null, "testsite", url, "gave up after 5 attempts: connection refused", 5),
-            (entry.Kind, entry.CrawlTaskId, entry.SiteId, entry.Url.Value, entry.LastError, entry.AttemptCount));
+            (entry.Kind, entry.CrawlTaskId, entry.SiteId, entry.Url?.Value, entry.LastError, entry.AttemptCount));
 
         var first = await Store().ResetDeadLetterAsync(entry.Id, T0.AddMinutes(2), CancellationToken.None);
         var second = await Store().ResetDeadLetterAsync(entry.Id, T0.AddMinutes(3), CancellationToken.None);

@@ -16,8 +16,19 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   hybrid retrieval and `GET /search/hybrid`, delivered in two PRs to stay under the size limit (part 1: query-time
   embedding jobs over RabbitMQ request-reply, with failed jobs in `/dlq`; part 2: keyword + vector search fused by RRF,
   the endpoint and its degraded keyword-only fallback).
+- **Query jobs by RabbitMQ request-reply** (P17 part 1 of 2, ADR 0020): the API's `RabbitMqQueryClient` (`IQueryEmbedder`)
+  publishes a question on `query.tasks` with a correlation id and its own reply queue (`query.reply.<id>`, exclusive,
+  auto-delete) and waits up to `ModelJobs__ReplyTimeoutSeconds`; the worker's `QueryJobConsumerService` runs `EmbedQuery`
+  (`search_query:` prefix, one `model_calls` row) and replies with the model and the vector. No retries: a failure gets an
+  error reply at once and is dead-lettered with its reason, and a job past its deadline is dropped. So the API can
+  embed a question without a model client; hybrid search uses it next.
+- **Failed query jobs in `/dlq`:** the recorder consumes `query.dead`; `GET /dlq` lists them with kind `Query` and the
+  question (`queryText`), and `POST /dlq/{id}/retry` answers 409 for them (nobody waits for the answer any more). The
+  dashboard's dead-letter list shows the question and no Retry button.
 
 ### Changed
+- **`DeadLetterResponse`:** `siteId` and `url` are nullable (null for a query job), and `queryText` is new. OpenAPI
+  snapshot and web types regenerated.
 - **The Phase 2 plan list is fixed** (docs sync, [`docs/plans/2026-12-11-phase-2-plan-sync.md`](plans/2026-12-11-phase-2-plan-sync.md),
   M7, no plan number): CLAUDE.md gains Phase 2 rule 10, and CLAUDE.md and `docs/plans/README.md` no longer say a split
   plan takes a new letter; a big plan becomes "part 1 of 2" PRs of the same plan. "Updated" notes record what was
@@ -25,6 +36,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   columns as built; no model rate limit until P18a; request-reply in P17), ADR 0021 (the separate `embeddings` cache
   table, per-batch transactions after the commit). Stale lines fixed in `docs/STATUS.md` (P15b, P15c rows) and
   manual-testing step 17 ("Nothing calls a model yet").
+
+### Database
+- **`AddQueryDeadLetters`:** `dead_letter_entries` gains `query_id` (unique, the natural key of a query entry; inserted
+  with `ON CONFLICT DO NOTHING`) and `query_text`; `site_id` and `url` become nullable; the kind CHECK now allows
+  `Query` (job id and question, no task or version) and still requires a site and URL for `Crawl` and `Index`.
 
 ## [P16b · M7] Embedding jobs: 2026-12-11 (PRs #28, #29, #30, #31)
 

@@ -46,6 +46,11 @@ and a site must never be hammered harder because something failed.
 - *Updated 2026-12-10 (P16b): `dead_letter_entries` holds both kinds: `kind` is `Crawl` (a `crawl_task_id`) or `Index`
   (a `document_version_id`), one of the two set (a CHECK). The recorder consumes `crawl.dead` and `index.dead`;
   `POST /dlq/{id}/retry` re-publishes an index job from attempt 1 on the index queue, with no crawl job to reopen.*
+- *Updated 2026-12-11 (P17): query jobs (query-time embedding, request-reply; ADR 0020) use a third instance with the
+  prefix `query` (`query.tasks`, `query.dlx`, `query.dead`) and **no retry tiers**: a delayed retry would answer nobody.
+  A failed query job is published to `query.dlx` with its error as `x-reason`, and recorded as a third kind of
+  `dead_letter_entries` row (`Query`: its job id and question, no task, version, site or URL). It can't be retried
+  (409). Replies go to a per-API-instance reply queue (`query.reply.<id>`, exclusive, auto-delete), not persistent work.*
 - We run one RabbitMQ node, so quorum queues give no replication here; we still use them for durability, the
   delivery limit and at-least-once dead-lettering. A production setup would run three nodes.
 

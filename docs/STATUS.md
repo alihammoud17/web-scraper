@@ -47,7 +47,7 @@ the report. How to check each feature by hand: [`manual-testing.md`](manual-test
 ## What is not done yet
 
 - **Phase 2 (RAG):**
-  - **To build:** hybrid search, `POST /ask` and the Ask page (M7); the evaluation (M8); the report, data dump and video, and re-ranking as a bonus (M9).
+  - **To build:** hybrid search (P17 in progress: the query jobs by request-reply are built), `POST /ask` and the Ask page (M7); the evaluation (M8); the report, data dump and video, and re-ranking as a bonus (M9).
   - **Which sites:** only those that pass the Phase 2 compliance gate in [`compliance/sites.md`](compliance/sites.md)
     feed it.
   - **Plans:** [`plans/README.md`](plans/README.md).

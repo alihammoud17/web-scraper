@@ -156,9 +156,26 @@ public sealed class PostgresCrawlStore(ScraperDbContext db) : ICrawlStore
             """, cancellationToken);
     }
 
+    public Task RecordQueryDeadLetterAsync(QueryDeadLetterNotice notice, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(notice);
+        // A query job runs once (no retries), so a second copy of the same job's dead letter changes nothing.
+        return db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO dead_letter_entries (id, kind, query_id, query_text, last_error, attempt_count, dead_lettered_at, retried_at)
+            VALUES ({Guid.CreateVersion7()}, {nameof(DeadLetterKind.Query)}, {notice.Job.Id}, {notice.Job.Text}, {notice.Reason}, 1, {at}, NULL)
+            ON CONFLICT (query_id) DO NOTHING
+            """, cancellationToken);
+    }
+
     public async Task<RetryDeadLetterResult> ResetDeadLetterAsync(Guid deadLetterId, DateTimeOffset at, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var kinds = await db.Database.SqlQuery<string>(
+            $"SELECT kind AS \"Value\" FROM dead_letter_entries WHERE id = {deadLetterId}").ToListAsync(cancellationToken);
+        if (kinds.SingleOrDefault() == nameof(DeadLetterKind.Query))
+        {
+            return new RetryDeadLetterResult.NotRetryable();
+        }
         var indexEntries = await db.Database.SqlQuery<IndexResetRow>($"""
             SELECT document_version_id AS version_id, retried_at AS retried_at
             FROM dead_letter_entries

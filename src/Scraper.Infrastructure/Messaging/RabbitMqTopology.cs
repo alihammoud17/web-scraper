@@ -12,6 +12,7 @@ namespace Scraper.Infrastructure.Messaging;
 /// crawl.dlx (fanout) --> crawl.dead (quorum)
 /// </code>
 /// Embedding jobs (P16b) use a second instance with the prefix "index": index.tasks, index.retry.*, index.dlx, index.dead.
+/// Query jobs (P17) use a third, "query": query.tasks, query.dlx, query.dead, and no retry tiers (the caller waits seconds).
 /// </summary>
 public sealed class RabbitMqTopology(string prefix = "crawl")
 {
@@ -22,6 +23,9 @@ public sealed class RabbitMqTopology(string prefix = "crawl")
 
     /// <summary>The DI key and queue prefix of the index topology (embedding jobs, ADR 0020).</summary>
     public const string IndexKey = "index";
+
+    /// <summary>The DI key and queue prefix of the query topology (query-time embedding jobs, request-reply, P17).</summary>
+    public const string QueryKey = "query";
 
     public string WorkExchange => prefix;
 

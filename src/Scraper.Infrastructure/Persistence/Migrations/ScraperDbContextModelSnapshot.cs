@@ -568,18 +568,24 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("last_error");
 
+                    b.Property<Guid?>("QueryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("query_id");
+
+                    b.Property<string>("QueryText")
+                        .HasColumnType("text")
+                        .HasColumnName("query_text");
+
                     b.Property<DateTimeOffset?>("RetriedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("retried_at");
 
                     b.Property<string>("SiteId")
-                        .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("site_id");
 
                     b.Property<string>("Url")
-                        .IsRequired()
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("url");
@@ -595,12 +601,16 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_dead_letter_entries_document_version_id");
 
+                    b.HasIndex("QueryId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_dead_letter_entries_query_id");
+
                     b.HasIndex("SiteId")
                         .HasDatabaseName("ix_dead_letter_entries_site_id");
 
                     b.ToTable("dead_letter_entries", null, t =>
                         {
-                            t.HasCheckConstraint("ck_dead_letter_entries_kind", "(kind = 'Crawl' AND crawl_task_id IS NOT NULL AND document_version_id IS NULL) OR (kind = 'Index' AND document_version_id IS NOT NULL AND crawl_task_id IS NULL)");
+                            t.HasCheckConstraint("ck_dead_letter_entries_kind", "(kind = 'Crawl' AND crawl_task_id IS NOT NULL AND document_version_id IS NULL AND query_id IS NULL AND site_id IS NOT NULL AND url IS NOT NULL) OR (kind = 'Index' AND document_version_id IS NOT NULL AND crawl_task_id IS NULL AND query_id IS NULL AND site_id IS NOT NULL AND url IS NOT NULL) OR (kind = 'Query' AND query_id IS NOT NULL AND query_text IS NOT NULL AND crawl_task_id IS NULL AND document_version_id IS NULL)");
                         });
                 });
 
@@ -1169,7 +1179,6 @@ namespace Scraper.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_dead_letter_entries_sites_site_id");
                 });
 

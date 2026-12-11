@@ -16,6 +16,7 @@ builder.Services.AddCrawler(builder.Configuration);
 builder.Services.AddBrowserFetching(builder.Configuration); // only Browser sites use it; Chromium starts on first use
 builder.Services.AddModels(builder.Configuration); // chat + embedding clients, every call in model_calls (ADR 0020)
 builder.Services.AddScoped<IndexVersion>(); // index jobs: embed a new version's chunks (P16b)
+builder.Services.AddScoped<EmbedQuery>(); // query jobs: embed a search question for the API (P17)
 builder.Services.AddScoped<ChunkBackfill>();
 builder.Services.AddScoped<IndexBackfill>();
 
@@ -32,6 +33,7 @@ if (args.Contains("--reindex"))
 builder.Services.AddHostedService<HeartbeatService>();
 builder.Services.AddHostedService<CrawlTaskConsumerService>();
 builder.Services.AddHostedService<IndexJobConsumerService>();
+builder.Services.AddHostedService<QueryJobConsumerService>();
 builder.Services.AddHostedService<DeadLetterRecorderService>();
 builder.Services.AddHostedService<FetchProbeService>();
 
