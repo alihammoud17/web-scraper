@@ -1,5 +1,6 @@
 using Scraper.Api.Auth;
 using Scraper.Api.Queries;
+using Scraper.Application.Search;
 using Scraper.Contracts;
 
 namespace Scraper.Api;
@@ -40,9 +41,9 @@ public static class SearchEndpoints
         {
             errors["q"] = ["Required: the question or words to search for."];
         }
-        if (top is < 1 or > HybridSearchQueries.PerList)
+        if (top is < 1 or > IChunkRetriever.PerList)
         {
-            errors["top"] = [$"Must be between 1 and {HybridSearchQueries.PerList}."];
+            errors["top"] = [$"Must be between 1 and {IChunkRetriever.PerList}."];
         }
         return errors.Count > 0
             ? Results.ValidationProblem(errors)

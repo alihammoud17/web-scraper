@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Scraper.Application.Search;
 using Scraper.Contracts;
 using Scraper.Infrastructure.Persistence;
 

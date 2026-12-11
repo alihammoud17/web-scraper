@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace Scraper.Api;
+namespace Scraper.Application.Search;
 
 /// <summary>
 /// Turns a <c>ts_headline</c> fragment into safe HTML. PostgreSQL marks the matches with two control characters that

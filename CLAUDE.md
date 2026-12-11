@@ -56,7 +56,8 @@ src/Scraper.Application             crawl ports (IFetcher, IBrowserFetcher, …)
                                     Content/Chunking/ (P16a): StructureChunker, SentenceWindowChunker, DocumentChunks (both), ChunkText
                                     (limits, token estimate, email and mention masks, embedding input)
                                     Scaling/: AutoscalePolicy (pure), AutoscalerOptions, ports IAutoscalerLog, IAutoscalerStatusReader, IWorkQueueStats
-                                    Search/ (P17): RankFusion (RRF, k = 60, pure), RankedChunk
+                                    Search/ (P17): RankFusion (RRF, k = 60, pure), RankedChunk; IChunkRetriever (P18a port: hybrid
+                                    candidates for /search/hybrid and /ask), RetrievedChunk (text, snippet, licence), Snippets (safe HTML)
                                     Ai/: IModelCallLedger, ModelPrices (unknown → null), LedgerChatClient / LedgerEmbeddingGenerator
                                     (every model call → one model_calls row), ModelJobOptions (API reply timeout),
                                     IndexVersion (P16b: embed a version's uncached chunks in batches of 32), IIndexQueue, IEmbeddingStore,
@@ -69,6 +70,7 @@ src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, 
                                     instance, timeout → null); Persistence/Stores/: PostgresCrawlStore
                                     Persistence/Stores/PostgresModelCallLedger (model_calls, ON CONFLICT (id) DO NOTHING, own transaction)
                                     Persistence/Stores/PostgresEmbeddingStore (embeddings: pgvector, outside the EF model, real[]::vector);
+                                    Persistence/PostgresChunkRetriever (P17's hybrid SQL + chunk text + the document_licences view);
                                     Persistence/ChunkBackfill + IndexBackfill (worker --reindex)
                                     Content/: AngleSharpHtmlCleaner, JenkinsIoExtractor, JenkinsCommunityExtractor, ArtifactHubExtractor (rendered DOM), TestSiteExtractor
                                     Scaling/: RedisAutoscalerLog (autoscaler:status, autoscaler:decisions)
@@ -246,7 +248,8 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P16a: Chunking (handles out of the text, emails masked)
   - [x] P16b: Embedding jobs (re-indexing, dead letters of both kinds, chunk `tsvector`; PRs #28–#31)
   - [x] P17: Hybrid search (`GET /search/hybrid`; query jobs by request-reply; PRs #33, #34, #35)
-  - [ ] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap)
+  - [ ] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap; three PRs: licences and retrieval,
+    answer jobs, the endpoint)
   - [ ] P18b: Ask page
 - **M8 Evaluation**
   - [ ] P19: Evaluation (including three prompt-injection checks)

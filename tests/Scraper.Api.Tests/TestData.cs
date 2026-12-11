@@ -155,9 +155,11 @@ public sealed class TestData(PostgresDatabase database)
     /// a new version when the content changed. Returns the document's id.
     /// </summary>
     public async Task<Guid> DocumentAsync(
-        string siteId, string url, string title, IReadOnlyList<Block> blocks, DateTimeOffset at, ContentMetrics? metrics = null)
+        string siteId, string url, string title, IReadOnlyList<Block> blocks, DateTimeOffset at, ContentMetrics? metrics = null,
+        SiteFields? fields = null)
     {
-        var candidate = new DocumentCandidate(siteId, NormalizedUrl.Create(url), DocumentKind.Page, title, null, new TestSiteFields(), blocks, metrics, at);
+        var candidate = new DocumentCandidate(
+            siteId, NormalizedUrl.Create(url), DocumentKind.Page, title, null, fields ?? new TestSiteFields(), blocks, metrics, at);
         var valid = new DocumentValidator().Validate(candidate) as ValidationResult.Valid
             ?? throw new InvalidOperationException("Test document is invalid.");
         await CompleteAsync(siteId, url, at, TaskOutcome.Succeeded, 200, new TaskContent.Document(valid.Document));

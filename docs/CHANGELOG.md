@@ -38,6 +38,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   updated; manual-testing step 20 now uses the endpoint.
 
 ### Changed
+- **Hybrid retrieval moved to Infrastructure** (P18a part 1 of 3): `PostgresChunkRetriever` behind the `IChunkRetriever`
+  port, so the worker that will answer `/ask` (part 2) runs the same SQL as `/search/hybrid`, which answers as before.
+  Each candidate also carries its chunk text and its document's licence. `Snippets` moved from the API to
+  `Scraper.Application.Search` (the SQL needs its options; the worker will build the same safe snippets).
+- **P18a delivered in three PRs instead of two:** the worker side alone came to about 1,530 changed lines, so it is split
+  into licences and retrieval (part 1) and answer jobs (part 2); the endpoint is part 3.
 - **`DeadLetterResponse`:** `siteId` and `url` are nullable (null for a query job), and `queryText` is new. OpenAPI
   snapshot and web types regenerated.
 - **The Phase 2 plan list is fixed** (docs sync, [`docs/plans/2026-12-11-phase-2-plan-sync.md`](plans/2026-12-11-phase-2-plan-sync.md),
@@ -49,6 +55,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   manual-testing step 17 ("Nothing calls a model yet").
 
 ### Database
+- **`artifacthub_repository_licences` and the view `document_licences`** (migration `AddRepositoryLicences`, P18a part 1):
+  the checked repository licences copied from `docs/compliance/artifacthub-repository-licences.csv` (a test keeps them
+  equal), and a licence for every document's current version: jenkins.io CC BY-SA 4.0; Artifact Hub the package's own,
+  else its repository's, else none; the forum "No licence stated: short quotes only"; other sites none. `/ask` will cite
+  it, and never send a document without one to a model (compliance gate point 3).
 - **`AddQueryDeadLetters`:** `dead_letter_entries` gains `query_id` (unique, the natural key of a query entry; inserted
   with `ON CONFLICT DO NOTHING`) and `query_text`; `site_id` and `url` become nullable; the kind CHECK now allows
   `Query` (job id and question, no task or version) and still requires a site and URL for `Crawl` and `Index`.
