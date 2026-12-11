@@ -1,6 +1,6 @@
 # Manual testing
 
-Hands-on checks for everything built so far (current as of **P17** part 1, query jobs by request-reply; plan numbers are explained in
+Hands-on checks for everything built so far (current as of **P17**, hybrid search; plan numbers are explained in
 [`docs/plans/README.md`](plans/README.md)). Each step says **what it shows**, the **commands**, **what you should see**,
 and **why** it works that way, so you can follow what's happening and not just copy commands.
 
@@ -29,7 +29,7 @@ expected.
 | [17](#17-models-and-the-cost-ledger-p15b) | Phase 2 plumbing: pgvector, Ollama, the worker's model clients, the `model_calls` ledger |
 | [18](#18-chunks-p16a) | Phase 2 chunks: two chunkers, handles and emails kept out of the text, the `current_chunks` view |
 | [19](#19-embedding-jobs-p16b) | Phase 2 embeddings: index jobs after the commit, the embedding cache, `worker --reindex`, Ollama down → retries → `/dlq` → retry, the chunk search vector |
-| [20](#20-query-jobs-request-reply-p17) | Phase 2 query jobs: a worker embeds a question and replies by RabbitMQ request-reply; Ollama down → error reply and a `/dlq` row |
+| [20](#20-hybrid-search-p17) | Phase 2 hybrid search: keyword + vector rankings fused by RRF; the question embedded on a worker by request-reply; Ollama down or no worker → keyword only, degraded; a failed query job in `/dlq` |
 
 Before step 11.3 (live sites), check Artifact Hub for an announced maintenance window, and never crawl during one.
 
@@ -1215,52 +1215,65 @@ where search_vector @@ plainto_tsquery('english', 'kubernetes agents') limit 5; 
 - **The chunk vector is a generated column:** PostgreSQL fills it for existing rows and new ones, so the store never
   writes it, and it covers exactly the text the embedding covers.
 
-## 20. Query jobs: request-reply (P17)
-**Shows:** a search question is embedded on a worker, never in the API (ADR 0020). The API publishes a **query job** on
-`query.tasks` with a correlation id and its reply queue; a worker embeds the question (`search_query:` prefix, one
-`model_calls` row) and replies. Nothing in the API calls it yet (hybrid search comes next), so this step plays the
-API's part through RabbitMQ's management API.
+## 20. Hybrid search (P17)
+**Shows:** `GET /search/hybrid` ranks the chunks of current versions twice, by keyword and by meaning, and fuses the
+two rankings by reciprocal rank (RRF, k = 60). The question is embedded on a worker, never in the API (ADR 0020): the API
+publishes a **query job** on `query.tasks` with a correlation id and its reply queue, a worker embeds the question
+(`search_query:` prefix, one `model_calls` row) and replies with the vector. Needs embedded chunks (step 19).
 
 ```bash
-RMQ="$RABBITMQ_USER:$RABBITMQ_PASSWORD"   # from .env
-docker compose logs worker | grep "Consuming query.tasks"            # every worker consumes the query queue
-curl -s -u "$RMQ" -X PUT -H 'content-type: application/json' localhost:15672/api/queues/%2F/check-reply -d '{"durable":true}'
-ask() { python3 -c 'import json,sys,uuid,datetime as d
-i=str(uuid.uuid4()); t=(d.datetime.now(d.timezone.utc)+d.timedelta(seconds=60)).isoformat()
-print(json.dumps({"properties":{"correlation_id":i,"reply_to":"check-reply"},"routing_key":"task","payload_encoding":"string",
-  "payload":json.dumps({"id":i,"text":sys.argv[1],"deadline":t})}))' "$1" |
-  curl -s -u "$RMQ" -H 'content-type: application/json' localhost:15672/api/exchanges/%2F/query/publish -d @-; }
-replies() { curl -s -u "$RMQ" -H 'content-type: application/json' localhost:15672/api/queues/%2F/check-reply/get \
-  -d '{"count":5,"ackmode":"ack_requeue_false","encoding":"auto"}' |
-  jq '.[] | {correlation: .properties.correlation_id, reply: (.payload | fromjson | {model, dimensions: (.vector // [] | length), error})}'; }
-ask "how do I use withCredentials in a Jenkinsfile?"; sleep 5; replies
-# { "correlation": "…", "reply": { "model": "nomic-embed-text", "dimensions": 768, "error": null } }
+docker compose logs worker | grep "Consuming query.tasks"   # every worker consumes the query queue
+curl -s -H "Authorization: Bearer $VIEWER" "localhost:8080/search/hybrid?q=how%20do%20I%20use%20withCredentials%20in%20a%20pipeline&site=jenkins-io&top=5" |
+  jq '{degraded, hits: [.hits[] | {url, headingPath, keywordRank, vectorDistance, score}]}'
+# { "degraded": false, "hits": [ { "url": "https://www.jenkins.io/doc/book/pipeline/jenkinsfile/",
+#     "headingPath": ["Using a Jenkinsfile", "Working with your Jenkinsfile", "Handling credentials", …],
+#     "keywordRank": 0.0123, "vectorDistance": 0.2608, "score": 0.0325 }, … ] }
 ```
 ```sql
 select kind, model, input_tokens, duration_ms from model_calls order by called_at desc limit 1;   -- Embed | nomic-embed-text | 20 | …
 ```
-**Ollama down:**
+- **`score`** is the sum of `1 / (60 + position)` over the two rankings (20 each). A chunk both found beats one only
+  one found; ties go to the smaller distance, then the chunk id. `keywordRank` is null when the chunk has no word of the
+  question; `vectorDistance` is the cosine distance (0 = same direction). `snippet` marks the matched words.
+- Without `site`, every site is searched. `top` is 1–20 (default 10); a missing `q` or a `top` outside that is a 400.
+
+**Ollama down: degraded at once, and a `/dlq` row:**
 ```bash
 docker compose stop ollama
-ask "pipeline with a docker agent"; sleep 10; replies
-# { "correlation": "…", "reply": { "model": null, "dimensions": 0, "error": "HttpRequestException: …" } }
+curl -s -H "Authorization: Bearer $VIEWER" "localhost:8080/search/hybrid?q=docker%20agent%20pipeline&site=jenkins-io&top=3" |
+  jq '{degraded, hits: [.hits[] | {url, vectorDistance}]}'
+# { "degraded": true, "hits": [ { "url": "https://www.jenkins.io/doc/book/pipeline/docker/", "vectorDistance": null }, … ] }   in about 0.1 s
 curl -s -H "Authorization: Bearer $ADMIN" "localhost:8080/dlq?pageSize=5" | jq '.items[] | select(.kind == "Query") | {queryText, siteId, url, lastError}'
-# { "queryText": "pipeline with a docker agent", "siteId": null, "url": null, "lastError": "HttpRequestException: …" }
+# { "queryText": "docker agent pipeline", "siteId": null, "url": null, "lastError": "HttpRequestException: …" }
 curl -s -o /dev/null -w "%{http_code}\n" -X POST -H "Authorization: Bearer $ADMIN" localhost:8080/dlq/<id>/retry   # 409: not retryable
 docker compose start ollama
-curl -s -u "$RMQ" -X DELETE localhost:15672/api/queues/%2F/check-reply
 ```
 The dashboard's dead-letter list shows the entry as "Query job" with its question and no Retry button.
 
+**No worker: degraded after the timeout:**
+```bash
+docker compose stop autoscaler worker
+time curl -s -H "Authorization: Bearer $VIEWER" "localhost:8080/search/hybrid?q=kubernetes%20agents&top=3" | jq .degraded
+# true, after ModelJobs__ReplyTimeoutSeconds (30 s by default)
+docker compose start worker autoscaler
+docker compose logs worker | grep "after its deadline"   # the waiting job is dropped when a worker takes it
+```
+
 **Why:**
 - **The API never calls a model** (ADR 0020): the key, the SDKs and the ledger stay on the workers. The worker only
-  embeds the question; the API runs the searches itself.
+  embeds the question; the API runs the searches itself, in one SQL statement with both rankings.
+- **Two rankings, fused by position:** `ts_rank` and cosine distance have different scales, so RRF uses positions only.
+  Keyword search ORs the question's words (AND would find nothing for most questions); vector search catches chunks
+  that say the same thing in other words.
+- **Current chunks only** (`current_chunks`: current versions, pages not removed), and only the heading-path chunker:
+  the sentence windows repeat the same text (the evaluation compares the two).
+- **An exact vector scan, not the HNSW index:** filtering the index's nearest neighbours by site and current version
+  afterwards could return fewer than 20; the scan covers about 3,900 chunks in about 60 ms.
 - **One reply queue per API instance** (`query.reply.<id>`, exclusive, auto-delete): replies find the instance that
-  asked, and the queue disappears with it. A reply that comes after the API stopped waiting is dropped; a reply to an
-  instance that is gone can't be routed, and the worker logs it and moves on.
-- **No retries for query jobs:** a delayed retry would answer nobody. A failure gets an error reply at once (the API
-  doesn't wait out its timeout) and a `/dlq` row with the question, which is why `site_id` and `url` are nullable there
-  (a CHECK keeps them required for crawl and index entries). A query entry can't be retried: search again.
+  asked, and the queue disappears with it. A late reply is dropped.
+- **No retries for query jobs:** a delayed retry would answer nobody. A failure gets an error reply at once (no waiting
+  out the timeout) and a `/dlq` row with the question, which is why `site_id` and `url` are nullable there (a CHECK keeps
+  them required for crawl and index entries). A query entry can't be retried: search again.
 - **The deadline is in the message,** not a broker TTL: a job that reaches a worker too late is dropped quietly, while a
   TTL would dead-letter it and fill `/dlq` with timeouts that aren't failures.
 

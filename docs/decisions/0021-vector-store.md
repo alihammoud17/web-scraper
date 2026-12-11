@@ -35,3 +35,7 @@ writes are `INSERT … ON CONFLICT` on a natural key (ADR 0010).
   vector by joining on the hash and model, so one vector serves every chunk with that text. The table is hand-written
   SQL outside the EF model (no pgvector client package). Writes are `INSERT … ON CONFLICT DO NOTHING` in one short
   transaction per batch, after the version has committed (ADR 0020), not in the version's transaction.*
+- *Updated 2026-12-11 (P17): hybrid search doesn't use the HNSW index. It filters by site, current version and chunker,
+  and the index's approximate nearest neighbours, filtered afterwards, could return fewer than the 20 it asks for; an
+  exact scan of the about 3,900 current heading-path chunks takes about 60 ms. The index stays for unfiltered searches,
+  and a filtered index scan (pgvector's iterative scans) is the step if the corpus grows.*

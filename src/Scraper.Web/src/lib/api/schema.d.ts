@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/search/hybrid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hybrid search over the chunks of current documents, best first: the top 20 by keyword (any word of q) and the top 20 by meaning (the question embedded on a worker), fused by reciprocal rank (k = 60). Each hit has its URL, heading path, snippet, keyword rank, vector distance and fused score. If no worker embeds q within the reply timeout, the hits are keyword only and degraded is true. */
+        get: operations["HybridSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sites": {
         parameters: {
             query?: never;
@@ -472,6 +489,27 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        HybridSearchHit: {
+            /** Format: uuid */
+            chunkId: string;
+            /** Format: uuid */
+            documentId: string;
+            siteId: string;
+            url: string;
+            title: string;
+            headingPath: string[];
+            snippet: string;
+            /** Format: double */
+            keywordRank: null | number;
+            /** Format: double */
+            vectorDistance: null | number;
+            /** Format: double */
+            score: number;
+        };
+        HybridSearchResponse: {
+            degraded: boolean;
+            hits: components["schemas"]["HybridSearchHit"][];
+        };
         JsonElement: unknown;
         MetricsDto: {
             /** Format: date-time */
@@ -771,6 +809,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PagedResponseOfSearchHit"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Missing, invalid or expired token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The token's role may not call this endpoint. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HybridSearch: {
+        parameters: {
+            query?: {
+                q?: string;
+                site?: string;
+                top?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HybridSearchResponse"];
                 };
             };
             /** @description Bad Request */

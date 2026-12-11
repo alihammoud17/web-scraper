@@ -30,6 +30,7 @@ P15a–P21). Its decisions are recorded:
 | Phase 2 plumbing | PostgreSQL with pgvector. The worker's model clients: Claude Haiku 5.5 for answers and `nomic-embed-text` on Ollama (in Compose, on the CPU) for embeddings, checked at startup. The `model_calls` cost ledger records every call. The first model calls are P16b's embedding jobs | P15b | ADRs 0020, 0021 |
 | Chunking | Every new version is cut into chunks in the same transaction, by two chunkers (by heading path, the default; and sentence windows for the evaluation). Tables split only between rows; forum handles are metadata, never chunk text; emails are masked. Retrieval reads the `current_chunks` view. Versions stored before P16a get their chunks from `worker --reindex` (P16b) | P16a (PRs #24, #25) | ADR 0019 |
 | Embeddings | Each new version's chunks are embedded by a queued index job after the commit (`nomic-embed-text` on Ollama), on its own queue with the crawl queue's retry rules. Vectors in pgvector (HNSW, cosine), cached by (model, chunk hash), every call in `model_calls`. `worker --reindex` indexes the versions stored before. An index job that gives up is a `/dlq` row (kind `Index`), retried from the API or the dashboard. Chunks carry a generated full-text vector (GIN) for hybrid search | P16b (PRs #28–#31) | ADRs 0020, 0021 |
+| Hybrid search | `GET /search/hybrid`: keyword and vector rankings over the chunks of current versions, fused by reciprocal rank (k = 60), with a site filter. The question is embedded on a worker by RabbitMQ request-reply (the API never calls a model); without a reply in time the search is keyword only, marked degraded, and a failed query job is a `/dlq` row (kind `Query`) | P17 (PRs #33, #34 and part 2) | ADRs 0016, 0020, 0021 |
 | Live re-crawl | The three sites re-crawled on the Phase 2 stack (2026-12-09), every check passing: the content P16a chunked and P16b embedded. Counts below. Artifact Hub's new robots.txt rule (its view counter) is blocked in the worker's browser | P15c | none |
 
 **Live re-crawl, 2026-12-09** (`scripts/demo-live-sites.sh`, 4 workers, fresh database), next to P12's crawl of 2026-12-02:
@@ -47,7 +48,7 @@ the report. How to check each feature by hand: [`manual-testing.md`](manual-test
 ## What is not done yet
 
 - **Phase 2 (RAG):**
-  - **To build:** hybrid search (P17 in progress: the query jobs by request-reply are built), `POST /ask` and the Ask page (M7); the evaluation (M8); the report, data dump and video, and re-ranking as a bonus (M9).
+  - **To build:** `POST /ask` and the Ask page (M7); the evaluation (M8); the report, data dump and video, and re-ranking as a bonus (M9).
   - **Which sites:** only those that pass the Phase 2 compliance gate in [`compliance/sites.md`](compliance/sites.md)
     feed it.
   - **Plans:** [`plans/README.md`](plans/README.md).

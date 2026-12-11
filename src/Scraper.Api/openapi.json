@@ -214,6 +214,72 @@
         ]
       }
     },
+    "/search/hybrid": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Hybrid search over the chunks of current documents, best first: the top 20 by keyword (any word of q) and the top 20 by meaning (the question embedded on a worker), fused by reciprocal rank (k = 60). Each hit has its URL, heading path, snippet, keyword rank, vector distance and fused score. If no worker embeds q within the reply timeout, the hits are keyword only and degraded is true.",
+        "operationId": "HybridSearch",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "site",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "top",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HybridSearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token."
+          },
+          "403": {
+            "description": "The token's role may not call this endpoint."
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/sites": {
       "get": {
         "tags": [
@@ -1718,6 +1784,85 @@
               "items": {
                 "type": "string"
               }
+            }
+          }
+        }
+      },
+      "HybridSearchHit": {
+        "required": [
+          "chunkId",
+          "documentId",
+          "siteId",
+          "url",
+          "title",
+          "headingPath",
+          "snippet",
+          "keywordRank",
+          "vectorDistance",
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "chunkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "siteId": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "headingPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "keywordRank": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "vectorDistance": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "score": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "HybridSearchResponse": {
+        "required": [
+          "degraded",
+          "hits"
+        ],
+        "type": "object",
+        "properties": {
+          "degraded": {
+            "type": "boolean"
+          },
+          "hits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HybridSearchHit"
             }
           }
         }

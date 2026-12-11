@@ -31,6 +31,9 @@ public sealed class ApiFactory(string? postgres = null, string signingKey = ApiF
     /// <summary>Index jobs a <c>/dlq</c> retry publishes instead of sending them to RabbitMQ.</summary>
     public InMemoryIndexQueue IndexQueue { get; } = new();
 
+    /// <summary>What a worker would reply to <c>/search/hybrid</c>'s query job (null: no reply in time, a degraded search).</summary>
+    public FakeQueryEmbedder Embedder { get; } = new();
+
     /// <summary>What <c>GET /autoscaler</c> reads instead of Redis.</summary>
     public FakeAutoscalerStatus Autoscaler { get; } = new();
 
@@ -56,6 +59,7 @@ public sealed class ApiFactory(string? postgres = null, string signingKey = ApiF
             services.AddSingleton<ISeenUrlStore, NothingSeen>();
             services.AddSingleton<ICrawlBudget, UnlimitedBudget>();
             services.AddSingleton<IAutoscalerStatusReader>(Autoscaler);
+            services.AddSingleton<IQueryEmbedder>(Embedder);
         });
         builder.UseSetting("ConnectionStrings:Postgres", postgres ?? "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none");
         builder.UseSetting("ConnectionStrings:Redis", "127.0.0.1:1");
@@ -98,6 +102,20 @@ public sealed class InMemoryQueue : ITaskQueue
             Published.Enqueue(message);
         }
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>Answers query jobs in place of RabbitMQ and a worker: <see cref="Reply"/>, or null (no reply in time).</summary>
+public sealed class FakeQueryEmbedder : IQueryEmbedder
+{
+    public QueryEmbedding? Reply { get; set; }
+
+    public ConcurrentQueue<string> Questions { get; } = new();
+
+    public Task<QueryEmbedding?> EmbedAsync(string text, CancellationToken cancellationToken)
+    {
+        Questions.Enqueue(text);
+        return Task.FromResult(Reply);
     }
 }
 

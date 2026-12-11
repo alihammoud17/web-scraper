@@ -6,7 +6,7 @@
 - **Goal:** a viewer searches the current chunks with keyword + vector retrieval fused by RRF; the question is embedded
   by a worker over RabbitMQ request-reply (ADR 0020); when no reply comes in time the API answers keyword-only, marked
   as degraded.
-- **Status:** in-progress (part 1 of 2 done)
+- **Status:** done
 - **Approval:** approved in plan mode
 
 ## Context
@@ -115,13 +115,13 @@ Estimated ~1,750 changed lines without generated files, so: this plan in its own
       STATUS, plan index (in progress), CLAUDE.md layout.
 
 **Part 2 of 2: hybrid search**
-- [ ] 7. **Fusion:** `RankFusion.Merge` (Application/Search).
-- [ ] 8. **Retrieval:** `HybridSearchQueries` (keyword top 20, vector top 20, current `Structure` chunks, site filter,
+- [x] 7. **Fusion:** `RankFusion.Merge` (Application/Search).
+- [x] 8. **Retrieval:** `HybridSearchQueries` (keyword top 20, vector top 20, current `Structure` chunks, site filter,
       snippets; degraded keyword-only path).
-- [ ] 9. **Endpoint:** `GET /search/hybrid` (viewer), `HybridSearchResponse`/`HybridSearchHit`, OpenAPI snapshot,
+- [x] 9. **Endpoint:** `GET /search/hybrid` (viewer), `HybridSearchResponse`/`HybridSearchHit`, OpenAPI snapshot,
       `pnpm gen:api`, `scraper.http`.
-- [ ] 10. **Tests** (part 2, below).
-- [ ] 11. **Docs** (part 2): CHANGELOG, README requirements-map row + "current as of P17", manual-testing step,
+- [x] 10. **Tests** (part 2, below).
+- [x] 11. **Docs** (part 2): CHANGELOG, README requirements-map row + "current as of P17", manual-testing step,
       STATUS, plan index (done), CLAUDE.md M7 tick.
 
 ## Tests
@@ -202,3 +202,32 @@ P17"; manual-testing: new step (hybrid search, stop Ollama → degraded + `/dlq`
     stopped the reply carried the error, `/dlq` listed the question with a null site and URL, and its retry answered 409.
     A reply to a reply queue that doesn't exist was logged (`NO_ROUTE`) and the job acked. README architecture diagram
     rendered with the pinned mermaid-cli image.
+- **2026-12-11: Part 1 merged** (PR #34, after the plan's #33). CI's first run on #33 failed in
+  `RabbitMqConsumerTests.A_graceful_stop_finishes_and_acks_the_in_flight_message`, a test that had also failed on `main`
+  before (a docs-only PR, so not caused by it); the re-run passed. Cause found: `RabbitMqConsumer` records the in-flight
+  task only after the handler has started, so a stop at that moment doesn't wait for it (the message is redelivered,
+  not lost). A one-line fix is proposed for its own PR, not built here.
+- **2026-12-11: Part 2 of 2 implemented (hybrid search).**
+  - **`RankFusion.Merge(candidates, top)` takes the candidates with their positions** (`RankedChunk`: keyword position,
+    vector position, distance) instead of two lists: the SQL already numbers each ranking (`row_number`), so the C#
+    side only adds `1 / (60 + position)` and breaks ties. Same maths as planned.
+  - **Every candidate gets both scores where they exist:** `keywordRank` is null only when the chunk has no word of the
+    question (not merely outside the keyword top 20), and `vectorDistance` only when there is no vector (degraded, or
+    the chunk isn't embedded yet). Both are computed for at most 40 rows.
+  - **Degraded without a second SQL text:** without a vector the model parameter is `''`, so the vector ranking and the
+    distances join no embedding and the placeholder vector is never compared.
+  - **Tests:** the planned Postgres tests run through the API (`HybridSearchTests`, a fixture of documents written by
+    the real store and embedded with chosen vectors: fusion over both lists, site filter, current chunks only, removed
+    pages, another model's vectors, degraded, `top`, validation), with a `FakeQueryEmbedder` in `ApiFactory`;
+    `RankFusionTests` (6). Also `EndpointMatrix` (auth matrix and coverage guard) and `OpenApiTests`' list of
+    operations gain the endpoint.
+  - **Manual-testing step 20 rewritten** around the endpoint: part 1's management-API walkthrough no longer applies.
+  - **Measured** on the local stack (the 2026-12-09 crawl, embedded): 3,933 current Structure chunks; the exact vector
+    scan takes 59 ms (`EXPLAIN ANALYZE`); `/search/hybrid` answers in 0.12 s with a warm model (0.53 s for the first
+    call), 0.13 s degraded with Ollama stopped (error reply, plus a `/dlq` query row), and 30.0 s degraded with no
+    worker (the default timeout); once the workers were back, the waiting job was dropped as past its deadline. The
+    question "how do I use withCredentials in a pipeline" on jenkins-io ranks the Jenkinsfile page's "Handling
+    credentials" section first, found by both rankings.
+  - **Verified:** `dotnet build`, `dotnet format --verify-no-changes`, `dotnet test` with `SCRAPER_TEST_POSTGRES`,
+    `SCRAPER_TEST_RABBITMQ` and `SCRAPER_TEST_REDIS` (all pass; only the browser and paid/Ollama smoke tests skipped);
+    `pnpm typecheck`, `pnpm lint`, `pnpm test`; README diagram rendered with the pinned mermaid-cli image.

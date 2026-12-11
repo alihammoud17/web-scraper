@@ -109,3 +109,7 @@ dollars per million tokens:
   job carries its deadline (now + the reply timeout): a worker that takes it later drops it, so a slow queue never
   fills `/dlq` with timeouts. A failed job sends an error reply at once (the API stops waiting) and becomes a `/dlq`
   row of kind `Query`. Queue details in ADR 0012.*
+- *Updated 2026-12-11 (P17 part 2, as built): `GET /search/hybrid` uses that job; without a usable reply (a timeout, an
+  error reply, the broker down) it answers keyword-only hits with `degraded: true`. Measured on the local stack: about
+  0.1 s with a warm model, about 0.1 s degraded when Ollama is down (the error reply comes at once), 30 s degraded with
+  no worker (the default timeout).*

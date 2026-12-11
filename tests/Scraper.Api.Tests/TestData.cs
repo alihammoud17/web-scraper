@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Scraper.Application.Ai;
 using Scraper.Application.Content;
 using Scraper.Application.Crawling;
@@ -124,6 +125,20 @@ public sealed class TestData(PostgresDatabase database)
         await new PostgresCrawlStore(db).RecordIndexDeadLetterAsync(
             new IndexDeadLetterNotice(new IndexJobMessage(versionId, 5), error), at, CancellationToken.None);
         return (versionId, db.DeadLetterEntries.Single(d => d.DocumentVersionId == versionId).Id);
+    }
+
+    /// <summary>
+    /// Stores <paramref name="vector"/> as the <paramref name="model"/> embedding of every Structure chunk of the document's
+    /// current version, as an index job would (P17's hybrid search reads them).
+    /// </summary>
+    public async Task EmbedAsync(Guid documentId, string model, float[] vector)
+    {
+        await using var db = database.CreateContext();
+        var versionId = db.Documents.Single(d => d.Id == documentId).CurrentVersionId!.Value;
+        var hashes = db.Database.SqlQuery<string>($"""
+            SELECT content_hash AS "Value" FROM chunks WHERE document_version_id = {versionId} AND chunker = 'Structure'
+            """).ToList();
+        await new PostgresEmbeddingStore(db).SaveAsync(model, [.. hashes.Select(h => new ChunkEmbedding(h, vector))], CancellationToken.None);
     }
 
     /// <summary>A failed query job's dead letter (P17): the question, no site or URL. Returns the entry's id.</summary>

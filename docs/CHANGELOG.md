@@ -25,6 +25,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - **Failed query jobs in `/dlq`:** the recorder consumes `query.dead`; `GET /dlq` lists them with kind `Query` and the
   question (`queryText`), and `POST /dlq/{id}/retry` answers 409 for them (nobody waits for the answer any more). The
   dashboard's dead-letter list shows the question and no Retry button.
+- **`GET /search/hybrid?q=&site=&top=`** (viewer; P17 part 2 of 2): hybrid retrieval over the chunks of current versions
+  (`current_chunks`, the heading-path chunker). One SQL statement ranks them by keyword (chunk `tsvector`, the question's
+  stems ORed, `ts_rank`) and by meaning (cosine distance to the question's vector, an exact scan), 20 each; `RankFusion`
+  fuses them by reciprocal rank (k = 60; ties → smaller distance, then chunk id). Each hit has its URL, title, heading
+  path, safe-HTML snippet, keyword rank, vector distance and fused score. Without a reply in time (no worker, Ollama
+  down) the hits are keyword only and `degraded` is true. OpenAPI snapshot, web types and `scraper.http` (request 21)
+  updated; manual-testing step 20 now uses the endpoint.
 
 ### Changed
 - **`DeadLetterResponse`:** `siteId` and `url` are nullable (null for a query job), and `queryText` is new. OpenAPI
