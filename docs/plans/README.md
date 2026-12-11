@@ -14,8 +14,9 @@ to the new numbers.
 
 ## Index
 **Phase 1 closed on 2026-12-03:** every M1–M6 plan below is done and merged, and `main` is tagged `phase-1`.
-**Phase 2** (plain RAG, ADR 0019) continues the numbering from P15 in milestones M7–M9. A plan split into PRs of
-under about 1,000 changed lines takes a letter (P15a, P15b, …).
+**Phase 2** (plain RAG, ADR 0019) continues the numbering from P15 in milestones M7–M9. **Its plan list is fixed**
+(the rows below, letters included). A plan too big for one PR of under about 1,000 changed lines is delivered as
+"part 1 of 2" PRs of the same plan (as P16b's three PRs), never as a new number or letter.
 
 | Milestone | Plan | Status | File |
 |---|---|---|---|
@@ -45,6 +46,9 @@ under about 1,000 changed lines takes a letter (P15a, P15b, …).
 | **M9 Phase 2 delivery** | P20 Report, data dump & video | ⏳ planned | none yet |
 | | P21 Re-ranking (bonus) | ⏳ planned | none yet |
 
+**Unnumbered docs plan:** [2026-12-11-phase-2-plan-sync.md](2026-12-11-phase-2-plan-sync.md) (M7, ✅ done)
+syncs the docs with this fixed list and records where ADRs 0019–0021 differ from the merged code.
+
 **Renumbering (2026-11-29):** the theme switch became its own plan, P8, so the later plans moved up by one (JS rendering
 P8 → P9, API P9 → P10, Web UI P10 → P11, Benchmark P11 → P12, Report P12 → P13, Autoscaling P13 → P14). Earlier plans keep
 their text; references to the old numbers in them mean the plans as they were then.
@@ -58,8 +62,9 @@ P1 and P2 were carried out before plans were saved as files. Their record is:
   compliance notes), all on 2026-11-23, and the CHANGELOG section `[P2 · M1] Skeleton: 2026-11-23`.
 
 ## Rules for new plans
-- File name: `YYYY-MM-DD-pN-<slug>.md` (e.g. `2026-11-29-p7-processing-versioning.md`); a plan split into parts adds a
-  letter (`2026-12-07-p15a-phase-2-decisions.md`). Existing file names stay as they are.
+- File name: `YYYY-MM-DD-pN-<slug>.md` (e.g. `2026-11-29-p7-processing-versioning.md`). Letters
+  (`2026-12-07-p15a-phase-2-decisions.md`) exist only for the plans in the fixed list above; a big plan is split into
+  PRs of the same plan, never a new letter. Existing file names stay as they are.
 - The header has a milestone line right after the date:
   ```markdown
   - **Date:** YYYY-MM-DD

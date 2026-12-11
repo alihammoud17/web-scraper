@@ -1047,8 +1047,8 @@ scripts/demo-autoscale.sh
 
 ## 17. Models and the cost ledger (P15b)
 **Shows:** the Phase 2 plumbing (ADRs 0020, 0021): PostgreSQL with pgvector, Ollama with the embedding model, the
-worker's model clients checked at startup, and the `model_calls` table. Nothing calls a model yet: the embedding and
-answer jobs come with the next plans.
+worker's model clients checked at startup, and the `model_calls` table. The embedding jobs that fill it are step 19 (P16b);
+the answer calls come with `/ask` (P18a).
 
 **Coming from an older stack:** the database image changed from `postgres:17-alpine` to `pgvector/pgvector:pg17`, and
 the old data volume isn't reused. Start fresh once (this deletes all data, including the pulled models):
