@@ -6,9 +6,151 @@ on:
     branches: [main]
   pull_request:
 
+# Least privilege: every job only reads the repository unless it says otherwise (CodeQL uploads its results).
+permissions:
+  contents: read
+
+# A new push to a pull request cancels that PR's older run; runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Security gates first (ADR 0022): secrets, dependencies and CodeQL run in parallel, and no build, test or image job
+# starts unless all three pass. Every action is pinned to a commit SHA (Dependabot keeps them current).
 jobs:
-  build-test:
+  # gitleaks over the commits of the PR or push, default rules minus data/sample/ (.gitleaks.toml).
+  secrets:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # gitleaks-action lists a pull request's commits
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Scan for secrets
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          # No PR comments: the job stays read-only, and the finding is in the job log and summary.
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
+  # Known vulnerabilities in third-party packages, high or critical. CodeQL only reads our own code.
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      # Only what the PR adds or changes (NuGet, npm, actions), from GitHub's dependency graph.
+      - name: Dependency review
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        with:
+          fail-on-severity: high
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+
+      # The whole graph, transitive packages included. The command exits 0 even when it finds something, so the
+      # step reads its report and fails on a High or Critical row.
+      - name: Vulnerable NuGet packages
+        run: |
+          dotnet restore
+          dotnet list package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
+          if grep -Eq '^ +>.* (High|Critical) ' vulnerable.txt; then
+            echo "::error::NuGet packages with High or Critical vulnerabilities (see the report above)."
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          package_json_file: src/Scraper.Web/package.json
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: src/Scraper.Web/.nvmrc
+
+      - name: Vulnerable npm packages
+        working-directory: src/Scraper.Web
+        run: pnpm audit --prod --audit-level high
+
+  # CodeQL on our own code: C# (a real build with the SDK from global.json), the web UI's TypeScript and the
+  # workflows themselves. Results go to Security > Code scanning; the last step fails the job on the same threshold
+  # as the main branch's code-scanning rule, so a finding stops the CI instead of only blocking the merge.
+  codeql:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+          - language: actions
+            build-mode: none
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      - if: matrix.language == 'csharp'
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+
+      - name: Build (CodeQL watches it)
+        if: matrix.language == 'csharp'
+        run: dotnet build DistributedScraper.slnx -c Release
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:${{ matrix.language }}
+          output: ${{ runner.temp }}/codeql-results
+
+      # Security alerts of medium severity or higher (security-severity >= 4.0) and error-level alerts fail the job.
+      # A false positive is excluded in the code (or a query filter), never by dismissing it in the UI: the results
+      # file does not know about dismissals.
+      - name: Fail on medium or higher security alerts and on errors
+        shell: bash
+        run: |
+          jq -r '
+            .runs[] as $run
+            | ([$run.tool.driver.rules[]?, $run.tool.extensions[]?.rules[]?] | map({key: .id, value: .}) | from_entries) as $rules
+            | $run.results[]?
+            | select((.suppressions // []) | length == 0)
+            | (.ruleId // .rule.id) as $id
+            | ($rules[$id] // {}) as $rule
+            | (($rule.properties["security-severity"] // "0") | tonumber) as $sev
+            | (.level // $rule.defaultConfiguration.level // "warning") as $level
+            | select($sev >= 4.0 or $level == "error")
+            | "\($id) (\(if $sev > 0 then "security severity \($sev)" else $level end)): \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)"
+          ' "$RUNNER_TEMP"/codeql-results/*.sarif > findings.txt
+          if [ -s findings.txt ]; then
+            while read -r line; do echo "::error title=CodeQL::$line"; done < findings.txt
+            exit 1
+          fi
+          echo "No medium or higher security alerts and no errors."
+
+  build-test:
+    needs: [secrets, dependencies, codeql]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Real Redis, Postgres and RabbitMQ for the [RedisFact] / [PostgresFact] / [RabbitFact] integration tests
     # (Lua token bucket, ON CONFLICT upserts, quorum queues, TTL tiers, dead-lettering, redelivery).
     services:
@@ -48,10 +190,10 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       # Installs exactly the SDK pinned in global.json, so CI and local builds match.
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
 
@@ -79,18 +221,20 @@ jobs:
 
   # The Next.js web UI (P11): Node and pnpm from the versions pinned in src/Scraper.Web (.nvmrc, packageManager).
   web:
+    needs: [secrets, dependencies, codeql]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: src/Scraper.Web
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
         with:
           package_json_file: src/Scraper.Web/package.json
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version-file: src/Scraper.Web/.nvmrc
           cache: pnpm
@@ -128,13 +272,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
         with:
           package_json_file: src/Scraper.Web/package.json
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version-file: src/Scraper.Web/.nvmrc
           cache: pnpm
@@ -167,7 +311,7 @@ jobs:
 
       - name: Upload the Playwright report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report
           path: |
@@ -176,11 +320,13 @@ jobs:
           if-no-files-found: ignore
 
   docker:
+    needs: [secrets, dependencies, codeql]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       # The placeholders are enough to validate the file and build the images; nothing is deployed.
       - name: Create .env from the example

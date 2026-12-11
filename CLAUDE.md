@@ -119,7 +119,7 @@ tests/*                             xUnit test projects; tests/Scraper.Api.Tests
                                     OpenAPI, every endpoint, search); its fakes replace RabbitMQ and Redis
 scraper.http                        API walkthrough for the video (VS Code REST Client; passwords via {{$dotenv}})
 prompts/ask-v1.md                   the /ask system prompt (P18a), compiled into Scraper.Application; Dockerfiles copy prompts/
-docs/decisions                      ADRs 0001–0021
+docs/decisions                      ADRs 0001–0022 (0022: CI security gates and branch rules)
 docs/report                         P13 report: report.md (→ report.pdf), diagrams/*.mmd → img/*.png, evidence/ (demo outputs), video-script.md
 docs/benchmark                      P12 scaling benchmark: raw results.csv, summary.csv, stats.csv, environment, chart, analysis
 data/sample                         P12 sample export: <site>.json (blocks, links, versions, metrics, attribution) + licence notice
@@ -268,6 +268,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
 
 ## Commands
 `dotnet build` · `dotnet test` · `dotnet format --verify-no-changes` ·
+`main` takes pull requests only (ADR 0022: security gates run before the CI; never push to `main`) ·
 `docker compose up --build` · `docker compose stop autoscaler && docker compose up -d --scale worker=4 worker` (pin a count) · `docker compose down -v`
 Web (in `src/Scraper.Web`, Node 26 + pnpm 12.25.1): `pnpm install` · `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm build` ·
 `pnpm check:bundle` (after build) · `pnpm e2e` (stack running; `pnpm exec playwright install chromium` once) · `SCREENSHOTS=1 pnpm e2e screenshots`

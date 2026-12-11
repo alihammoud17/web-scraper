@@ -46,9 +46,9 @@ list with section references.
 | API with authentication, and search | JWT roles `admin` and `viewer`; PostgreSQL full-text search with snippets | [`openapi.json`](src/Scraper.Api/openapi.json); [`tests/Scraper.Api.Tests`](tests/Scraper.Api.Tests) (every endpoint × role); ADRs [0008](docs/decisions/0008-auth-jwt.md), [0016](docs/decisions/0016-full-text-search.md) |
 | Web UI | Next.js: dashboard, search, document pages with a diff between versions | [`docs/screenshots/`](docs/screenshots/); end-to-end tests in [`src/Scraper.Web/e2e/`](src/Scraper.Web/e2e/); [ADR 0017](docs/decisions/0017-ui-nextjs.md) |
 | Benchmark with 1, 2 and 4 workers | 585 pages: 37.3 s, 17.8 s and 8.7 s (4.3× with 4 workers); where the gains stop and why | [`docs/benchmark/`](docs/benchmark/README.md) |
-| Technology choices with alternatives | One decision record per choice | [`docs/decisions/`](docs/decisions/) (ADRs 0001–0021) |
+| Technology choices with alternatives | One decision record per choice | [`docs/decisions/`](docs/decisions/) (ADRs 0001–0022) |
 | Compliance per site, sample data with licences | Dated robots.txt, terms and licence checks; content without a licence is exported as metadata and links only | [`docs/compliance/sites.md`](docs/compliance/sites.md); [`data/sample/`](data/sample/) |
-| One-command start, CI | Docker Compose; GitHub Actions runs format, build, all tests, end-to-end tests and image builds | [`docker-compose.yml`](docker-compose.yml); [`ci.yml`](.github/workflows/ci.yml) |
+| One-command start, CI | Docker Compose; GitHub Actions runs security checks first (secrets, vulnerable dependencies, CodeQL), then format, build, all tests, end-to-end tests and image builds; `main` takes pull requests only | [`docker-compose.yml`](docker-compose.yml); [`ci.yml`](.github/workflows/ci.yml); [ADR 0022](docs/decisions/0022-ci-security-gates.md) |
 | Report and video | Report built from Markdown and Mermaid; the video is recorded after Phase 2 | [`docs/report/report.pdf`](docs/report/report.pdf); [video script](docs/report/video-script.md) |
 | RAG (Phase 2): chunks from structured content | Each new version is cut into chunks from its blocks, by heading path (and as sentence windows for comparison); tables split only between rows; forum handles kept out of the text; emails masked | [manual testing, step 18](docs/manual-testing.md#18-chunks-p16a); `ChunkingFixtureTests`; [ADR 0019](docs/decisions/0019-phase-2-scope.md) |
 | RAG (Phase 2): embeddings | Each new version's chunks are embedded by a queued job after the commit (`nomic-embed-text` on Ollama), cached by (model, chunk hash), stored in pgvector with an HNSW index; every call in `model_calls`; `worker --reindex` for stored versions; an index job that gives up is a `/dlq` row like a crawl task's | [manual testing, step 19](docs/manual-testing.md#19-embedding-jobs-p16b); `IndexVersionTests`, `PostgresIndexingTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
@@ -330,9 +330,11 @@ service containers, and Chromium installed for the browser tests):
 | `SCRAPER_TEST_ANTHROPIC` | smoke test: one real Claude Haiku call (under $0.0001, one paid ledger row); not in CI | `1`, plus `ANTHROPIC_API_KEY` |
 | `SCRAPER_TEST_BROWSER` | the Playwright fetcher in a real headless Chromium, against TestSite's `/js` pages served in the test process | `1`, after installing the Chromium build of this Playwright version once: `pwsh tests/Scraper.Infrastructure.Browser.Tests/bin/Debug/net10.0/playwright.ps1 install chromium` (without PowerShell: `.playwright/node/<platform>/node .playwright/package/cli.js install chromium` in that folder) |
 
-CI (GitHub Actions) runs on pushes to `main` and on pull requests: the format check, build and all .NET tests; the web UI's
-lint, typecheck, unit tests, build, bundle check and generated types; the end-to-end tests against the whole compose
-stack; and the Docker image builds.
+CI (GitHub Actions) runs on pushes to `main` and on pull requests. First the security checks: secrets (gitleaks),
+vulnerable NuGet and npm packages, and CodeQL (C#, TypeScript, the workflows). Only if they pass: the format check, build
+and all .NET tests; the web UI's lint, typecheck, unit tests, build, bundle check and generated types; the end-to-end
+tests against the whole compose stack; and the Docker image builds. `main` accepts pull requests only, with every check
+passing ([ADR 0022](docs/decisions/0022-ci-security-gates.md)).
 
 ## Manual testing
 
@@ -395,7 +397,7 @@ Resources) limits how far scaling can go; `environment.txt` records it.
 |---|---|
 | [`docs/STATUS.md`](docs/STATUS.md) | What is done, what is next, and where each part is documented |
 | [`docs/manual-testing.md`](docs/manual-testing.md) | Hands-on checks for every feature, with commands, expected output and diagrams |
-| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0021) |
+| [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0022) |
 | [`docs/benchmark/`](docs/benchmark/) | The scaling benchmark: results, chart, analysis |
 | [`data/sample/`](data/sample/) | Sample export: cleaned documents per site as JSON, with licence notices |
 | [`docs/report/`](docs/report/) | The report (`report.md` → `report.pdf`), its diagrams, the captured demo evidence and the video script |
