@@ -89,6 +89,10 @@ services:
       <<: [*dotnet-env, *auth-env]
       # How long the API waits for a worker's reply to a query-time model job (ADR 0020; used from P17).
       ModelJobs__ReplyTimeoutSeconds: ${MODEL_REPLY_TIMEOUT_SECONDS:-30}
+      # POST /ask's limits (P18a): questions per user a minute, question length, daily model budget (USD, from model_calls).
+      Ask__RequestsPerMinute: ${ASK_REQUESTS_PER_MINUTE:-5}
+      Ask__MaxQuestionChars: ${ASK_MAX_QUESTION_CHARS:-500}
+      Ask__DailyCostCapUsd: ${ASK_DAILY_COST_CAP_USD:-1.00}
     ports:
       - "8080:8080"
     depends_on: &app-deps

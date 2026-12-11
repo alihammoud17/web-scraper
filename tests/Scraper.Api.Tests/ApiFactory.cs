@@ -34,6 +34,9 @@ public sealed class ApiFactory(string? postgres = null, string signingKey = ApiF
     /// <summary>What a worker would reply to <c>/search/hybrid</c>'s query job (null: no reply in time, a degraded search).</summary>
     public FakeQueryEmbedder Embedder { get; } = new();
 
+    /// <summary>What a worker would reply to <c>POST /ask</c>'s ask job (null: no reply in time).</summary>
+    public FakeAnswerClient Answers { get; } = new();
+
     /// <summary>What <c>GET /autoscaler</c> reads instead of Redis.</summary>
     public FakeAutoscalerStatus Autoscaler { get; } = new();
 
@@ -60,6 +63,7 @@ public sealed class ApiFactory(string? postgres = null, string signingKey = ApiF
             services.AddSingleton<ICrawlBudget, UnlimitedBudget>();
             services.AddSingleton<IAutoscalerStatusReader>(Autoscaler);
             services.AddSingleton<IQueryEmbedder>(Embedder);
+            services.AddSingleton<IAnswerClient>(Answers);
         });
         builder.UseSetting("ConnectionStrings:Postgres", postgres ?? "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none");
         builder.UseSetting("ConnectionStrings:Redis", "127.0.0.1:1");
@@ -115,6 +119,20 @@ public sealed class FakeQueryEmbedder : IQueryEmbedder
     public Task<QueryEmbedding?> EmbedAsync(string text, CancellationToken cancellationToken)
     {
         Questions.Enqueue(text);
+        return Task.FromResult(Reply);
+    }
+}
+
+/// <summary>Answers ask jobs in place of RabbitMQ and a worker: <see cref="Reply"/>, or null (no reply in time).</summary>
+public sealed class FakeAnswerClient : IAnswerClient
+{
+    public AskReply? Reply { get; set; }
+
+    public ConcurrentQueue<(string Question, string? Site)> Questions { get; } = new();
+
+    public Task<AskReply?> AskAsync(string question, string? site, CancellationToken cancellationToken)
+    {
+        Questions.Enqueue((question, site));
         return Task.FromResult(Reply);
     }
 }

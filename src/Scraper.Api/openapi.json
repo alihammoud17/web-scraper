@@ -280,6 +280,88 @@
         ]
       }
     },
+    "/ask": {
+      "post": {
+        "tags": [
+          "Ask"
+        ],
+        "summary": "Answers a Jenkins or CI/CD question from the crawled documents, citing them as [n]. A worker retrieves excerpts (hybrid search, licensed documents only) and asks the chat model; the server checks every citation. Status: grounded, unverified or refused. 429 when the user's questions a minute or the daily model budget are used up (Retry-After says when to try again), 504 when no worker answers in time, 502 when the answer failed.",
+        "operationId": "Ask",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token."
+          },
+          "403": {
+            "description": "The token's role may not call this endpoint."
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/sites": {
       "get": {
         "tags": [
@@ -1061,6 +1143,100 @@
   },
   "components": {
     "schemas": {
+      "AskCitation": {
+        "required": [
+          "number",
+          "documentId",
+          "siteId",
+          "url",
+          "title",
+          "headingPath",
+          "snippet",
+          "licence"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "siteId": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "headingPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "licence": {
+            "type": "string"
+          }
+        }
+      },
+      "AskRequest": {
+        "required": [
+          "question"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "site": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AskResponse": {
+        "required": [
+          "status",
+          "answer",
+          "citations",
+          "model",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AskCitation"
+            }
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "AutoscalerStatusResponse": {
         "required": [
           "state",
@@ -2397,6 +2573,9 @@
     },
     {
       "name": "Search"
+    },
+    {
+      "name": "Ask"
     },
     {
       "name": "Sites"

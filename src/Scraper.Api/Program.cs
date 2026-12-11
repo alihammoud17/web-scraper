@@ -1,7 +1,11 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 using Scraper.Api;
 using Scraper.Api.Auth;
@@ -65,6 +69,38 @@ builder.Services.AddOptions<ModelJobOptions>()
     .ValidateOnStart();
 builder.Services.AddSingleton<RabbitMqQueryClient>();
 builder.Services.AddSingleton<IQueryEmbedder>(provider => provider.GetRequiredService<RabbitMqQueryClient>());
+// POST /ask (P18a): a worker answers by the same request-reply; the API checks the limits first.
+builder.Services.AddSingleton<IAnswerClient>(provider => provider.GetRequiredService<RabbitMqQueryClient>());
+builder.Services.AddScoped<DailyCost>();
+builder.Services.AddOptions<AskOptions>()
+    .Bind(builder.Configuration.GetSection(AskOptions.Section))
+    .Validate(options => options.RequestsPerMinute > 0, "Ask__RequestsPerMinute must be greater than 0.")
+    .Validate(options => options.MaxQuestionChars > 0, "Ask__MaxQuestionChars must be greater than 0.")
+    .Validate(options => options.DailyCostCapUsd >= 0, "Ask__DailyCostCapUsd must not be negative.")
+    .ValidateOnStart();
+// A fixed window of a minute per user, in memory (one API instance in Compose). Rejected: 429, Retry-After, a problem.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(AskEndpoints.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.Identity?.Name ?? string.Empty,
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = context.RequestServices.GetRequiredService<IOptions<AskOptions>>().Value.RequestsPerMinute,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        }));
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        var limit = context.HttpContext.RequestServices.GetRequiredService<IOptions<AskOptions>>().Value.RequestsPerMinute;
+        var wait = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter) ? retryAfter : TimeSpan.FromMinutes(1);
+        context.HttpContext.Response.Headers.RetryAfter = AskEndpoints.Seconds(wait);
+        await Results.Problem(
+            statusCode: StatusCodes.Status429TooManyRequests, title: "Too many questions",
+            detail: string.Create(CultureInfo.InvariantCulture, $"At most {limit} questions a minute; try again in {AskEndpoints.Seconds(wait)} s."))
+            .ExecuteAsync(context.HttpContext);
+    };
+});
 
 var app = builder.Build();
 
@@ -85,6 +121,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // Exposed in every environment, without a token, so the API can be explored in the Docker demo (/openapi/v1.json,
 // /scalar): Scalar needs the document to offer its "Authorize" field for the bearer token.
@@ -97,6 +134,7 @@ app.MapCrawls();
 app.MapPages();
 app.MapDocuments();
 app.MapSearch();
+app.MapAsk();
 app.MapSites();
 app.MapDlq();
 app.MapAutoscaler();

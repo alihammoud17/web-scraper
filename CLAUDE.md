@@ -66,12 +66,13 @@ src/Scraper.Application             crawl ports (IFetcher, IBrowserFetcher, …)
                                     P18a: AnswerQuestion (embed, retrieve, licensed only, distance gate 0.33, SourceMix, one chat call
                                     without tools or thinking, CitationCheck), AskPrompt (prompts/ask-v1.md embedded, delimited untrusted
                                     excerpts), AskJob (AMQP type "ask" on query.tasks) / AskReply / AskAnswer / AskStatus / AskCitationData,
-                                    AskOptions
+                                    AskOptions (worker: MaxOutputTokens; API: RequestsPerMinute, MaxQuestionChars, DailyCostCapUsd),
+                                    IAnswerClient (request-reply port of POST /ask)
 src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, migrations, snake_case), Redis, RabbitMQ; AddInfrastructure()
                                     Crawling/: HttpFetcher, Redis rate limiter (token-bucket.lua), seen set, budget, robots cache, link extractor
                                     Messaging/: RabbitMQ topology (prefixes "crawl", "index" and "query"), consumer, RabbitMqPublisher (confirmed),
                                     RabbitMqTaskQueue, RabbitMqIndexQueue, RabbitMqQueryClient (API: request-reply, a reply queue per
-                                    instance, timeout → null); Persistence/Stores/: PostgresCrawlStore
+                                    instance, timeout → null; EmbedAsync and AskAsync); Persistence/Stores/: PostgresCrawlStore
                                     Persistence/Stores/PostgresModelCallLedger (model_calls, ON CONFLICT (id) DO NOTHING, own transaction)
                                     Persistence/Stores/PostgresEmbeddingStore (embeddings: pgvector, outside the EF model, real[]::vector);
                                     Persistence/PostgresChunkRetriever (P17's hybrid SQL + chunk text + the document_licences view);
@@ -82,11 +83,12 @@ src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, 
 src/Scraper.Infrastructure.Ai       P15b, ADR 0020: AddModels() (worker): AiOptions + AiOptionsValidator (names the bad Ai__* setting),
                                     IChatClient on Anthropic or Ollama, IEmbeddingGenerator on Ollama, both wrapped in the ledger; one "Models:" log line
 src/Scraper.Infrastructure.Browser  Playwright: PlaywrightBrowser (one Chromium + context per worker), PlaywrightFetcher, BrowserChallenge; AddBrowserFetching() (worker)
-src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token*, AutoscalerStatusResponse)
+src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token*, AutoscalerStatusResponse, Ask*)
 src/Scraper.Api                     minimal API: /health (anonymous, +queueLength), POST /auth/token (anonymous), POST /crawls (admin),
                                     GET /crawls, GET /crawls/{id} (viewer), POST /crawls/{id}/cancel (admin), GET /pages/{id}/raw (viewer),
                                     GET /documents, GET /documents/{id}, GET /documents/{id}/versions[/{number}], GET /documents/{id}/metrics,
                                     GET /search, GET /search/hybrid (P17: HybridSearchQueries, IQueryEmbedder; degraded = keyword only),
+                                    POST /ask (P18a: AskEndpoints, DailyCost, rate limiter "ask"; 429 / 502 / 504),
                                     GET /sites, GET /autoscaler (viewer); openapi.json = the committed contract (snapshot-tested),
                                     GET /dlq, POST /dlq/{id}/retry (admin);
                                     --migrate-only (migrations + user seeding); fallback policy = signed in; Queries/ (reads), Paging
@@ -187,7 +189,8 @@ changelog lists the *what* across the project.
   worker models `Ai__Chat__Provider` (anthropic | ollama), `Ai__Chat__Model`, `Ai__Embedding__Model`,
   `Ai__Embedding__Dimensions`, `Ai__Ollama__Url`, `Ai__Anthropic__ApiKey` (secret, worker only; compose: `AI_*`,
   `ANTHROPIC_API_KEY`), API `ModelJobs__ReplyTimeoutSeconds` (compose: `MODEL_REPLY_TIMEOUT_SECONDS`), worker `Ask__MaxOutputTokens` (compose:
-  `ASK_MAX_OUTPUT_TOKENS`). Tests: `SCRAPER_TEST_REDIS`, `SCRAPER_TEST_POSTGRES`, `SCRAPER_TEST_RABBITMQ`,
+  `ASK_MAX_OUTPUT_TOKENS`), API `Ask__RequestsPerMinute`, `Ask__MaxQuestionChars`, `Ask__DailyCostCapUsd` (compose:
+  `ASK_REQUESTS_PER_MINUTE`, `ASK_MAX_QUESTION_CHARS`, `ASK_DAILY_COST_CAP_USD`). Tests: `SCRAPER_TEST_REDIS`, `SCRAPER_TEST_POSTGRES`, `SCRAPER_TEST_RABBITMQ`,
   `SCRAPER_TEST_BROWSER=1` (needs Chromium for the pinned Playwright version), opt-in smoke tests `SCRAPER_TEST_OLLAMA=1`
   (compose Ollama on localhost:11435) and `SCRAPER_TEST_ANTHROPIC=1` (with `ANTHROPIC_API_KEY`; one paid call).
 
@@ -254,8 +257,8 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P16a: Chunking (handles out of the text, emails masked)
   - [x] P16b: Embedding jobs (re-indexing, dead letters of both kinds, chunk `tsvector`; PRs #28–#31)
   - [x] P17: Hybrid search (`GET /search/hybrid`; query jobs by request-reply; PRs #33, #34, #35)
-  - [ ] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap; three PRs: licences and retrieval,
-    answer jobs, the endpoint; PR #37 = part 1)
+  - [x] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap; three PRs: licences and retrieval,
+    answer jobs, the endpoint; PRs #37, #38, part 3)
   - [ ] P18b: Ask page
 - **M8 Evaluation**
   - [ ] P19: Evaluation (including three prompt-injection checks)

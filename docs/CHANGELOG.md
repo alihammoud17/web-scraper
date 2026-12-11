@@ -12,6 +12,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **`POST /ask`** (viewer, P18a part 3 of 3): a cited answer from part 2's ask job, by the same request-reply as
+  `/search/hybrid` (`IAnswerClient`, `RabbitMqQueryClient.AskAsync`). Before publishing, the API checks the question
+  (at most 500 characters), a per-user fixed window (5 a minute, ASP.NET Core's rate limiter: 429 with `Retry-After`)
+  and the daily cost cap (today's `model_calls` cost, UTC: 429 until midnight). No reply in time is 504; a failed
+  answer is 502 without the worker's error (it stays in the logs and `/dlq`). Contracts `AskRequest`, `AskResponse`,
+  `AskCitation`; OpenAPI and the web UI's types regenerated; `scraper.http` requests 22 and 23.
 - **Ask jobs on the worker** (P18a part 2 of 3, ADR 0020): an `AskJob` on `query.tasks` (AMQP type `ask`) is answered
   by `AnswerQuestion`:
   - embed the question, hybrid retrieval (part 1's `IChunkRetriever`), and drop chunks without a licence;
@@ -79,6 +85,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `Query` (job id and question, no task or version) and still requires a site and URL for `Crawl` and `Index`.
 
 ### Configuration
+- **`ASK_REQUESTS_PER_MINUTE`, `ASK_MAX_QUESTION_CHARS`, `ASK_DAILY_COST_CAP_USD`** (API `Ask__*`, defaults 5, 500 and
+  1.00, P18a part 3): `/ask`'s rate limit, longest question and daily model budget in US dollars.
 - **`ASK_MAX_OUTPUT_TOKENS`** (worker `Ask__MaxOutputTokens`, default 600, P18a part 2): the most tokens an answer may
   use; one cut off at the limit is an error. The answer call runs without thinking: Haiku 5.5 thinks by default, and its
   thinking counts toward the limit. The API, worker and autoscaler Dockerfiles copy `prompts/` (Application embeds it).

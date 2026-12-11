@@ -106,3 +106,20 @@ GET {{api}}/documents
 # (no worker replied within ModelJobs__ReplyTimeoutSeconds).
 GET {{api}}/search/hybrid?q=how%20do%20I%20use%20withCredentials%20in%20a%20pipeline&site=jenkins-io&top=5
 Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+
+### 22. Ask: a cited answer, written on a worker (retrieval, one chat call, the server's citation check). "status" is
+# grounded, unverified or refused; each citation has the URL and licence from the database. 429 after 5 questions a
+# minute or once the daily model budget is spent (Retry-After), 504 when no worker answers in time.
+POST {{api}}/ask
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"question": "How do I use withCredentials in a Jenkins pipeline?"}
+
+### 23. Ask something the sources don't cover: refused by the distance gate, with no model call ("model": null)
+POST {{api}}/ask
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"question": "What is the capital of France?"}
+

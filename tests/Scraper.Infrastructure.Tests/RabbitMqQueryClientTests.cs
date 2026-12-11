@@ -111,6 +111,44 @@ public sealed class RabbitMqQueryClientTests : IAsyncLifetime
         await _rabbit.WaitForCountAsync(_rabbit.Topology.DeadLetterQueue, 1, TimeSpan.FromSeconds(10));
     }
 
+    [RabbitFact]
+    public async Task An_ask_job_has_the_ask_type_and_its_site_and_returns_the_worker_s_answer()
+    {
+        var answer = new AskAnswer(AskStatus.Grounded, "Use withCredentials [1].", [], "claude-haiku-5-5", "Every sentence cites one of the 6 excerpts sent ([1]).");
+        (AskJob Job, string? Type)? seen = null;
+        await StartRawWorkerAsync(delivery =>
+        {
+            seen = (RabbitMqQueryClient.DeserializeAskJob(delivery.Body), delivery.BasicProperties.Type);
+            return Task.FromResult<object?>(new AskReply(answer, null));
+        });
+
+        var reply = await Client().AskAsync("withCredentials?", "jenkins-io", CancellationToken.None);
+
+        Assert.Equal(AskStatus.Grounded, reply?.Answer?.Status);
+        Assert.Equal(answer.Text, reply?.Answer?.Text);
+        Assert.Equal(("withCredentials?", "jenkins-io", AskJob.MessageType), (seen?.Job.Text, seen?.Job.Site, seen?.Type));
+    }
+
+    [RabbitFact]
+    public async Task An_ask_error_reply_comes_back_as_an_error_at_once()
+    {
+        await StartRawWorkerAsync(_ => Task.FromResult<object?>(new AskReply(null, "HttpRequestException: refused")));
+        var clock = Stopwatch.StartNew();
+
+        var reply = await Client().AskAsync("jenkins", null, CancellationToken.None);
+
+        Assert.Equal((null, "HttpRequestException: refused"), (reply?.Answer, reply?.Error));
+        Assert.True(clock.Elapsed < Timeout, $"took {clock.Elapsed}");
+    }
+
+    [RabbitFact]
+    public async Task Without_a_worker_an_ask_is_null_after_the_timeout()
+    {
+        await DeclareAsync();
+
+        Assert.Null(await Client().AskAsync("jenkins", null, CancellationToken.None));
+    }
+
     public Task InitializeAsync() => Task.CompletedTask;
 
     public async Task DisposeAsync()
@@ -147,14 +185,18 @@ public sealed class RabbitMqQueryClientTests : IAsyncLifetime
     /// A fake worker on <c>query.tasks</c>: replies to the reply-to queue with the request's correlation id, or rejects the
     /// job when <paramref name="answer"/> returns null.
     /// </summary>
-    private async Task StartWorkerAsync(Func<QueryEmbeddingJob, IReadOnlyBasicProperties, Task<QueryEmbeddingReply?>> answer)
+    private Task StartWorkerAsync(Func<QueryEmbeddingJob, IReadOnlyBasicProperties, Task<QueryEmbeddingReply?>> answer) =>
+        StartRawWorkerAsync(async delivery => await answer(RabbitMqQueryClient.DeserializeJob(delivery.Body), delivery.BasicProperties));
+
+    /// <summary>The fake worker for any job: <paramref name="answer"/> sees the delivery and returns the reply (null: reject).</summary>
+    private async Task StartRawWorkerAsync(Func<BasicDeliverEventArgs, Task<object?>> answer)
     {
         var channel = await (await _rabbit.ConnectAsync()).CreateChannelAsync();
         await _rabbit.Topology.DeclareCoreAsync(channel, CancellationToken.None);
         var consumer = new AsyncEventingBasicConsumer(channel);
         consumer.ReceivedAsync += async (_, delivery) =>
         {
-            var reply = await answer(RabbitMqQueryClient.DeserializeJob(delivery.Body), delivery.BasicProperties);
+            var reply = await answer(delivery);
             if (reply is null)
             {
                 await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: false);
@@ -162,7 +204,8 @@ public sealed class RabbitMqQueryClientTests : IAsyncLifetime
             }
             var properties = new BasicProperties { CorrelationId = delivery.BasicProperties.CorrelationId };
             await channel.BasicPublishAsync(
-                string.Empty, delivery.BasicProperties.ReplyTo!, mandatory: false, properties, JsonSerializer.SerializeToUtf8Bytes(reply, JsonSerializerOptions.Web));
+                string.Empty, delivery.BasicProperties.ReplyTo!, mandatory: false, properties,
+                JsonSerializer.SerializeToUtf8Bytes(reply, reply.GetType(), JsonSerializerOptions.Web));
             await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false);
         };
         await channel.BasicConsumeAsync(_rabbit.Topology.WorkQueue, autoAck: false, consumer);
