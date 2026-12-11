@@ -6,7 +6,7 @@ using Scraper.Infrastructure.Messaging;
 namespace Scraper.Worker;
 
 /// <summary>
-/// Consumes <c>crawl.dead</c> and <c>index.dead</c> (P16b) and writes a <c>dead_letter_entries</c> row for every message,
+/// Consumes <c>crawl.dead</c>, <c>index.dead</c> (P16b) and <c>query.dead</c> (P17) and writes a <c>dead_letter_entries</c> row for every message,
 /// whichever way it got there: a worker gave up (reason in <c>x-reason</c>) or the broker dead-lettered it (delivery
 /// limit, rejection; reason in <c>x-death</c>). The table is the queryable list an operator retries from (ADR 0010,
 /// ADR 0012).
@@ -15,6 +15,7 @@ public sealed class DeadLetterRecorderService(
     RabbitMqConnection connection,
     RabbitMqTopology topology,
     [FromKeyedServices(RabbitMqTopology.IndexKey)] RabbitMqTopology indexTopology,
+    [FromKeyedServices(RabbitMqTopology.QueryKey)] RabbitMqTopology queryTopology,
     IServiceScopeFactory scopes,
     ILoggerFactory loggers) : BackgroundService
 {
@@ -23,20 +24,23 @@ public sealed class DeadLetterRecorderService(
     private readonly ILogger _logger = loggers.CreateLogger<DeadLetterRecorderService>();
     private RabbitMqConsumer? _crawlConsumer;
     private RabbitMqConsumer? _indexConsumer;
+    private RabbitMqConsumer? _queryConsumer;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var amqp = await connection.GetAsync(stoppingToken);
         _crawlConsumer = new RabbitMqConsumer(amqp, topology.DeadLetterQueue, loggers.CreateLogger<RabbitMqConsumer>());
         _indexConsumer = new RabbitMqConsumer(amqp, indexTopology.DeadLetterQueue, loggers.CreateLogger<RabbitMqConsumer>());
+        _queryConsumer = new RabbitMqConsumer(amqp, queryTopology.DeadLetterQueue, loggers.CreateLogger<RabbitMqConsumer>());
         await Task.WhenAll(
             _crawlConsumer.StartAsync(topology.DeclareCoreAsync, (delivery, channel, ct) => HandleAsync(delivery, channel, RecordCrawlAsync, ct), stoppingToken),
-            _indexConsumer.StartAsync(indexTopology.DeclareCoreAsync, (delivery, channel, ct) => HandleAsync(delivery, channel, RecordIndexAsync, ct), stoppingToken));
+            _indexConsumer.StartAsync(indexTopology.DeclareCoreAsync, (delivery, channel, ct) => HandleAsync(delivery, channel, RecordIndexAsync, ct), stoppingToken),
+            _queryConsumer.StartAsync(queryTopology.DeclareCoreAsync, (delivery, channel, ct) => HandleAsync(delivery, channel, RecordQueryAsync, ct), stoppingToken));
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
-        foreach (var consumer in new[] { _crawlConsumer, _indexConsumer })
+        foreach (var consumer in new[] { _crawlConsumer, _indexConsumer, _queryConsumer })
         {
             if (consumer is not null)
             {
@@ -61,6 +65,14 @@ public sealed class DeadLetterRecorderService(
         var message = RabbitMqIndexQueue.Deserialize(body);
         await record.ExecuteIndexAsync(new IndexDeadLetterNotice(message, reason), cancellationToken);
         return $"index job of version {message.DocumentVersionId} after {message.Attempt} attempt(s)";
+    }
+
+    /// <summary>Records a query job's dead letter; returns what the log line names.</summary>
+    private static async Task<string> RecordQueryAsync(ReadOnlyMemory<byte> body, string reason, RecordDeadLetter record, CancellationToken cancellationToken)
+    {
+        var job = RabbitMqQueryClient.DeserializeJob(body);
+        await record.ExecuteQueryAsync(new QueryDeadLetterNotice(job, reason), cancellationToken);
+        return $"query job {job.Id}";
     }
 
     private async Task HandleAsync(

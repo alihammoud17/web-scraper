@@ -6,7 +6,7 @@
 - **Goal:** a viewer searches the current chunks with keyword + vector retrieval fused by RRF; the question is embedded
   by a worker over RabbitMQ request-reply (ADR 0020); when no reply comes in time the API answers keyword-only, marked
   as degraded.
-- **Status:** planned
+- **Status:** in-progress (part 1 of 2 done)
 - **Approval:** approved in plan mode
 
 ## Context
@@ -101,17 +101,17 @@ Estimated ~1,750 changed lines without generated files, so: this plan in its own
 
 ## Steps
 **Part 1 of 2: query jobs**
-- [ ] 1. **Messaging:** query topology (`QueryKey`) in `AddCrawlQueue()`; `RabbitMqPublisher` gains `correlationId`
+- [x] 1. **Messaging:** query topology (`QueryKey`) in `AddCrawlQueue()`; `RabbitMqPublisher` gains `correlationId`
       and `replyTo`; `QueryEmbeddingJob`, `QueryEmbeddingReply`, `IQueryEmbedder` (Application/Ai).
-- [ ] 2. **API reply client:** `RabbitMqQueryClient` (reply queue per instance, pending requests, timeout, late and
+- [x] 2. **API reply client:** `RabbitMqQueryClient` (reply queue per instance, pending requests, timeout, late and
       error replies); registered in the API.
-- [ ] 3. **Worker:** `EmbedQuery` (`search_query:` prefix, ledger, vector size); `QueryJobConsumerService` (deadline
+- [x] 3. **Worker:** `EmbedQuery` (`search_query:` prefix, ledger, vector size); `QueryJobConsumerService` (deadline
       drop, reply, nack to `query.dead`).
-- [ ] 4. **Query dead letters:** migration `AddQueryDeadLetters`; `DeadLetterKind.Query`, `RecordQuery`;
+- [x] 4. **Query dead letters:** migration `AddQueryDeadLetters`; `DeadLetterKind.Query`, `RecordQuery`;
       `RecordDeadLetter.ExecuteQueryAsync`; recorder on `query.dead`; `NotRetryable` → 409; `DeadLetterResponse`,
       OpenAPI snapshot, `pnpm gen:api`, web DLQ table.
-- [ ] 5. **Tests** (part 1, below).
-- [ ] 6. **Docs** (part 1): CHANGELOG, ADR 0020 and 0012 notes, README architecture diagram, ER diagram, manual-testing,
+- [x] 5. **Tests** (part 1, below).
+- [x] 6. **Docs** (part 1): CHANGELOG, ADR 0020 and 0012 notes, README architecture diagram, ER diagram, manual-testing,
       STATUS, plan index (in progress), CLAUDE.md layout.
 
 **Part 2 of 2: hybrid search**
@@ -174,3 +174,31 @@ P17"; manual-testing: new step (hybrid search, stop Ollama → degraded + `/dlq`
 `/ask` and its 504 (P18a), any web page (P18b), re-ranking (P21), autoscaling on `query.tasks`, caching query vectors.
 
 ## Changes
+- **2026-12-11: Part 1 of 2 implemented (query jobs).**
+  - **As planned:** the `query` topology (no retry tiers), `RabbitMqPublisher` with a correlation id and reply-to,
+    `RabbitMqQueryClient` (API), `EmbedQuery` and `QueryJobConsumerService` (worker), the recorder on `query.dead`,
+    migration `AddQueryDeadLetters`, `NotRetryable` → 409, `DeadLetterResponse` (`queryText`; nullable `siteId`, `url`),
+    OpenAPI snapshot, `pnpm gen:api`, the web dead-letter table.
+  - **The job carries its id in the body** (`QueryEmbeddingJob(Id, Text, Deadline)`), as well as in the correlation id:
+    the dead-letter recorder only gets the body, and the id is the entry's natural key.
+  - **A failed job is published to `query.dlx` with its error as `x-reason`, then acked,** instead of the planned nack:
+    a broker rejection carries no reason, and `/dlq` would show "rejected" instead of the error. If that publish fails,
+    the job is nacked without requeue (the broker dead-letters it without the reason).
+  - **The reply queue is named by the client** (`query.reply.<guid>`) instead of server-named, so the client's
+    automatic topology recovery re-declares it under the same name after a broker restart; and the client re-declares it
+    when its channel is closed. One deadline covers the whole round trip (publish included), so a blocked broker can't
+    hold a search past the timeout.
+  - **No `DeadLetterEntry.RecordQuery` factory:** the store writes query entries in SQL, as it does index entries, so a
+    factory would have no caller.
+  - **Tests:** `RabbitMqQueryClientTests` (6, real broker, fake worker: reply, timeout, error reply, late reply then the
+    next request, concurrent requests, rejection to `query.dead`; stable over 3 runs), `EmbedQueryTests` (2),
+    `PostgresCrawlStoreTests` (+2: recorded once and not retryable; the CHECK), `DlqTests` (+1: listed with its question,
+    retry 409), the web table (+1: question, "—" site, no Retry).
+  - **Verified:** `dotnet build`, `dotnet format --verify-no-changes`, `dotnet test` with `SCRAPER_TEST_POSTGRES`,
+    `SCRAPER_TEST_RABBITMQ` and `SCRAPER_TEST_REDIS` (all pass; only the browser and paid/Ollama smoke tests skipped);
+    `pnpm typecheck`, `pnpm lint`, `pnpm test`. On the local stack (rebuilt migrator, API, 2 workers): the migrator
+    applied `AddQueryDeadLetters`; both workers log `Consuming query.tasks`; manual-testing step 20 run as written gave a
+    768-dimension reply with the matching correlation id and an Embed row in `model_calls` (20 tokens); with Ollama
+    stopped the reply carried the error, `/dlq` listed the question with a null site and URL, and its retry answered 409.
+    A reply to a reply queue that doesn't exist was logged (`NO_ROUTE`) and the job acked. README architecture diagram
+    rendered with the pinned mermaid-cli image.

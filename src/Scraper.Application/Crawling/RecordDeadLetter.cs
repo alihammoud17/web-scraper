@@ -19,4 +19,11 @@ public sealed class RecordDeadLetter(ICrawlStore store, TimeProvider time)
         ArgumentNullException.ThrowIfNull(notice);
         return store.RecordIndexDeadLetterAsync(notice, time.GetUtcNow(), cancellationToken);
     }
+
+    /// <summary>A query job's dead letter (P17): no crawl job to complete.</summary>
+    public Task ExecuteQueryAsync(QueryDeadLetterNotice notice, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(notice);
+        return store.RecordQueryDeadLetterAsync(notice, time.GetUtcNow(), cancellationToken);
+    }
 }

@@ -161,6 +161,12 @@ internal sealed class CrawlFakes
             return Task.CompletedTask;
         }
 
+        public Task RecordQueryDeadLetterAsync(QueryDeadLetterNotice notice, DateTimeOffset at, CancellationToken cancellationToken)
+        {
+            events.Add("record-query-dead-letter");
+            return Task.CompletedTask;
+        }
+
         public Task<RetryDeadLetterResult> ResetDeadLetterAsync(Guid deadLetterId, DateTimeOffset at, CancellationToken cancellationToken) =>
             Task.FromResult(ResetResult);
 

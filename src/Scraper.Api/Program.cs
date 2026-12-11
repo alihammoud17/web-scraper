@@ -11,6 +11,7 @@ using Scraper.Application.Ai;
 using Scraper.Domain.Users;
 using Scraper.Infrastructure;
 using Scraper.Infrastructure.Crawling;
+using Scraper.Infrastructure.Messaging;
 using Scraper.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -56,11 +57,13 @@ builder.Services.AddScoped<DlqQueries>();
 builder.Services.AddScoped<DocumentQueries>();
 builder.Services.AddScoped<SearchQueries>();
 builder.Services.AddScoped<SiteQueries>();
-// How long the API waits for a worker's reply to a query-time model job (ADR 0020); used from P17 (/search/hybrid).
+// Query-time model jobs (ADR 0020, P17): a worker embeds the question, the API waits up to ModelJobs__ReplyTimeoutSeconds.
 builder.Services.AddOptions<ModelJobOptions>()
     .Bind(builder.Configuration.GetSection(ModelJobOptions.Section))
     .Validate(options => options.ReplyTimeoutSeconds > 0, "ModelJobs__ReplyTimeoutSeconds must be greater than 0.")
     .ValidateOnStart();
+builder.Services.AddSingleton<RabbitMqQueryClient>();
+builder.Services.AddSingleton<IQueryEmbedder>(provider => provider.GetRequiredService<RabbitMqQueryClient>());
 
 var app = builder.Build();
 

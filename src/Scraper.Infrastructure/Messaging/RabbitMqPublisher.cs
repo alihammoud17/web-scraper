@@ -6,7 +6,8 @@ namespace Scraper.Infrastructure.Messaging;
 /// Publishes messages on one topology with publisher confirms: every publish waits until the broker has the message (and,
 /// with <c>mandatory</c>, until it was routed to a queue), and throws otherwise. Messages are persistent and carry the
 /// attempt (<c>x-attempt</c>) and, for a retry or a dead letter, the reason (<c>x-reason</c>). Used by the crawl and the
-/// index queue, each with its own topology and channel.
+/// index queue, each with its own topology and channel. Query jobs (P17) add a correlation id and a reply-to queue; their
+/// replies go through the default exchange (exchange "", routing key = the reply queue).
 /// </summary>
 public sealed class RabbitMqPublisher(RabbitMqConnection connection, RabbitMqTopology topology) : IAsyncDisposable
 {
@@ -19,13 +20,16 @@ public sealed class RabbitMqPublisher(RabbitMqConnection connection, RabbitMqTop
     public RabbitMqTopology Topology => topology;
 
     public async Task PublishAsync(
-        string exchange, string routingKey, byte[] body, string messageId, int attempt, string? reason, CancellationToken cancellationToken)
+        string exchange, string routingKey, byte[] body, string messageId, int attempt, string? reason, CancellationToken cancellationToken,
+        string? correlationId = null, string? replyTo = null)
     {
         var properties = new BasicProperties
         {
             Persistent = true,
             ContentType = "application/json",
             MessageId = messageId,
+            CorrelationId = correlationId,
+            ReplyTo = replyTo,
             Headers = new Dictionary<string, object?> { [AttemptHeader] = attempt },
         };
         if (reason is not null)

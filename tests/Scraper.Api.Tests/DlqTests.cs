@@ -81,6 +81,23 @@ public sealed class DlqTests(PostgresDatabase database) : IClassFixture<Postgres
     }
 
     [PostgresFact]
+    public async Task A_query_job_entry_is_listed_with_its_question_and_cannot_be_retried()
+    {
+        var entryId = await new TestData(database).QueryDeadLetterAsync("how do I use withCredentials?", "HttpRequestException: refused", DateTimeOffset.UtcNow);
+        var admin = Factory.ClientAs(UserRole.Admin);
+
+        var list = await admin.GetFromJsonAsync<PagedResponse<DeadLetterResponse>>("/dlq?pageSize=100");
+        var entry = Assert.Single(list!.Items, d => d.Id == entryId);
+        Assert.Equal(("Query", "how do I use withCredentials?", null, null, null, null),
+            (entry.Kind, entry.QueryText, entry.TaskId, entry.DocumentVersionId, entry.SiteId, entry.Url));
+
+        var retry = await admin.PostAsync($"/dlq/{entryId}/retry", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, retry.StatusCode);
+        Assert.Contains(list.Items, d => d.Id == entryId); // still open: a query entry is never retried
+    }
+
+    [PostgresFact]
     public async Task An_unknown_entry_is_404()
     {
         var response = await Factory.ClientAs(UserRole.Admin).PostAsync($"/dlq/{Guid.CreateVersion7()}/retry", null);

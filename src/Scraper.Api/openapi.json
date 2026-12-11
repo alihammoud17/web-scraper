@@ -881,7 +881,7 @@
         "tags": [
           "Dead-letter queue"
         ],
-        "summary": "Dead-lettered crawl tasks and index jobs not retried yet, newest first: kind, URL, last error, attempt count (admin).",
+        "summary": "Dead-lettered crawl tasks, index jobs and query jobs not retried yet, newest first: kind, URL or question, last error, attempt count (admin).",
         "operationId": "ListDeadLetters",
         "parameters": [
           {
@@ -941,7 +941,7 @@
         "tags": [
           "Dead-letter queue"
         ],
-        "summary": "Re-queue a dead letter from attempt 1 (admin): a crawl task reopens its crawl, an index job goes back on the index queue. The id is the dead-letter entry's.",
+        "summary": "Re-queue a dead letter from attempt 1 (admin): a crawl task reopens its crawl, an index job goes back on the index queue. A query job can't be retried (409): search again. The id is the dead-letter entry's.",
         "operationId": "RetryDeadLetter",
         "parameters": [
           {
@@ -1327,6 +1327,7 @@
           "taskId",
           "crawlJobId",
           "documentVersionId",
+          "queryText",
           "siteId",
           "url",
           "lastError",
@@ -1363,11 +1364,23 @@
             ],
             "format": "uuid"
           },
+          "queryText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "siteId": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "url": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "lastError": {
             "type": "string"

@@ -30,7 +30,7 @@ public sealed class IndexVersion(
     /// <summary>Batches one job stores before it hands the rest to a continuation (about 8 minutes on a CPU Ollama).</summary>
     public const int MaxBatchesPerJob = 64;
 
-    /// <summary><c>nomic-embed-text</c>'s task prefix for documents (questions get <c>search_query: </c>, P17).</summary>
+    /// <summary><c>nomic-embed-text</c>'s task prefix for documents (questions get <see cref="EmbedQuery.QueryPrefix"/>).</summary>
     public const string DocumentPrefix = "search_document: ";
 
     public async Task<TaskDisposition> HandleAsync(IndexJobMessage message, CancellationToken cancellationToken)

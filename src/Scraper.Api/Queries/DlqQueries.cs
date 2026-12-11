@@ -5,7 +5,7 @@ using Scraper.Infrastructure.Persistence;
 namespace Scraper.Api.Queries;
 
 /// <summary>
-/// The open dead-letter entries for <c>GET /dlq</c>, crawl tasks and index jobs: not retried since they were last
+/// The open dead-letter entries for <c>GET /dlq</c>, crawl tasks, index jobs and query jobs: not retried since they were last
 /// dead-lettered (work that fails again after a retry is dead-lettered again, which clears <c>retried_at</c>).
 /// </summary>
 public sealed class DlqQueries(ScraperDbContext db)
@@ -25,6 +25,7 @@ public sealed class DlqQueries(ScraperDbContext db)
                 x.d.CrawlTaskId,
                 CrawlJobId = t == null ? (Guid?)null : t.CrawlJobId,
                 x.d.DocumentVersionId,
+                x.d.QueryText,
                 x.d.SiteId,
                 x.d.Url,
                 x.d.LastError,
@@ -34,7 +35,7 @@ public sealed class DlqQueries(ScraperDbContext db)
             .ToListAsync(cancellationToken);
         return new PagedResponse<DeadLetterResponse>(
             [.. items.Select(d => new DeadLetterResponse(
-                d.Id, d.Kind.ToString(), d.CrawlTaskId, d.CrawlJobId, d.DocumentVersionId, d.SiteId, d.Url.Value, d.LastError, d.AttemptCount,
+                d.Id, d.Kind.ToString(), d.CrawlTaskId, d.CrawlJobId, d.DocumentVersionId, d.QueryText, d.SiteId, d.Url?.Value, d.LastError, d.AttemptCount,
                 d.DeadLetteredAt))],
             page.Page, page.PageSize, total);
     }

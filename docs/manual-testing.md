@@ -1,6 +1,6 @@
 # Manual testing
 
-Hands-on checks for everything built so far (current as of **P16b**, embedding jobs and their dead letters; plan numbers are explained in
+Hands-on checks for everything built so far (current as of **P17** part 1, query jobs by request-reply; plan numbers are explained in
 [`docs/plans/README.md`](plans/README.md)). Each step says **what it shows**, the **commands**, **what you should see**,
 and **why** it works that way, so you can follow what's happening and not just copy commands.
 
@@ -29,6 +29,7 @@ expected.
 | [17](#17-models-and-the-cost-ledger-p15b) | Phase 2 plumbing: pgvector, Ollama, the worker's model clients, the `model_calls` ledger |
 | [18](#18-chunks-p16a) | Phase 2 chunks: two chunkers, handles and emails kept out of the text, the `current_chunks` view |
 | [19](#19-embedding-jobs-p16b) | Phase 2 embeddings: index jobs after the commit, the embedding cache, `worker --reindex`, Ollama down → retries → `/dlq` → retry, the chunk search vector |
+| [20](#20-query-jobs-request-reply-p17) | Phase 2 query jobs: a worker embeds a question and replies by RabbitMQ request-reply; Ollama down → error reply and a `/dlq` row |
 
 Before step 11.3 (live sites), check Artifact Hub for an announced maintenance window, and never crawl during one.
 
@@ -84,7 +85,7 @@ sequenceDiagram
 | block | A piece of structured content: heading, paragraph, list, code, table (`content_blocks`). Kept for Phase 2 (RAG), never only flat text |
 | metrics snapshot | Counters that change all the time (likes, views, replies, stars), stored separately and kept out of the hash |
 | rejection | A page that was fetched but failed validation, stored with its reasons (`document_rejections`) |
-| dead letter | A crawl task or index job that failed permanently or ran out of retries (`dead_letter_entries`, queues `crawl.dead` and `index.dead`) |
+| dead letter | A crawl task or index job that failed permanently or ran out of retries, or a query job that failed (`dead_letter_entries`, queues `crawl.dead`, `index.dead` and `query.dead`) |
 | concept | A shared tag (a tool such as `docker`, or a plugin such as `plugin:git`) that links documents across the three sites |
 
 ## 1. Migrations applied
@@ -222,9 +223,11 @@ erDiagram
         text_array reasons
     }
     dead_letter_entries {
-        varchar kind "Crawl or Index"
+        varchar kind "Crawl, Index or Query"
         uuid crawl_task_id FK,UK "Crawl only"
         uuid document_version_id FK,UK "Index only"
+        uuid query_id UK "Query only"
+        text query_text "Query only, no site or URL"
         text last_error
         timestamptz retried_at
     }
@@ -1211,5 +1214,54 @@ where search_vector @@ plainto_tsquery('english', 'kubernetes agents') limit 5; 
   The site and URL of an index entry are its page's, so `/dlq` reads the same for both.
 - **The chunk vector is a generated column:** PostgreSQL fills it for existing rows and new ones, so the store never
   writes it, and it covers exactly the text the embedding covers.
+
+## 20. Query jobs: request-reply (P17)
+**Shows:** a search question is embedded on a worker, never in the API (ADR 0020). The API publishes a **query job** on
+`query.tasks` with a correlation id and its reply queue; a worker embeds the question (`search_query:` prefix, one
+`model_calls` row) and replies. Nothing in the API calls it yet (hybrid search comes next), so this step plays the
+API's part through RabbitMQ's management API.
+
+```bash
+RMQ="$RABBITMQ_USER:$RABBITMQ_PASSWORD"   # from .env
+docker compose logs worker | grep "Consuming query.tasks"            # every worker consumes the query queue
+curl -s -u "$RMQ" -X PUT -H 'content-type: application/json' localhost:15672/api/queues/%2F/check-reply -d '{"durable":true}'
+ask() { python3 -c 'import json,sys,uuid,datetime as d
+i=str(uuid.uuid4()); t=(d.datetime.now(d.timezone.utc)+d.timedelta(seconds=60)).isoformat()
+print(json.dumps({"properties":{"correlation_id":i,"reply_to":"check-reply"},"routing_key":"task","payload_encoding":"string",
+  "payload":json.dumps({"id":i,"text":sys.argv[1],"deadline":t})}))' "$1" |
+  curl -s -u "$RMQ" -H 'content-type: application/json' localhost:15672/api/exchanges/%2F/query/publish -d @-; }
+replies() { curl -s -u "$RMQ" -H 'content-type: application/json' localhost:15672/api/queues/%2F/check-reply/get \
+  -d '{"count":5,"ackmode":"ack_requeue_false","encoding":"auto"}' |
+  jq '.[] | {correlation: .properties.correlation_id, reply: (.payload | fromjson | {model, dimensions: (.vector // [] | length), error})}'; }
+ask "how do I use withCredentials in a Jenkinsfile?"; sleep 5; replies
+# { "correlation": "…", "reply": { "model": "nomic-embed-text", "dimensions": 768, "error": null } }
+```
+```sql
+select kind, model, input_tokens, duration_ms from model_calls order by called_at desc limit 1;   -- Embed | nomic-embed-text | 20 | …
+```
+**Ollama down:**
+```bash
+docker compose stop ollama
+ask "pipeline with a docker agent"; sleep 10; replies
+# { "correlation": "…", "reply": { "model": null, "dimensions": 0, "error": "HttpRequestException: …" } }
+curl -s -H "Authorization: Bearer $ADMIN" "localhost:8080/dlq?pageSize=5" | jq '.items[] | select(.kind == "Query") | {queryText, siteId, url, lastError}'
+# { "queryText": "pipeline with a docker agent", "siteId": null, "url": null, "lastError": "HttpRequestException: …" }
+curl -s -o /dev/null -w "%{http_code}\n" -X POST -H "Authorization: Bearer $ADMIN" localhost:8080/dlq/<id>/retry   # 409: not retryable
+docker compose start ollama
+curl -s -u "$RMQ" -X DELETE localhost:15672/api/queues/%2F/check-reply
+```
+The dashboard's dead-letter list shows the entry as "Query job" with its question and no Retry button.
+
+**Why:**
+- **The API never calls a model** (ADR 0020): the key, the SDKs and the ledger stay on the workers. The worker only
+  embeds the question; the API runs the searches itself.
+- **One reply queue per API instance** (`query.reply.<id>`, exclusive, auto-delete): replies find the instance that
+  asked, and the queue disappears with it. A reply that comes after the API stopped waiting is dropped; a reply to an
+  instance that is gone can't be routed, and the worker logs it and moves on.
+- **No retries for query jobs:** a delayed retry would answer nobody. A failure gets an error reply at once (the API
+  doesn't wait out its timeout) and a `/dlq` row with the question, which is why `site_id` and `url` are nullable there
+  (a CHECK keeps them required for crawl and index entries). A query entry can't be retried: search again.
+- **The deadline is in the message,** not a broker TTL: a job that reaches a worker too late is dropped quietly, while a
+  TTL would dead-letter it and fill `/dlq` with timeouts that aren't failures.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).

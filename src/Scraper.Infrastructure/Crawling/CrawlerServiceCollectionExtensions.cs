@@ -17,7 +17,8 @@ public static class CrawlerServiceCollectionExtensions
 {
     /// <summary>
     /// The work queue and the crawl use cases that only enqueue or record (API and worker): RabbitMQ topology,
-    /// confirmed publisher and queue length, the index queue (embedding jobs, its own "index" topology), the retry policy (<c>Queue__MaxAttempts</c>, <c>Queue__RetryDelays</c>),
+    /// confirmed publisher and queue length, the index queue (embedding jobs, its own "index" topology), the query topology
+    /// (query-time embedding jobs, P17), the retry policy (<c>Queue__MaxAttempts</c>, <c>Queue__RetryDelays</c>),
     /// site catalog, seen set, page budget, <see cref="StartCrawl"/>, <see cref="CancelCrawl"/>, <see cref="RetryDeadLetter"/> and
     /// <see cref="RecordDeadLetter"/>. Needs <c>AddInfrastructure</c> (database, Redis, RabbitMQ connection factory).
     /// </summary>
@@ -39,6 +40,7 @@ public static class CrawlerServiceCollectionExtensions
         services.TryAddKeyedSingleton(RabbitMqTopology.IndexKey, new RabbitMqTopology(RabbitMqTopology.IndexKey));
         services.TryAddSingleton<RabbitMqIndexQueue>();
         services.TryAddSingleton<IIndexQueue>(provider => provider.GetRequiredService<RabbitMqIndexQueue>());
+        services.TryAddKeyedSingleton(RabbitMqTopology.QueryKey, new RabbitMqTopology(RabbitMqTopology.QueryKey));
 
         services.TryAddScoped<StartCrawl>();
         services.TryAddScoped<RetryDeadLetter>();

@@ -4,8 +4,8 @@ namespace Scraper.Domain.Crawling;
 
 /// <summary>
 /// A queryable copy of a dead-lettered message, so the dashboard can list and re-queue failures
-/// (RabbitMQ's DLQ itself can't be queried or joined). One entry per crawl task, or per document version for an index
-/// job (P16b); exactly one of the two is set.
+/// (RabbitMQ's DLQ itself can't be queried or joined). One entry per crawl task, per document version for an index
+/// job (P16b), or per query job (P17); exactly one of the three ids is set.
 /// </summary>
 public sealed class DeadLetterEntry
 {
@@ -23,10 +23,17 @@ public sealed class DeadLetterEntry
     /// <summary>The version whose index job gave up, for a <see cref="DeadLetterKind.Index"/> entry; null for a crawl task.</summary>
     public Guid? DocumentVersionId { get; private set; }
 
-    /// <summary>The task's site, or for an index job the site of the version's page.</summary>
-    public string SiteId { get; private set; } = null!;
+    /// <summary>The query job's id, for a <see cref="DeadLetterKind.Query"/> entry (P17).</summary>
+    public Guid? QueryId { get; private set; }
 
-    public NormalizedUrl Url { get; private set; } = null!;
+    /// <summary>The question a query job failed to embed (P17).</summary>
+    public string? QueryText { get; private set; }
+
+    /// <summary>The task's site, or for an index job the site of the version's page; null for a query job.</summary>
+    public string? SiteId { get; private set; }
+
+    /// <summary>The task's URL, or for an index job the version's page; null for a query job.</summary>
+    public NormalizedUrl? Url { get; private set; }
 
     public string LastError { get; private set; } = null!;
 
