@@ -89,6 +89,14 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `Query` (job id and question, no task or version) and still requires a site and URL for `Crawl` and `Index`.
 
 ### Configuration
+- **Dependency updates from Dependabot** (ADR 0022):
+  - **Actions** (PR #42): checkout v7, setup-node v7, upload-artifact v7, setup-dotnet v6, setup-buildx v4, pnpm
+    action-setup v6, dependency-review v5, still pinned by SHA.
+  - **Web UI, minor and patch** (PR #45): `next` and `eslint-config-next` 16.5.1, `@playwright/test` 1.65.2,
+    `@tanstack/react-query` 5.108.7, `lucide-react` 1.89.0, `radix-ui` 1.8.4, `shiki` 4.6.1, `tailwind-merge` 3.7.3.
+  - **ESLint 10** (PR #47).
+  - **TypeScript 7 refused** (PR #46, closed): it drops the compiler API that `openapi-typescript` uses, so
+    `pnpm gen:api` failed. `dependabot.yml` now ignores TypeScript major updates until `openapi-typescript` supports it.
 - **CI security gates before the CI** (ADR 0022): `ci.yml` starts with three jobs, and `build-test`, `web` and
   `docker` (and so `e2e`) run only if all pass: `secrets` (gitleaks over the PR's or push's commits; `.gitleaks.toml`
   keeps the default rules but skips `data/sample/`, whose crawled pages gave 442 false hits and nothing real),

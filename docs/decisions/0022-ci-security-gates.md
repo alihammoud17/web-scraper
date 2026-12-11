@@ -25,7 +25,8 @@ lives in `.github/workflows/ci.yml`: only jobs of one workflow can wait for each
   read pull requests. Every action is pinned to a commit SHA, every job has a timeout.
 - **Dependabot** (`.github/dependabot.yml`) proposes weekly updates for NuGet, npm and the actions' SHAs. It never
   updates `Microsoft.Playwright` (its version must equal the worker's image tag) and never moves framework-tied
-  packages off .NET 10.
+  packages off .NET 10. Its PRs can't carry a changelog line (a push to a Dependabot branch stops its rebases), so the
+lines for merged updates come in a follow-up PR.
 
 **Branch rules** (repository rulesets, nobody can bypass them, the owner included):
 - `main`: a pull request is required (no approvals: a sole author can't approve their own PR); the branch must be up
