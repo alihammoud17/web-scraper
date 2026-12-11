@@ -14,6 +14,7 @@ RUN dotnet restore src/Scraper.Worker/Scraper.Worker.csproj
 
 COPY src/Scraper.Domain/ src/Scraper.Domain/
 COPY src/Scraper.Application/ src/Scraper.Application/
+COPY prompts/ prompts/
 COPY src/Scraper.Infrastructure/ src/Scraper.Infrastructure/
 COPY src/Scraper.Infrastructure.Browser/ src/Scraper.Infrastructure.Browser/
 COPY src/Scraper.Infrastructure.Ai/ src/Scraper.Infrastructure.Ai/

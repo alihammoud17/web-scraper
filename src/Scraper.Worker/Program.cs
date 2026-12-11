@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using Scraper.Application.Ai;
 using Scraper.Infrastructure;
 using Scraper.Infrastructure.Ai;
@@ -17,6 +18,10 @@ builder.Services.AddBrowserFetching(builder.Configuration); // only Browser site
 builder.Services.AddModels(builder.Configuration); // chat + embedding clients, every call in model_calls (ADR 0020)
 builder.Services.AddScoped<IndexVersion>(); // index jobs: embed a new version's chunks (P16b)
 builder.Services.AddScoped<EmbedQuery>(); // query jobs: embed a search question for the API (P17)
+builder.Services.AddOptions<AskOptions>().Bind(builder.Configuration.GetSection(AskOptions.Section))
+    .Validate(options => options.MaxOutputTokens > 0, "Ask__MaxOutputTokens must be greater than 0.").ValidateOnStart();
+builder.Services.AddSingleton(provider => provider.GetRequiredService<IOptions<AskOptions>>().Value);
+builder.Services.AddScoped<AnswerQuestion>(); // ask jobs: answer a question with cited excerpts (P18a)
 builder.Services.AddScoped<ChunkBackfill>();
 builder.Services.AddScoped<IndexBackfill>();
 

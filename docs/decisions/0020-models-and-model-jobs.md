@@ -113,3 +113,12 @@ dollars per million tokens:
   error reply, the broker down) it answers keyword-only hits with `degraded: true`. Measured on the local stack: about
   0.1 s with a warm model, about 0.1 s degraded when Ollama is down (the error reply comes at once), 30 s degraded with
   no worker (the default timeout).*
+- *Updated 2026-12-11 (P18a part 2 of 3, as built): the **ask job** shares `query.tasks` (and `query.dead`) with the embed
+  job; the AMQP `type` property tells them apart (`ask`; anything else embeds). A worker runs the whole answer: it embeds
+  the question, retrieves with P17's SQL (behind the `IChunkRetriever` port since part 1, so both API and worker use it), drops
+  chunks without a licence, refuses without a chat call when the closest chunk is farther than the distance gate (0.33),
+  then makes one chat call (no tools, thinking off, `Ask__MaxOutputTokens`) and checks the citations itself. Thinking
+  is off because Haiku 5.5 thinks by default and its thinking counts toward the output limit (a forum question used all
+  1,000 tokens on thinking and returned no text); without it answers used 150–300 tokens. The reply is the checked
+  answer; a failure is an error reply plus a `/dlq` row, as for embed jobs. Measured: about 2.5 s per answer with
+  Haiku 5.5, about $0.0005 per answer (about 4,700 input tokens for 6 excerpts).*

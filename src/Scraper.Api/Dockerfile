@@ -13,6 +13,7 @@ RUN dotnet restore src/Scraper.Api/Scraper.Api.csproj
 
 COPY src/Scraper.Domain/ src/Scraper.Domain/
 COPY src/Scraper.Application/ src/Scraper.Application/
+COPY prompts/ prompts/
 COPY src/Scraper.Infrastructure/ src/Scraper.Infrastructure/
 COPY src/Scraper.Contracts/ src/Scraper.Contracts/
 COPY src/Scraper.Api/ src/Scraper.Api/

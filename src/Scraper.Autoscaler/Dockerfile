@@ -12,6 +12,7 @@ RUN dotnet restore src/Scraper.Autoscaler/Scraper.Autoscaler.csproj
 
 COPY src/Scraper.Domain/ src/Scraper.Domain/
 COPY src/Scraper.Application/ src/Scraper.Application/
+COPY prompts/ prompts/
 COPY src/Scraper.Infrastructure/ src/Scraper.Infrastructure/
 COPY src/Scraper.Autoscaler/ src/Scraper.Autoscaler/
 RUN dotnet publish src/Scraper.Autoscaler/Scraper.Autoscaler.csproj -c Release -o /app --no-restore

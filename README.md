@@ -72,7 +72,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 
 ## Architecture
 
-*Current as of **P17** (hybrid search: keyword + vector rankings over chunks fused by RRF; the question embedded on a worker by request-reply). The diagrams are updated with every plan that changes a
+*Current as of **P18a** part 2 (ask jobs: a worker retrieves, gates on distance, asks the chat model and checks the citations). The diagrams are updated with every plan that changes a
 component; plans are listed in [`docs/plans/`](docs/plans/README.md).*
 
 ### What runs (Docker Compose)
@@ -99,7 +99,7 @@ flowchart TB
 
     subgraph workers["Workers × N"]
         direction LR
-        worker["Worker<br/>polite fetch · extract ·<br/>validate · version · chunk<br/>+ index jobs: embed chunks<br/>+ query jobs: embed a question"]
+        worker["Worker<br/>polite fetch · extract ·<br/>validate · version · chunk<br/>+ index jobs: embed chunks<br/>+ query jobs: embed a question,<br/>or answer it with citations"]
         chromium["Headless Chromium<br/>Playwright, Browser sites only"]
         worker --- chromium
     end
@@ -168,7 +168,12 @@ job (7).
   `query.tasks` with a correlation id and its own reply queue (`query.reply.<id>`, one per API instance, gone with it),
   and waits up to `ModelJobs__ReplyTimeoutSeconds`. A worker embeds the question and replies with the vector. Query jobs
   are never retried (the caller waits seconds); a failed one gets an error reply at once and lands in `/dlq` with its
-  question, and a job that reaches a worker after its deadline is dropped.
+  question, and a job that reaches a worker after its deadline is dropped. An **ask job** (AMQP type `ask`, same queue)
+  has the worker answer the question: hybrid retrieval, a distance gate that refuses without a model call, one chat
+  call over six numbered excerpts marked as untrusted (`prompts/ask-v1.md`, no tools, no thinking), then the server's citation check.
+  Citations carry the URL and licence from the database (`document_licences`: CC BY-SA 4.0 for jenkins.io, the
+  package's or its repository's licence for Artifact Hub, short quotes only for the forum); a chunk without a licence
+  is never sent to the model.
 - **Hybrid search** (`GET /search/hybrid`) ranks the chunks of current versions twice in one SQL statement: by keyword
   (the chunk `tsvector`, any word of the question) and by meaning (cosine distance to the question's vector, an exact
   scan), 20 each, and fuses the two by reciprocal rank (k = 60). Without a reply in time it answers keyword only, marked

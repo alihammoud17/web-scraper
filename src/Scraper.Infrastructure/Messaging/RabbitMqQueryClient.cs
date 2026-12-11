@@ -88,6 +88,11 @@ public sealed class RabbitMqQueryClient(
         JsonSerializer.Deserialize<QueryEmbeddingJob>(body.Span, JsonSerializerOptions.Web)
             ?? throw new JsonException("Empty query job message.");
 
+    /// <summary>An ask job (P18a): the same fields as a query job, plus the site.</summary>
+    public static AskJob DeserializeAskJob(ReadOnlyMemory<byte> body) =>
+        JsonSerializer.Deserialize<AskJob>(body.Span, JsonSerializerOptions.Web)
+            ?? throw new JsonException("Empty ask job message.");
+
     /// <summary>Declares the reply queue and starts consuming it, once per channel (again after the connection was replaced).</summary>
     private async Task EnsureReplyQueueAsync(CancellationToken cancellationToken)
     {
