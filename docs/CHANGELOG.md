@@ -12,6 +12,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **CI gate evidence** (ADR 0022): `docs/report/evidence/ci-gates.txt`, the four gate tests. Direct pushes to `main`
+  and `phase-1-branch` are rejected, and a fake key (PR #43) and a SQL injection (PR #44) each stop the CI before it
+  starts and block the merge. Both PRs were closed unmerged.
 - **`POST /ask`** (viewer, P18a part 3 of 3): a cited answer from part 2's ask job, by the same request-reply as
   `/search/hybrid` (`IAnswerClient`, `RabbitMqQueryClient.AskAsync`). Before publishing, the API checks the question
   (at most 500 characters), a per-user fixed window (5 a minute, ASP.NET Core's rate limiter: 429 with `Retry-After`)
