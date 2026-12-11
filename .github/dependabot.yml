@@ -34,6 +34,11 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 drops the compiler API that openapi-typescript (pnpm gen:api) uses; PR #46 failed on it.
+      # Remove once openapi-typescript supports TypeScript 7.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   # Keeps the commit SHAs that pin every action in .github/workflows current.
   - package-ecosystem: github-actions
