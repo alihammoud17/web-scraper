@@ -119,6 +119,7 @@ services:
       Ai__Embedding__Dimensions: ${AI_EMBEDDING_DIMENSIONS:-768}
       Ai__Ollama__Url: http://ollama:11434
       Ai__Anthropic__ApiKey: ${ANTHROPIC_API_KEY:?missing}
+      Ask__MaxOutputTokens: ${ASK_MAX_OUTPUT_TOKENS:-600}
     depends_on:
       <<: *app-deps
       # Not ollama-pull: startup makes no model call, so the worker doesn't wait for a download.

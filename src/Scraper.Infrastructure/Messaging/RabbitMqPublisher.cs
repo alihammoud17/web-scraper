@@ -7,7 +7,8 @@ namespace Scraper.Infrastructure.Messaging;
 /// with <c>mandatory</c>, until it was routed to a queue), and throws otherwise. Messages are persistent and carry the
 /// attempt (<c>x-attempt</c>) and, for a retry or a dead letter, the reason (<c>x-reason</c>). Used by the crawl and the
 /// index queue, each with its own topology and channel. Query jobs (P17) add a correlation id and a reply-to queue; their
-/// replies go through the default exchange (exchange "", routing key = the reply queue).
+/// replies go through the default exchange (exchange "", routing key = the reply queue). Ask jobs (P18a) share the query
+/// queue and say so in the AMQP <c>type</c>.
 /// </summary>
 public sealed class RabbitMqPublisher(RabbitMqConnection connection, RabbitMqTopology topology) : IAsyncDisposable
 {
@@ -21,7 +22,7 @@ public sealed class RabbitMqPublisher(RabbitMqConnection connection, RabbitMqTop
 
     public async Task PublishAsync(
         string exchange, string routingKey, byte[] body, string messageId, int attempt, string? reason, CancellationToken cancellationToken,
-        string? correlationId = null, string? replyTo = null)
+        string? correlationId = null, string? replyTo = null, string? type = null)
     {
         var properties = new BasicProperties
         {
@@ -30,6 +31,7 @@ public sealed class RabbitMqPublisher(RabbitMqConnection connection, RabbitMqTop
             MessageId = messageId,
             CorrelationId = correlationId,
             ReplyTo = replyTo,
+            Type = type,
             Headers = new Dictionary<string, object?> { [AttemptHeader] = attempt },
         };
         if (reason is not null)

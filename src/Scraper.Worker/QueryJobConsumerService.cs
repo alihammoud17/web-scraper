@@ -9,10 +9,12 @@ namespace Scraper.Worker;
 
 /// <summary>
 /// Consumes <c>query.tasks</c> (prefetch 1, manual ack, its own channel, so it runs beside crawl and index jobs) and
-/// answers each query job (P17, ADR 0020) on its reply-to queue with the same correlation id:
+/// answers each query job (P17, ADR 0020) on its reply-to queue with the same correlation id. The AMQP <c>type</c> says
+/// what to do: <c>ask</c> (P18a) answers a question (<see cref="AnswerQuestion"/>), anything else embeds it
+/// (<see cref="EmbedQuery"/>). Both kinds share the rest:
 /// <list type="bullet">
 /// <item>past its deadline: acked and dropped, since the API has stopped waiting (not a failure);</item>
-/// <item>embedded: the model and the vector are the reply, then ack;</item>
+/// <item>done: the vector (embed) or the checked answer (ask) is the reply, then ack;</item>
 /// <item>failed: an error reply, so the API stops waiting at once, then the job goes to <c>query.dlx</c> with the error
 /// as its reason (no retry: a delayed retry would answer nobody), then ack.</item>
 /// </list>
@@ -70,13 +72,24 @@ public sealed class QueryJobConsumerService(
             return;
         }
 
-        QueryEmbeddingReply reply;
+        var ask = delivery.BasicProperties.Type == AskJob.MessageType;
+        byte[] reply;
         string? failure = null;
         try
         {
             await using var scope = scopes.CreateAsyncScope();
-            var embedding = await scope.ServiceProvider.GetRequiredService<EmbedQuery>().ExecuteAsync(job.Text, cancellationToken);
-            reply = new QueryEmbeddingReply(embedding.Model, embedding.Vector, null);
+            if (ask)
+            {
+                var answer = await scope.ServiceProvider.GetRequiredService<AnswerQuestion>()
+                    .ExecuteAsync(RabbitMqQueryClient.DeserializeAskJob(delivery.Body), cancellationToken);
+                _logger.LogInformation("Ask job {JobId}: {Status} ({Reason})", job.Id, answer.Status, answer.Reason);
+                reply = Serialize(new AskReply(answer, null));
+            }
+            else
+            {
+                var embedding = await scope.ServiceProvider.GetRequiredService<EmbedQuery>().ExecuteAsync(job.Text, cancellationToken);
+                reply = Serialize(new QueryEmbeddingReply(embedding.Model, embedding.Vector, null));
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -87,8 +100,8 @@ public sealed class QueryJobConsumerService(
 #pragma warning restore CA1031
         {
             failure = $"{exception.GetType().Name}: {exception.Message}";
-            _logger.LogWarning(exception, "Query job {JobId} failed", job.Id);
-            reply = new QueryEmbeddingReply(null, null, failure);
+            _logger.LogWarning(exception, "{Kind} job {JobId} failed", ask ? "Ask" : "Query", job.Id);
+            reply = ask ? Serialize(new AskReply(null, failure)) : Serialize(new QueryEmbeddingReply(null, null, failure));
         }
 
         await TryReplyAsync(delivery.BasicProperties, job, reply);
@@ -111,7 +124,9 @@ public sealed class QueryJobConsumerService(
         await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, CancellationToken.None);
     }
 
-    private async Task TryReplyAsync(IReadOnlyBasicProperties request, QueryEmbeddingJob job, QueryEmbeddingReply reply)
+    private static byte[] Serialize<T>(T reply) => JsonSerializer.SerializeToUtf8Bytes(reply, JsonSerializerOptions.Web);
+
+    private async Task TryReplyAsync(IReadOnlyBasicProperties request, QueryEmbeddingJob job, byte[] reply)
     {
         if (string.IsNullOrEmpty(request.ReplyTo))
         {
@@ -121,7 +136,7 @@ public sealed class QueryJobConsumerService(
         try
         {
             await _publisher.PublishAsync(
-                exchange: string.Empty, request.ReplyTo, JsonSerializer.SerializeToUtf8Bytes(reply, JsonSerializerOptions.Web),
+                exchange: string.Empty, request.ReplyTo, reply,
                 job.Id.ToString(), attempt: 1, reason: null, CancellationToken.None, correlationId: request.CorrelationId);
         }
 #pragma warning disable CA1031 // The API instance that asked is gone (its reply queue with it): nobody to answer.

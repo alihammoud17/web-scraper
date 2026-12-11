@@ -9,6 +9,11 @@
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The /ask system prompt (P18a), versioned in the repo and compiled in, so the worker image needs no extra file. -->
+    <EmbeddedResource Include="..\..\prompts\ask-v1.md" LogicalName="ask-v1.md" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>

@@ -63,6 +63,10 @@ src/Scraper.Application             crawl ports (IFetcher, IBrowserFetcher, …)
                                     IndexVersion (P16b: embed a version's uncached chunks in batches of 32), IIndexQueue, IEmbeddingStore,
                                     IndexJobMessage, EmbeddingModel; EmbedQuery (P17: a question, search_query: prefix), IQueryEmbedder
                                     (request-reply port), QueryEmbeddingJob / QueryEmbeddingReply / QueryEmbedding
+                                    P18a: AnswerQuestion (embed, retrieve, licensed only, distance gate 0.33, SourceMix, one chat call
+                                    without tools or thinking, CitationCheck), AskPrompt (prompts/ask-v1.md embedded, delimited untrusted
+                                    excerpts), AskJob (AMQP type "ask" on query.tasks) / AskReply / AskAnswer / AskStatus / AskCitationData,
+                                    AskOptions
 src/Scraper.Infrastructure          EF Core (ScraperDbContext, Configurations/, migrations, snake_case), Redis, RabbitMQ; AddInfrastructure()
                                     Crawling/: HttpFetcher, Redis rate limiter (token-bucket.lua), seen set, budget, robots cache, link extractor
                                     Messaging/: RabbitMQ topology (prefixes "crawl", "index" and "query"), consumer, RabbitMqPublisher (confirmed),
@@ -112,6 +116,7 @@ scripts/                            fault-tolerance demos (worker kill, timeout,
 tests/*                             xUnit test projects; tests/Scraper.Api.Tests = the API in memory (auth × role matrix + coverage guard,
                                     OpenAPI, every endpoint, search); its fakes replace RabbitMQ and Redis
 scraper.http                        API walkthrough for the video (VS Code REST Client; passwords via {{$dotenv}})
+prompts/ask-v1.md                   the /ask system prompt (P18a), compiled into Scraper.Application; Dockerfiles copy prompts/
 docs/decisions                      ADRs 0001–0021
 docs/report                         P13 report: report.md (→ report.pdf), diagrams/*.mmd → img/*.png, evidence/ (demo outputs), video-script.md
 docs/benchmark                      P12 scaling benchmark: raw results.csv, summary.csv, stats.csv, environment, chart, analysis
@@ -181,7 +186,8 @@ changelog lists the *what* across the project.
   `Autoscaler__MessagesPerWorker`, `Autoscaler__CooldownSeconds`, `Autoscaler__ScaleInDelaySeconds` (compose: `AUTOSCALER_*`),
   worker models `Ai__Chat__Provider` (anthropic | ollama), `Ai__Chat__Model`, `Ai__Embedding__Model`,
   `Ai__Embedding__Dimensions`, `Ai__Ollama__Url`, `Ai__Anthropic__ApiKey` (secret, worker only; compose: `AI_*`,
-  `ANTHROPIC_API_KEY`), API `ModelJobs__ReplyTimeoutSeconds` (compose: `MODEL_REPLY_TIMEOUT_SECONDS`). Tests: `SCRAPER_TEST_REDIS`, `SCRAPER_TEST_POSTGRES`, `SCRAPER_TEST_RABBITMQ`,
+  `ANTHROPIC_API_KEY`), API `ModelJobs__ReplyTimeoutSeconds` (compose: `MODEL_REPLY_TIMEOUT_SECONDS`), worker `Ask__MaxOutputTokens` (compose:
+  `ASK_MAX_OUTPUT_TOKENS`). Tests: `SCRAPER_TEST_REDIS`, `SCRAPER_TEST_POSTGRES`, `SCRAPER_TEST_RABBITMQ`,
   `SCRAPER_TEST_BROWSER=1` (needs Chromium for the pinned Playwright version), opt-in smoke tests `SCRAPER_TEST_OLLAMA=1`
   (compose Ollama on localhost:11435) and `SCRAPER_TEST_ANTHROPIC=1` (with `ANTHROPIC_API_KEY`; one paid call).
 
@@ -249,7 +255,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P16b: Embedding jobs (re-indexing, dead letters of both kinds, chunk `tsvector`; PRs #28–#31)
   - [x] P17: Hybrid search (`GET /search/hybrid`; query jobs by request-reply; PRs #33, #34, #35)
   - [ ] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap; three PRs: licences and retrieval,
-    answer jobs, the endpoint)
+    answer jobs, the endpoint; PR #37 = part 1)
   - [ ] P18b: Ask page
 - **M8 Evaluation**
   - [ ] P19: Evaluation (including three prompt-injection checks)

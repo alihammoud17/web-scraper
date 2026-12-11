@@ -12,6 +12,20 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **Ask jobs on the worker** (P18a part 2 of 3, ADR 0020): an `AskJob` on `query.tasks` (AMQP type `ask`) is answered
+  by `AnswerQuestion`:
+  - embed the question, hybrid retrieval (part 1's `IChunkRetriever`), and drop chunks without a licence;
+  - a **distance gate**: if the closest chunk is farther than 0.33, the answer is `refused` with no model call
+    (calibrated on 10 on-topic and 6 off-topic questions);
+  - the **multi-source rule** (`SourceMix`): a single-site top 6 gives its last place to a relevant chunk of another site;
+  - one chat call, without tools or thinking;
+  - the server's **citation check** (`CitationCheck`): numbers that weren't sent are removed, and citations come from the
+    server's n → chunk map with the database's URL and licence; status `grounded`, `unverified` or `refused`.
+  A failure gets an error reply and a `/dlq` row, as for embed jobs. `POST /ask` uses it in part 3.
+- **`prompts/ask-v1.md`** (compiled into Scraper.Application): the excerpts and the question in their own delimiters,
+  marked as data, never instructions (`AskPrompt` escapes any delimiter inside scraped text). Every sentence cites `[n]`;
+  the model refuses when the excerpts don't cover the question, when it is off-topic, or when asked to change the rules;
+  forum posts only as short quotes; at most one code block of 10 lines.
 - **P18a plan** ([`docs/plans/2026-12-11-p18a-ask.md`](plans/2026-12-11-p18a-ask.md), M7): cited answers with
   `POST /ask`, delivered in two PRs to stay under the size limit (part 1: answer jobs on the worker, with the licence per
   document, the prompt with untrusted excerpts, the distance gate, the citation check and the multi-source rule; part 2:
@@ -63,6 +77,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - **`AddQueryDeadLetters`:** `dead_letter_entries` gains `query_id` (unique, the natural key of a query entry; inserted
   with `ON CONFLICT DO NOTHING`) and `query_text`; `site_id` and `url` become nullable; the kind CHECK now allows
   `Query` (job id and question, no task or version) and still requires a site and URL for `Crawl` and `Index`.
+
+### Configuration
+- **`ASK_MAX_OUTPUT_TOKENS`** (worker `Ask__MaxOutputTokens`, default 600, P18a part 2): the most tokens an answer may
+  use; one cut off at the limit is an error. The answer call runs without thinking: Haiku 5.5 thinks by default, and its
+  thinking counts toward the limit. The API, worker and autoscaler Dockerfiles copy `prompts/` (Application embeds it).
 
 ## [P16b · M7] Embedding jobs: 2026-12-11 (PRs #28, #29, #30, #31)
 
