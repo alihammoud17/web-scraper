@@ -99,7 +99,7 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - **Branch rules and repository settings** (ADR 0022, outside the repository): `main` takes pull requests only, up to
   date, with every check and the CodeQL code-scanning rule passing, conversations resolved, linear history, no force
   push, no bypass; `phase-1-branch` is locked. Workflow token read-only by default, approval for outside contributors'
-  workflows, Dependabot alerts, secret scanning for non-provider patterns with validity checks.
+  workflows, Dependabot alerts.
 - **`ASK_REQUESTS_PER_MINUTE`, `ASK_MAX_QUESTION_CHARS`, `ASK_DAILY_COST_CAP_USD`** (API `Ask__*`, defaults 5, 500 and
   1.00, P18a part 3): `/ask`'s rate limit, longest question and daily model budget in US dollars.
 - **`ASK_MAX_OUTPUT_TOKENS`** (worker `Ask__MaxOutputTokens`, default 600, P18a part 2): the most tokens an answer may
