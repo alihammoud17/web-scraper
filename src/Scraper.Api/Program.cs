@@ -56,8 +56,9 @@ builder.Services.AddScoped<PageQueries>();
 builder.Services.AddScoped<DlqQueries>();
 builder.Services.AddScoped<DocumentQueries>();
 builder.Services.AddScoped<SearchQueries>();
+builder.Services.AddScoped<HybridSearchQueries>();
 builder.Services.AddScoped<SiteQueries>();
-// Query-time model jobs (ADR 0020, P17): a worker embeds the question, the API waits up to ModelJobs__ReplyTimeoutSeconds.
+// Query-time model jobs (ADR 0020, P17): for /search/hybrid a worker embeds the question, the API waits up to ModelJobs__ReplyTimeoutSeconds.
 builder.Services.AddOptions<ModelJobOptions>()
     .Bind(builder.Configuration.GetSection(ModelJobOptions.Section))
     .Validate(options => options.ReplyTimeoutSeconds > 0, "ModelJobs__ReplyTimeoutSeconds must be greater than 0.")

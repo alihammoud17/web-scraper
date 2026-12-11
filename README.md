@@ -52,6 +52,7 @@ list with section references.
 | Report and video | Report built from Markdown and Mermaid; the video is recorded after Phase 2 | [`docs/report/report.pdf`](docs/report/report.pdf); [video script](docs/report/video-script.md) |
 | RAG (Phase 2): chunks from structured content | Each new version is cut into chunks from its blocks, by heading path (and as sentence windows for comparison); tables split only between rows; forum handles kept out of the text; emails masked | [manual testing, step 18](docs/manual-testing.md#18-chunks-p16a); `ChunkingFixtureTests`; [ADR 0019](docs/decisions/0019-phase-2-scope.md) |
 | RAG (Phase 2): embeddings | Each new version's chunks are embedded by a queued job after the commit (`nomic-embed-text` on Ollama), cached by (model, chunk hash), stored in pgvector with an HNSW index; every call in `model_calls`; `worker --reindex` for stored versions; an index job that gives up is a `/dlq` row like a crawl task's | [manual testing, step 19](docs/manual-testing.md#19-embedding-jobs-p16b); `IndexVersionTests`, `PostgresIndexingTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
+| RAG (Phase 2): hybrid retrieval | `GET /search/hybrid`: keyword and vector rankings over current chunks fused by reciprocal rank (k = 60), with a site filter; the question is embedded on a worker by RabbitMQ request-reply, and without a reply in time the search is keyword only, marked degraded | [manual testing, step 20](docs/manual-testing.md#20-hybrid-search-p17); `RankFusionTests`, `HybridSearchTests`, `RabbitMqQueryClientTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
 | **Bonus:** autoscaling on queue length | An autoscaler container keeps 2–4 workers from the queue length | [demo run](docs/report/evidence/demo-autoscale.txt); [ADR 0018](docs/decisions/0018-autoscaling.md) |
 
 ## Target sites
@@ -71,7 +72,7 @@ Robots.txt rules, terms, licences, rate limits and the Phase 2 compliance gate p
 
 ## Architecture
 
-*Current as of **P17** part 1 (query jobs: a worker embeds a search question for the API by request-reply; failed ones in the dead-letter list). The diagrams are updated with every plan that changes a
+*Current as of **P17** (hybrid search: keyword + vector rankings over chunks fused by RRF; the question embedded on a worker by request-reply). The diagrams are updated with every plan that changes a
 component; plans are listed in [`docs/plans/`](docs/plans/README.md).*
 
 ### What runs (Docker Compose)
@@ -82,7 +83,7 @@ flowchart TB
     subgraph front["Entry points"]
         direction LR
         web["Web UI · :8081 · Next.js<br/>session cookie (BFF),<br/>calls the API server-side"]
-        api["API · :8080 · JWT roles<br/>/auth/token · /crawls · /documents ·<br/>/search · /pages · /dlq · /health"]
+        api["API · :8080 · JWT roles<br/>/auth/token · /crawls · /documents ·<br/>/search · /search/hybrid · /pages · /dlq · /health"]
         migrator["migrator<br/>applies migrations, seeds<br/>the users, then exits"]
     end
 
@@ -168,6 +169,10 @@ job (7).
   and waits up to `ModelJobs__ReplyTimeoutSeconds`. A worker embeds the question and replies with the vector. Query jobs
   are never retried (the caller waits seconds); a failed one gets an error reply at once and lands in `/dlq` with its
   question, and a job that reaches a worker after its deadline is dropped.
+- **Hybrid search** (`GET /search/hybrid`) ranks the chunks of current versions twice in one SQL statement: by keyword
+  (the chunk `tsvector`, any word of the question) and by meaning (cosine distance to the question's vector, an exact
+  scan), 20 each, and fuses the two by reciprocal rank (k = 60). Without a reply in time it answers keyword only, marked
+  `degraded`.
 
 ### How the code is organised (.NET projects)
 ```mermaid

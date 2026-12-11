@@ -56,6 +56,7 @@ src/Scraper.Application             crawl ports (IFetcher, IBrowserFetcher, …)
                                     Content/Chunking/ (P16a): StructureChunker, SentenceWindowChunker, DocumentChunks (both), ChunkText
                                     (limits, token estimate, email and mention masks, embedding input)
                                     Scaling/: AutoscalePolicy (pure), AutoscalerOptions, ports IAutoscalerLog, IAutoscalerStatusReader, IWorkQueueStats
+                                    Search/ (P17): RankFusion (RRF, k = 60, pure), RankedChunk
                                     Ai/: IModelCallLedger, ModelPrices (unknown → null), LedgerChatClient / LedgerEmbeddingGenerator
                                     (every model call → one model_calls row), ModelJobOptions (API reply timeout),
                                     IndexVersion (P16b: embed a version's uncached chunks in batches of 32), IIndexQueue, IEmbeddingStore,
@@ -79,7 +80,8 @@ src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token
 src/Scraper.Api                     minimal API: /health (anonymous, +queueLength), POST /auth/token (anonymous), POST /crawls (admin),
                                     GET /crawls, GET /crawls/{id} (viewer), POST /crawls/{id}/cancel (admin), GET /pages/{id}/raw (viewer),
                                     GET /documents, GET /documents/{id}, GET /documents/{id}/versions[/{number}], GET /documents/{id}/metrics,
-                                    GET /search, GET /sites, GET /autoscaler (viewer); openapi.json = the committed contract (snapshot-tested),
+                                    GET /search, GET /search/hybrid (P17: HybridSearchQueries, IQueryEmbedder; degraded = keyword only),
+                                    GET /sites, GET /autoscaler (viewer); openapi.json = the committed contract (snapshot-tested),
                                     GET /dlq, POST /dlq/{id}/retry (admin);
                                     --migrate-only (migrations + user seeding); fallback policy = signed in; Queries/ (reads), Paging
                                     Auth/: JwtSettings, TokenService, UserSeeder (PBKDF2), Policies (viewer, admin), AuthEndpoints;
@@ -243,7 +245,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P15c: Live re-crawl of the three sites (Artifact Hub's view counter blocked in the browser)
   - [x] P16a: Chunking (handles out of the text, emails masked)
   - [x] P16b: Embedding jobs (re-indexing, dead letters of both kinds, chunk `tsvector`; PRs #28–#31)
-  - [ ] P17: Hybrid search (`GET /search/hybrid`)
+  - [x] P17: Hybrid search (`GET /search/hybrid`; query jobs by request-reply; PRs #33, #34 and part 2)
   - [ ] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap)
   - [ ] P18b: Ask page
 - **M8 Evaluation**

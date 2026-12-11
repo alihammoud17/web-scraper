@@ -100,3 +100,9 @@ Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
 
 ### 20. No token at all: 401 with WWW-Authenticate: Bearer
 GET {{api}}/documents
+
+### 21. Hybrid search: the question embedded on a worker (request-reply), keyword + vector rankings fused (RRF);
+# each hit has its URL, heading path, snippet, keyword rank, vector distance and score. "degraded": true = keyword only
+# (no worker replied within ModelJobs__ReplyTimeoutSeconds).
+GET {{api}}/search/hybrid?q=how%20do%20I%20use%20withCredentials%20in%20a%20pipeline&site=jenkins-io&top=5
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}
