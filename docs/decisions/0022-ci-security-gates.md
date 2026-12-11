@@ -35,8 +35,9 @@ lives in `.github/workflows/ci.yml`: only jobs of one workflow can wait for each
 - `phase-1-branch`: locked (read-only), no deletion.
 
 **Repository settings:** the workflow token is read-only by default and can't approve pull requests; workflows from
-outside contributors' pull requests wait for approval; Dependabot alerts on; secret scanning also for non-provider
-patterns, with validity checks.
+outside contributors' pull requests wait for approval; Dependabot alerts on. Secret scanning's non-provider patterns and
+validity checks stay off: GitHub doesn't offer them for a personal account's repository (tried 2026-12-12); gitleaks
+covers generic secrets instead.
 
 ## Rejected alternatives
 | Decision | Rejected alternative |
