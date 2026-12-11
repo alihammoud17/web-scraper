@@ -40,7 +40,7 @@ to the new numbers.
 | | P16a Chunking | ✅ done (PRs #24, #25) | [2026-12-10-p16a-chunking.md](2026-12-10-p16a-chunking.md) |
 | | P16b Embedding jobs | ✅ done (PRs #28, #29, #30, #31) | [2026-12-10-p16b-embedding-jobs.md](2026-12-10-p16b-embedding-jobs.md) |
 | | P17 Hybrid search | ✅ done (PRs #33, #34, #35) | [2026-12-11-p17-hybrid-search.md](2026-12-11-p17-hybrid-search.md) |
-| | P18a `POST /ask` | ✅ done (PRs #37, #38, part 3) | [2026-12-11-p18a-ask.md](2026-12-11-p18a-ask.md) |
+| | P18a `POST /ask` | ✅ done (PRs #37, #38, #39) | [2026-12-11-p18a-ask.md](2026-12-11-p18a-ask.md) |
 | | P18b Ask page | ⏳ planned | none yet |
 | **M8 Evaluation** | P19 Evaluation (incl. prompt-injection checks) | ⏳ planned | none yet |
 | **M9 Phase 2 delivery** | P20 Report, data dump & video | ⏳ planned | none yet |

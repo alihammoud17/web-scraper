@@ -258,7 +258,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P16b: Embedding jobs (re-indexing, dead letters of both kinds, chunk `tsvector`; PRs #28–#31)
   - [x] P17: Hybrid search (`GET /search/hybrid`; query jobs by request-reply; PRs #33, #34, #35)
   - [x] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap; three PRs: licences and retrieval,
-    answer jobs, the endpoint; PRs #37, #38, part 3)
+    answer jobs, the endpoint; PRs #37, #38, #39)
   - [ ] P18b: Ask page
 - **M8 Evaluation**
   - [ ] P19: Evaluation (including three prompt-injection checks)
