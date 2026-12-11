@@ -11,6 +11,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+### Added
+- **P17 plan** ([`docs/plans/2026-12-11-p17-hybrid-search.md`](plans/2026-12-11-p17-hybrid-search.md), M7):
+  hybrid retrieval and `GET /search/hybrid`, delivered in two PRs to stay under the size limit (part 1: query-time
+  embedding jobs over RabbitMQ request-reply, with failed jobs in `/dlq`; part 2: keyword + vector search fused by RRF,
+  the endpoint and its degraded keyword-only fallback).
+
 ### Changed
 - **The Phase 2 plan list is fixed** (docs sync, [`docs/plans/2026-12-11-phase-2-plan-sync.md`](plans/2026-12-11-phase-2-plan-sync.md),
   M7, no plan number): CLAUDE.md gains Phase 2 rule 10, and CLAUDE.md and `docs/plans/README.md` no longer say a split
