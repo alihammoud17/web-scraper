@@ -12,6 +12,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **P18a plan** ([`docs/plans/2026-12-11-p18a-ask.md`](plans/2026-12-11-p18a-ask.md), M7): cited answers with
+  `POST /ask`, delivered in two PRs to stay under the size limit (part 1: answer jobs on the worker, with the licence per
+  document, the prompt with untrusted excerpts, the distance gate, the citation check and the multi-source rule; part 2:
+  the endpoint with its per-user rate limit and daily cost cap).
 - **P17 plan** ([`docs/plans/2026-12-11-p17-hybrid-search.md`](plans/2026-12-11-p17-hybrid-search.md), M7):
   hybrid retrieval and `GET /search/hybrid`, delivered in two PRs to stay under the size limit (part 1: query-time
   embedding jobs over RabbitMQ request-reply, with failed jobs in `/dlq`; part 2: keyword + vector search fused by RRF,
