@@ -58,6 +58,7 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   updated; manual-testing step 20 now uses the endpoint.
 
 ### Changed
+- **P18a closed** (`POST /ask`, PRs #37, #38, #39): the plan, its index, STATUS and CLAUDE.md name the three PRs.
 - **Hybrid retrieval moved to Infrastructure** (P18a part 1 of 3): `PostgresChunkRetriever` behind the `IChunkRetriever`
   port, so the worker that will answer `/ask` (part 2) runs the same SQL as `/search/hybrid`, which answers as before.
   Each candidate also carries its chunk text and its document's licence. `Snippets` moved from the API to
