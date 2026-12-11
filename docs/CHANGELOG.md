@@ -90,7 +90,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `docker` (and so `e2e`) run only if all pass: `secrets` (gitleaks over the PR's or push's commits; `.gitleaks.toml`
   keeps the default rules but skips `data/sample/`, whose crawled pages gave 442 false hits and nothing real),
   `dependencies` (dependency review on PRs, NuGet and pnpm audits, failing on high or critical) and CodeQL for C#
-  (real build), TypeScript and the workflows, failing on a security alert of medium or higher or an error. Also: the
+  (real build), TypeScript and the workflows, failing on a security alert of medium or higher or an error; the test
+  fixtures (saved third-party pages) are left out of CodeQL. Also: the
   workflow token is read-only (CodeQL may upload results), every action is pinned to a commit SHA, every job has a
   timeout, and a newer push to a PR cancels its older run.
 - **Dependabot** (`.github/dependabot.yml`, ADR 0022): weekly update PRs for NuGet, npm and the actions' SHAs; minor
