@@ -306,9 +306,11 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
 
-      # The Ask test embeds its question: ollama-pull must have fetched the embedding model (it exits 0 when done).
+      # The Ask test embeds its question, so the embedding model must be in Ollama. Running the pull service again blocks
+      # until the model is there (a no-op in about 1 s once it is) and fails the step if the pull fails. Not
+      # "docker compose wait ollama-pull": it finds no container once the first pull has already exited.
       - name: Wait for the embedding model
-        run: docker compose wait ollama-pull
+        run: docker compose run --rm --no-deps ollama-pull
 
       - name: End-to-end tests
         working-directory: src/Scraper.Web
