@@ -73,7 +73,7 @@ describe("safeNext", () => {
 
 describe("navFor", () => {
   it("gives admins every section and viewers only the read-only ones", () => {
-    expect(navFor("admin").map((i) => i.href)).toEqual(["/", "/search", "/documents", "/crawls", "/dlq"]);
-    expect(navFor("viewer").map((i) => i.href)).toEqual(["/", "/search", "/documents"]);
+    expect(navFor("admin").map((i) => i.href)).toEqual(["/", "/search", "/ask", "/documents", "/crawls", "/dlq"]);
+    expect(navFor("viewer").map((i) => i.href)).toEqual(["/", "/search", "/ask", "/documents"]);
   });
 });

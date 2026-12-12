@@ -1,6 +1,6 @@
 # Manual testing
 
-Hands-on checks for everything built so far (current as of **P18a**, `POST /ask`; plan numbers are explained in
+Hands-on checks for everything built so far (current as of **P18b**, the Ask page; plan numbers are explained in
 [`docs/plans/README.md`](plans/README.md)). Each step says **what it shows**, the **commands**, **what you should see**,
 and **why** it works that way, so you can follow what's happening and not just copy commands.
 
@@ -32,6 +32,7 @@ expected.
 | [20](#20-hybrid-search-p17) | Phase 2 hybrid search: keyword + vector rankings fused by RRF; the question embedded on a worker by request-reply; Ollama down or no worker → keyword only, degraded; a failed query job in `/dlq` |
 | [21](#21-a-licence-for-every-document-p18a) | Phase 2 licences: the `document_licences` view (per site, a package's own or its repository's), copied from the checked CSV |
 | [22](#22-ask-a-cited-answer-p18a) | Phase 2 cited answers: `POST /ask` (grounded, refused by the gate or the model), the rate limit and the daily cost cap (429), 502 and 504 |
+| [23](#23-the-ask-page-p18b) | Phase 2 Ask page: a cited answer in the web UI, citations that open the source, the "not covered" state |
 
 Before step 11.3 (live sites), check Artifact Hub for an announced maintenance window, and never crawl during one.
 
@@ -1380,5 +1381,35 @@ docker compose up -d --scale worker=2 worker autoscaler
 - **Limits protect the budget:** 5 questions a minute per user (in memory: Compose runs one API), at most 500
   characters, and the daily cap from the `model_calls` ledger (it can be overshot by the questions already in flight).
   A 502 hides the worker's error from viewers; it is in the logs and `/dlq`.
+
+## 23. The Ask page (P18b)
+**Shows:** step 22's `POST /ask` in the web UI. The question goes to the API through a Server Action, so the token stays
+on the web server and a reload never asks (and pays) again. Needs what step 22 needs.
+
+1. Open http://localhost:8081, sign in as `viewer`, choose **Ask** in the sidebar.
+2. Ask "How do I use withCredentials in a declarative pipeline?" with **All sites**. Within a few seconds: a status
+   line, **Grounded** (blue dot) or **Not verified** (amber dot), with the server's reason under it; the answer with
+   `[n]` links; "Written by claude-haiku-5-5"; and **Sources**, numbered as in the answer, each with its site, heading
+   path, highlighted snippet and licence. A `[n]` or a source title opens the jenkins.io page in a new tab. The line
+   "Answers are AI-generated and may be wrong" stays under the form.
+3. Choose **Scraper Test Site (versioning demo)** and ask "What is the best pizza topping in Naples?". The panel
+   **Not covered by the sources** appears at once, with "Nothing in the sources matches the question." (TestSite has
+   no licence, so nothing is sent to the model); the question and the site stay in the form.
+4. Ask with an empty box: "Type a question." under it, no request. Six questions within a minute (keep the TestSite
+   filter: free): the sixth shows "You've asked too many questions this minute."
+
+```sql
+select kind, model, cost_usd from model_calls order by called_at desc limit 3;
+-- step 2: an Embed and a Chat row; step 3: an Embed row only
+```
+
+**Why:**
+- **A Server Action, not a URL:** `/search` keeps its query in the URL, but each ask is a paid call; a GET page would
+  ask again on every reload, back button or prefetch.
+- **No HTML from the model:** the answer is split into text, inline code and one code block and rendered as React
+  elements, so markup in it shows as text. The only links are the citations' URLs from the API (http and https only);
+  the snippets pass the same `<mark>`-only sanitiser as search.
+- **Status in words, not colour alone:** "Grounded" says every sentence cites an excerpt, not that the answer is
+  right; hence the notice.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).

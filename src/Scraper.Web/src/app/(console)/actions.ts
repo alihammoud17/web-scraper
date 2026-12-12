@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { LOGIN_PATH, SESSION_EXPIRED_PATH } from "@/lib/auth/routes";
+import type { AskResponse } from "@/lib/api/types";
 import { apiFor, ok, type ApiClient } from "@/lib/server/api";
 import { ApiError, SessionExpiredError } from "@/lib/server/api-errors";
 import { isUuid } from "@/lib/server/crawls";
@@ -82,5 +83,37 @@ export async function retryDeadLetter(id: string): Promise<ActionResult> {
     return { ok: true, message: "Requeued from attempt 1. Its crawl is running again." };
   } catch (error) {
     return failure(error, { 404: "That dead letter is gone (already retried and finished?)." });
+  }
+}
+
+/** What the Ask form gets back: the API's answer, or a failure in the same shape as the admin actions. */
+export type AskResult =
+  | { readonly ok: true; readonly answer: AskResponse }
+  | Extract<ActionResult, { ok: false }>;
+
+/**
+ * Asks POST /ask (P18a) for any signed-in user. A Server Action, not a GET page: each question is a paid model call,
+ * and a URL would ask again on every reload, back button or prefetch. The API checks the length, the rate limit and the
+ * daily cost cap.
+ */
+export async function askQuestion(_previous: AskResult | null, form: FormData): Promise<AskResult> {
+  const question = String(form.get("question") ?? "").trim();
+  const site = String(form.get("site") ?? "").trim();
+  if (question === "") return { ok: false, message: "Type a question first.", fieldErrors: { question: "Type a question." } };
+
+  const session = await getSession();
+  if (!session) redirect(LOGIN_PATH);
+  try {
+    const answer = ok(await apiFor(session.accessToken).POST("/ask", { body: { question, site: site || null } }));
+    return { ok: true, answer };
+  } catch (error) {
+    // The daily budget's 429 says when /ask reopens; the per-minute limiter sends no detail.
+    if (error instanceof ApiError && error.status === 429 && error.detail) return { ok: false, message: error.detail };
+    // failure() only ever returns ok: false (or throws).
+    return failure(error, {
+      429: "You've asked too many questions this minute. Wait a minute and ask again.",
+      502: "The answer failed. An admin can see the job under Dead letters.",
+      504: "No worker answered in time. Try again in a moment.",
+    }) as AskResult;
   }
 }
