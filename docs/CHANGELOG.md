@@ -17,7 +17,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   and quote it was checked against; `eval/safety.json`, 8 safety checks (3 injections planted on TestSite pages in
   `eval/injections/`, 3 typed ones, 2 off-topic questions); `scripts/eval-ask.py` (`check` re-verifies the set against
   the database, `run` asks it through `/search/hybrid` and `POST /ask`, `summarize` writes the tables). The answers are
-  graded by hand: no model judge. Method: `eval/README.md`.
+  graded by hand: no model judge. `run --host-ollama <model>` asks through the host's Ollama (`ollama serve`) with
+  `eval/host-ollama.yml`, so the local model is never downloaded; without it on the host the run is skipped. Method:
+  `eval/README.md`.
 - **`chunker` on `GET /search/hybrid`** (P19): `Structure` (the default, as before, and what `/ask` uses) or
   `SentenceWindow`, so the evaluation can compare the two chunkers of P16a; any other value is a 400.
   `IChunkRetriever` takes the chunker.

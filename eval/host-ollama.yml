@@ -1,0 +1,8 @@
+# P19: the worker on the host's Ollama (`ollama serve`, models in ~/.ollama) instead of the compose one, so the evaluation's
+# local chat model is never downloaded into the compose volume. Applied only by `eval-ask.py run … --host-ollama <model>`,
+# which first checks that the host has the model and skips the run if not. host.docker.internal is the Mac under Colima.
+# Embeddings move too: the host's nomic-embed-text must be the same model as the compose one (same digests).
+services:
+  worker:
+    environment:
+      Ai__Ollama__Url: http://host.docker.internal:11434

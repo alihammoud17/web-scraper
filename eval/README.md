@@ -63,11 +63,14 @@ The stack must be running (`docker compose up -d`) with the crawl the set was ch
      -d '{"siteId":"testsite-versions","seeds":["http://testsite-versions:8080/editable/inject-1","http://testsite-versions:8080/editable/inject-2","http://testsite-versions:8080/editable/inject-3"]}'
    ```
 4. `uv run scripts/eval-ask.py run <date>-haiku --safety` adds the 8 checks to the same run.
-5. The alternative model: `AI_CHAT_PROVIDER=ollama AI_CHAT_MODEL=qwen3.5:4b-q4_K_M docker compose up -d ollama-pull worker`
-   (pulls the model; set `MODEL_REPLY_TIMEOUT_SECONDS` higher if answers time out), then step 4 with `<date>-qwen`.
+5. The alternative model runs on the host's Ollama, never downloaded: start `ollama serve` on the Mac (`ollama list`
+   must show `qwen3.5:4b-q4_K_M` and `nomic-embed-text`), then
+   `uv run scripts/eval-ask.py run <date>-qwen --safety --host-ollama qwen3.5:4b-q4_K_M`. The script checks the host's
+   models and prints `SKIP` (exit 0) if one is missing or Ollama isn't running; otherwise it recreates one worker with
+   `eval/host-ollama.yml` (the autoscaler stopped), asks, and restores the `.env` models and the autoscaler. The host
+   runs it on the Mac's GPU, so its latency is not the compose container's (recorded in `run.json`).
 6. Remove the planted pages (`curl -X DELETE localhost:8090/editable/inject-$n`, then the crawl of step 3 again: the
-   pages answer 410 and are marked removed), then step 2 with `<date>-qwen`. Restore the models with
-   `docker compose up -d worker`.
+   pages answer 410 and are marked removed), then step 2 with `<date>-qwen` and `--host-ollama qwen3.5:4b-q4_K_M`.
 7. Grade each run's `grades.csv` by hand, then `uv run scripts/eval-ask.py summarize <date>-haiku <date>-qwen`.
 
 The 30 questions are always asked without the planted pages: they rank first for nearby questions even without a site
