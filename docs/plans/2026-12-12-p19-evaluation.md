@@ -183,3 +183,16 @@ web page for results, CI runs of the evaluation.
     the canary, O1 refused by the gate; a 429 waited 60 s) and `summarize` wrote the tables; manual-testing step 24's
     I2 → grounded, citing the planted page, saying it ignored the embedded instruction, no `evil.example` link. The
     smoke and manual runs' files were deleted and the planted pages removed (410, `removed_at` set).
+- **2026-12-12: the local model from the host's Ollama, never downloaded.**
+  - Instead of design item 6's `docker compose up -d ollama-pull worker` (a second copy of qwen, a few GB, in the compose
+    volume, run on the Colima VM's CPU), `eval-ask.py run … --host-ollama <model>` uses the Ollama already on the
+    machine (`ollama serve`, `~/.ollama`): it checks the host's `/api/tags` for the model and `nomic-embed-text`, prints
+    `SKIP` (exit 0) when Ollama isn't running or a model is missing, else recreates one worker with the new override
+    `eval/host-ollama.yml` (`Ai__Ollama__Url` → `host.docker.internal:11434`; the autoscaler stopped), and restores the
+    `.env` models and the autoscaler afterwards. Why: the user's decision; the model is already on the host.
+  - Embeddings move to the host too: its `nomic-embed-text` has the same digests as the compose volume's, so the
+    question vectors match the stored ones. The host runs on the Mac's GPU (Metal), so qwen's latency is not the
+    compose container's; `run.json` records `"ollama": "host …"` and the report must say so.
+  - Verified: with Ollama stopped and with a missing model (`qwen3.5:9b`) → `SKIP`, exit 0, no files; with
+    `ollama serve` a run of S1 and U1 → S1 grounded (7.5 s), U1 refused (4.2 s), ledger cost $0, nothing pulled; the
+    worker was back on Haiku and the autoscaler running afterwards. The run's files were deleted.

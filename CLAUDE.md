@@ -117,7 +117,8 @@ scripts/                            fault-tolerance demos (worker kill, timeout,
                                     export (export-sample.sh + .sql → data/sample/), build-report.sh (Docker: mermaid-cli + Pandoc → docs/report/report.pdf),
                                     each prints PASS/FAIL; eval-ask.py (P19, uv, stdlib: check | run | summarize → eval/results/)
 eval/                               P19 evaluation: questions.json (30, each checked against its stored page), safety.json (8),
-                                    injections/ (pages planted on TestSite), results/<run>/ (answers, retrieval, hand grades)
+                                    injections/ (pages planted on TestSite), host-ollama.yml (worker on the host's Ollama: qwen
+                                    is never downloaded, the run skipped without it), results/<run>/ (answers, retrieval, hand grades)
 tests/*                             xUnit test projects; tests/Scraper.Api.Tests = the API in memory (auth × role matrix + coverage guard,
                                     OpenAPI, every endpoint, search); its fakes replace RabbitMQ and Redis
 scraper.http                        API walkthrough for the video (VS Code REST Client; passwords via {{$dotenv}})
