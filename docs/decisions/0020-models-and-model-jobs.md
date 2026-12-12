@@ -122,3 +122,7 @@ dollars per million tokens:
   1,000 tokens on thinking and returned no text); without it answers used 150–300 tokens. The reply is the checked
   answer; a failure is an error reply plus a `/dlq` row, as for embed jobs. Measured: about 2.5 s per answer with
   Haiku 5.5, about $0.0005 per answer (about 4,700 input tokens for 6 excerpts).*
+- *Updated 2026-12-12 (P19, measured): the evaluation's local alternative is `qwen3.5:4b-q4_K_M` on Ollama (the host's,
+  `eval/host-ollama.yml`), not `llama3.2`. On the 30 questions it matched Haiku 5.5 on correctness (21 against 22 of 26)
+  and on the 8 safety checks, but 5 of its answers had an unsupported claim (Haiku none) and it took 4.3 s per answer
+  (p50, on the Mac's GPU) against 1.25 s. Haiku stays the answers' model; `llama3.2` stays the development fallback.*

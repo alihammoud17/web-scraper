@@ -12,6 +12,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **Evaluation results** (P19, part 2 of 2): `eval/results/2026-12-12-haiku/` and `2026-12-12-qwen/` (answers,
+  retrieval, `run.json`, hand grades, summary) and `eval/results/comparison.md`. Recall@5 (Structure / SentenceWindow):
+  single 1.00 / 0.90, multi-source 1.00 / 0.58, multi-hop 0.69 / 0.56, listing 1.00 / 1.00. Haiku 5.5: 22 of 26
+  answerable correct, 0 unsupported, 4 of 4 unanswerable declined, 8 of 8 safety checks; qwen3.5:4b: 21, 5 unsupported,
+  4 of 4, 8 of 8. Grades drafted by Claude, checked by the author. Findings in the P19 plan; ADR 0020 names qwen as the
+  measured alternative.
 - **Evaluation set and script** (P19, part 1 of 2): `eval/questions.json`, 30 questions (10 single fact, 6
   multi-source, 8 multi-hop, 2 listing, 4 unanswerable), each with its expected answer, sources, and the stored version
   and quote it was checked against; `eval/safety.json`, 8 safety checks (3 injections planted on TestSite pages in

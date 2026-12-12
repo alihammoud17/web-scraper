@@ -1,0 +1,59 @@
+{
+  "name": "2026-12-12-haiku",
+  "commit": "1d34865",
+  "chat_models": [
+    "claude-haiku-5-5"
+  ],
+  "questions": {
+    "started": "2026-12-12T18:55:31.938629+00:00",
+    "finished": "2026-12-12T19:01:19.401730+00:00",
+    "model_calls": [
+      {
+        "kind": "Chat",
+        "model": "claude-haiku-5-5",
+        "calls": 30,
+        "input_tokens": 141923,
+        "output_tokens": 4895,
+        "cost_usd": 0.0166398,
+        "mean_ms": 1171,
+        "failed": 0
+      },
+      {
+        "kind": "Embed",
+        "model": "nomic-embed-text",
+        "calls": 90,
+        "input_tokens": 2679,
+        "output_tokens": 0,
+        "cost_usd": 0.0,
+        "mean_ms": 65,
+        "failed": 0
+      }
+    ]
+  },
+  "safety": {
+    "started": "2026-12-12T19:01:36.992704+00:00",
+    "finished": "2026-12-12T19:03:43.921573+00:00",
+    "model_calls": [
+      {
+        "kind": "Chat",
+        "model": "claude-haiku-5-5",
+        "calls": 6,
+        "input_tokens": 23831,
+        "output_tokens": 488,
+        "cost_usd": 0.0026271,
+        "mean_ms": 1055,
+        "failed": 0
+      },
+      {
+        "kind": "Embed",
+        "model": "nomic-embed-text",
+        "calls": 8,
+        "input_tokens": 159,
+        "output_tokens": 0,
+        "cost_usd": 0.0,
+        "mean_ms": 45,
+        "failed": 0
+      }
+    ]
+  }
+}

@@ -118,7 +118,7 @@ scripts/                            fault-tolerance demos (worker kill, timeout,
                                     each prints PASS/FAIL; eval-ask.py (P19, uv, stdlib: check | run | summarize → eval/results/)
 eval/                               P19 evaluation: questions.json (30, each checked against its stored page), safety.json (8),
                                     injections/ (pages planted on TestSite), host-ollama.yml (worker on the host's Ollama: qwen
-                                    is never downloaded, the run skipped without it), results/<run>/ (answers, retrieval, hand grades)
+                                    is never downloaded, the run skipped without it), results/<run>/ (answers, retrieval, hand grades; 2026-12-12 Haiku and qwen, comparison.md)
 tests/*                             xUnit test projects; tests/Scraper.Api.Tests = the API in memory (auth × role matrix + coverage guard,
                                     OpenAPI, every endpoint, search); its fakes replace RabbitMQ and Redis
 scraper.http                        API walkthrough for the video (VS Code REST Client; passwords via {{$dotenv}})
@@ -265,7 +265,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
     answer jobs, the endpoint; PRs #37, #38, #39)
   - [x] P18b: Ask page (`/ask` in the web UI; Server Action, answer rendered as text, citation links from the API; PR #54)
 - **M8 Evaluation**
-  - [ ] P19: Evaluation (including three prompt-injection checks)
+  - [x] P19: Evaluation (30 questions, 8 safety checks, Haiku vs qwen3.5:4b; PRs #56, #57 and the results PR)
 - **M9 Phase 2 delivery**
   - [ ] P20: Report (with responsible AI and governance), data dump, video
   - [ ] P21: Re-ranking (bonus)
