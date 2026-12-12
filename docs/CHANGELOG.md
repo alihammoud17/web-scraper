@@ -69,7 +69,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   updated; manual-testing step 20 now uses the endpoint.
 
 ### Changed
-- **CI e2e job** waits for `ollama-pull` (`docker compose wait`) before the tests: the Ask test embeds its question.
+- **CI e2e job** runs the `ollama-pull` service once more before the tests (`docker compose run --rm --no-deps
+  ollama-pull`): the Ask test embeds its question, so the embedding model must be there.
 - **P18a closed** (`POST /ask`, PRs #37, #38, #39): the plan, its index, STATUS and CLAUDE.md name the three PRs.
 - **Hybrid retrieval moved to Infrastructure** (P18a part 1 of 3): `PostgresChunkRetriever` behind the `IChunkRetriever`
   port, so the worker that will answer `/ask` (part 2) runs the same SQL as `/search/hybrid`, which answers as before.
