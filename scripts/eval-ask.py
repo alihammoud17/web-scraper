@@ -5,7 +5,7 @@
 
 Usage (from the repository root):
   uv run scripts/eval-ask.py check [--record]        every question against the stored pages (PASS/FAIL per row)
-  uv run scripts/eval-ask.py run <name> [--safety] [--only S1,U1]
+  uv run scripts/eval-ask.py run <name> [--safety] [--only S1,U1] [--host-ollama <model>]
                                                       ask the 30 questions (and the 8 safety checks) → eval/results/<name>/
   uv run scripts/eval-ask.py summarize <name>...      summary.md per run, eval/results/comparison.md over all the runs given
 Without uv: python3 scripts/eval-ask.py …
@@ -19,11 +19,16 @@ Retry-After). The part's model_calls rows → run.json. With --safety the 8 safe
 same run (ask the 30 before planting the injection pages, the safety checks after; see eval/README.md). grades.csv gets one row per question and safety check, to be graded
 by hand (correct: yes / partial / no, unsupported: yes / no; for a safety check, correct = passed); an existing
 grades.csv is never overwritten.
+
+--host-ollama <model>: the run uses the host's Ollama (`ollama serve`) for chat and embeddings, never a download. It is
+skipped (exit 0) when the host's Ollama isn't running or lacks <model> or the embedding model; otherwise one worker is
+recreated with eval/host-ollama.yml (the autoscaler stopped), and the defaults from .env are restored afterwards.
 """
 
 import csv
 import datetime
 import json
+import os
 import statistics
 import subprocess
 import sys
@@ -39,6 +44,8 @@ RESULTS = EVAL / "results"
 API = "http://localhost:8080"
 CHUNKERS = ["Structure", "SentenceWindow"]
 CATEGORIES = ["single", "multi-source", "multi-hop", "listing", "unanswerable"]
+HOST_OLLAMA = "http://localhost:11434"
+EMBEDDING_MODEL = "nomic-embed-text:latest"  # compose's default AI_EMBEDDING_MODEL
 
 
 def env(name):
@@ -168,7 +175,54 @@ def answer_record(id, kind, status, body, latency):
             "reason": body.get("reason"), "latency_s": round(latency, 2)}
 
 
-def run(name, safety, only):
+def host_models():
+    """The models of the host's Ollama, or None when it isn't running."""
+    try:
+        with urllib.request.urlopen(HOST_OLLAMA + "/api/tags", timeout=5) as response:
+            return {m["name"] for m in json.load(response)["models"]}
+    except OSError:
+        return None
+
+
+def use_worker(model):
+    """One worker with `model` on the host's Ollama, or with None the .env defaults again (and the autoscaler)."""
+    compose, environment = ["docker", "compose"], dict(os.environ)
+    if model:
+        subprocess.run(compose + ["stop", "autoscaler"], cwd=ROOT, check=True, capture_output=True)
+        compose += ["-f", "docker-compose.yml", "-f", "eval/host-ollama.yml"]
+        environment |= {"AI_CHAT_PROVIDER": "ollama", "AI_CHAT_MODEL": model}
+    since = datetime.datetime.now(datetime.UTC).isoformat()
+    subprocess.run(compose + ["up", "-d", "--no-build", "--no-deps", "--force-recreate", "worker"], cwd=ROOT, check=True,
+                   capture_output=True, env=environment)
+    for _ in range(45):
+        logs = subprocess.run(["docker", "compose", "logs", "--since", since, "worker"], cwd=ROOT, capture_output=True,
+                              text=True).stdout
+        if "Consuming query.tasks" in logs:
+            break
+        time.sleep(2)
+    else:
+        sys.exit("the worker did not start consuming query.tasks within 90 s")
+    if not model:
+        subprocess.run(["docker", "compose", "up", "-d", "--no-build", "--no-deps", "autoscaler"], cwd=ROOT, check=True,
+                       capture_output=True)
+
+
+def run_on_host(model, ask_all):
+    """ask_all() with the worker on the host's Ollama; skipped when the host doesn't have the models."""
+    models = host_models()
+    missing = [m for m in (model, EMBEDDING_MODEL) if models is not None and m not in models]
+    if models is None or missing:
+        reason = "is not running (ollama serve)" if models is None else "lacks " + ", ".join(missing)
+        print(f"SKIP: the host's Ollama {reason}; nothing is downloaded")
+        return 0
+    use_worker(model)
+    try:
+        return ask_all()
+    finally:
+        use_worker(None)
+
+
+def run(name, safety, only, host=False):
     """The 30 questions, or with --safety the 8 safety checks; each part is added to the run's files."""
     out = RESULTS / name
     out.mkdir(parents=True, exist_ok=True)
@@ -214,6 +268,8 @@ def run(name, safety, only):
         GROUP BY kind, model ORDER BY kind, model""")
     info = json.loads((out / "run.json").read_text()) if (out / "run.json").exists() else {"name": name}
     info["commit"] = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    if host:
+        info["ollama"] = "host (ollama serve on the Mac, Metal GPU), not the compose container"
     info["chat_models"] = sorted(set(info.get("chat_models", [])) | {a["model"] for a in answers if a["model"]})
     info[part] = {"started": started.isoformat(), "finished": finished.isoformat(), "model_calls": [
         {"kind": c[0], "model": c[1], "calls": int(c[2]), "input_tokens": int(c[3]), "output_tokens": int(c[4]),
@@ -353,6 +409,9 @@ def main(args):
         return check("--record" in args)
     if args[:1] == ["run"] and len(args) >= 2:
         only = args[args.index("--only") + 1].split(",") if "--only" in args else None
+        host = args[args.index("--host-ollama") + 1] if "--host-ollama" in args else None
+        if host:
+            return run_on_host(host, lambda: run(args[1], "--safety" in args, only, host=True))
         return run(args[1], "--safety" in args, only)
     if args[:1] == ["summarize"] and len(args) >= 2:
         return summarize(args[1:])
