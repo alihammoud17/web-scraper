@@ -4,7 +4,8 @@
 
 **Phase 1 is complete.** All 14 plans (P1–P14) are done and merged, and `main` is tagged `phase-1` (2026-12-03).
 **Phase 2**, retrieval-augmented generation (RAG) over the crawled content, is in progress (milestones M7–M9, plans
-P15a–P21). Its decisions are recorded:
+P15a–P21). M7 (RAG core, P15a–P18b) is complete (2026-12-12); next is the evaluation, P19 (M8). Its decisions are
+recorded:
 - **Scope:** plain RAG only, no Part C track ([ADR 0019](decisions/0019-phase-2-scope.md)).
 - **Models and model jobs:** [ADR 0020](decisions/0020-models-and-model-jobs.md).
 - **Vector store:** pgvector ([ADR 0021](decisions/0021-vector-store.md)).
@@ -32,7 +33,7 @@ P15a–P21). Its decisions are recorded:
 | Embeddings | Each new version's chunks are embedded by a queued index job after the commit (`nomic-embed-text` on Ollama), on its own queue with the crawl queue's retry rules. Vectors in pgvector (HNSW, cosine), cached by (model, chunk hash), every call in `model_calls`. `worker --reindex` indexes the versions stored before. An index job that gives up is a `/dlq` row (kind `Index`), retried from the API or the dashboard. Chunks carry a generated full-text vector (GIN) for hybrid search | P16b (PRs #28–#31) | ADRs 0020, 0021 |
 | Hybrid search | `GET /search/hybrid`: keyword and vector rankings over the chunks of current versions, fused by reciprocal rank (k = 60), with a site filter. The question is embedded on a worker by RabbitMQ request-reply (the API never calls a model); without a reply in time the search is keyword only, marked degraded, and a failed query job is a `/dlq` row (kind `Query`) | P17 (PRs #33, #34, #35) | ADRs 0016, 0020, 0021 |
 | Cited answers | `POST /ask`: a worker retrieves excerpts from licensed documents only (`document_licences`: CC BY-SA 4.0 for jenkins.io, the package's or its repository's licence for Artifact Hub, short quotes only for the forum), refuses without a model call when none is close (distance gate), and makes one chat call (Claude Haiku 5.5, no tools or thinking) over excerpts marked as untrusted. The server checks every citation (status `grounded`, `unverified` or `refused`) and cites the URL and licence from the database. A per-user rate limit (5 a minute) and a daily cost cap (from `model_calls`) answer 429. About 2 s and $0.0006 per answer | P18a (PRs #37, #38, #39) | ADR 0020 |
-| Ask page | `/ask` in the web UI: a question and a site filter, sent by a Server Action (no paid call in a reloadable URL). The answer's status and reason, an "AI-generated, may be wrong" notice, `[n]` links to the cited sources' URLs from the API, the numbered sources with snippet and licence, and a "not covered" state. The answer is rendered as text, never as HTML | P18b | ADR 0017 |
+| Ask page | `/ask` in the web UI: a question and a site filter, sent by a Server Action (no paid call in a reloadable URL). The answer's status and reason, an "AI-generated, may be wrong" notice, `[n]` links to the cited sources' URLs from the API, the numbered sources with snippet and licence, and a "not covered" state. The answer is rendered as text, never as HTML | P18b (PR #54) | ADR 0017 |
 | Live re-crawl | The three sites re-crawled on the Phase 2 stack (2026-12-09), every check passing: the content P16a chunked and P16b embedded. Counts below. Artifact Hub's new robots.txt rule (its view counter) is blocked in the worker's browser | P15c | none |
 
 **Live re-crawl, 2026-12-09** (`scripts/demo-live-sites.sh`, 4 workers, fresh database), next to P12's crawl of 2026-12-02:
