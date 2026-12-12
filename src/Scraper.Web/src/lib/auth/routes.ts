@@ -65,7 +65,7 @@ export function safeNext(next: string | null | undefined): string {
 }
 
 export interface NavItem {
-  readonly href: "/" | "/search" | "/documents" | "/crawls" | "/dlq";
+  readonly href: "/" | "/search" | "/ask" | "/documents" | "/crawls" | "/dlq";
   readonly label: string;
   readonly adminOnly: boolean;
 }
@@ -73,6 +73,7 @@ export interface NavItem {
 const NAV: readonly NavItem[] = [
   { href: "/", label: "Dashboard", adminOnly: false },
   { href: "/search", label: "Search", adminOnly: false },
+  { href: "/ask", label: "Ask", adminOnly: false },
   { href: "/documents", label: "Documents", adminOnly: false },
   { href: "/crawls", label: "Crawls", adminOnly: true },
   { href: "/dlq", label: "Dead letters", adminOnly: true },

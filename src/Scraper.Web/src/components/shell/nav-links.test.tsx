@@ -35,6 +35,6 @@ describe("NavLinks", () => {
     rerender(<NavLinks items={navFor("admin")} />);
     const adminGroup = screen.getByText("Admin").parentElement!;
     expect(within(adminGroup).getAllByRole("link").map((a) => a.textContent)).toEqual(["Crawls", "Dead letters"]);
-    expect(container.querySelectorAll("a")).toHaveLength(5);
+    expect(container.querySelectorAll("a")).toHaveLength(6);
   });
 });

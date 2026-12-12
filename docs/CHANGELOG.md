@@ -12,6 +12,14 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **Ask page** (`/ask`, viewers and admins, P18b): a question box and a site filter post to `POST /ask` through a
+  Server Action (a paid model call never sits in a reloadable URL; the token stays server-side). The answer shows its
+  status (grounded / not verified, with the server's reason), a one-line "AI-generated, may be wrong" notice, each
+  `[n]` as a link to that citation's source URL from the API (http/https only, new tab), and the numbered sources with
+  heading path, highlighted snippet and licence; a refused answer shows a "not covered" panel. The answer is parsed
+  into text, inline code and one code block and rendered as React elements: no markdown library, no HTML from the
+  answer. Vitest for the parsing, the citation links and the escaping; one Playwright e2e (refused on TestSite, which
+  has no licence, so no chat call).
 - **CI gate evidence** (ADR 0022): `docs/report/evidence/ci-gates.txt`, the four gate tests. Direct pushes to `main`
   and `phase-1-branch` are rejected, and a fake key (PR #43) and a SQL injection (PR #44) each stop the CI before it
   starts and block the merge. Both PRs were closed unmerged.
@@ -61,6 +69,7 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   updated; manual-testing step 20 now uses the endpoint.
 
 ### Changed
+- **CI e2e job** waits for `ollama-pull` (`docker compose wait`) before the tests: the Ask test embeds its question.
 - **P18a closed** (`POST /ask`, PRs #37, #38, #39): the plan, its index, STATUS and CLAUDE.md name the three PRs.
 - **Hybrid retrieval moved to Infrastructure** (P18a part 1 of 3): `PostgresChunkRetriever` behind the `IChunkRetriever`
   port, so the worker that will answer `/ask` (part 2) runs the same SQL as `/search/hybrid`, which answers as before.

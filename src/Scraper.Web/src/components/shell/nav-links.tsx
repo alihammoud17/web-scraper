@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Inbox, LayoutDashboard, Search, Workflow, type LucideIcon } from "lucide-react";
+import { FileText, Inbox, LayoutDashboard, MessageSquareText, Search, Workflow, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavItem } from "@/lib/auth/routes";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 const ICONS: Record<NavItem["href"], LucideIcon> = {
   "/": LayoutDashboard,
   "/search": Search,
+  "/ask": MessageSquareText,
   "/documents": FileText,
   "/crawls": Workflow,
   "/dlq": Inbox,

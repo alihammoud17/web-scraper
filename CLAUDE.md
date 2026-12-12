@@ -99,7 +99,8 @@ src/Scraper.Worker                  CrawlTaskConsumerService, IndexJobConsumerSe
 src/Scraper.Autoscaler              P14, ADR 0018: AutoscalerService (polls every 5 s), ComposeScaler (docker compose up --scale worker=N over the
                                     mounted socket), ProcessRunner; compose service "autoscaler" (socket + repo read-only at /project, no port)
 src/Scraper.Web                     Next.js app (not a .NET project; own package.json, pnpm, Node 26): App Router, BFF session
-                                    (iron-session cookie holds the JWT), calls the API server-side only (API_BASE_URL); proxy.ts
+                                    (iron-session cookie holds the JWT), calls the API server-side only (API_BASE_URL); P18b: /ask
+                                    (askQuestion Server Action, lib/answer.ts parses the answer, components/ask/); proxy.ts
                                     (route guard + CSP nonce/security headers); Server Actions for mutations, GET /bff/* for
                                     polling (TanStack Query, 5 s); server-side Shiki and snippet sanitising; types generated from
                                     openapi.json; Vitest (src/**/*.test.tsx), Playwright E2E (e2e/, against compose + TestSite)
@@ -259,7 +260,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P17: Hybrid search (`GET /search/hybrid`; query jobs by request-reply; PRs #33, #34, #35)
   - [x] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap; three PRs: licences and retrieval,
     answer jobs, the endpoint; PRs #37, #38, #39)
-  - [ ] P18b: Ask page
+  - [x] P18b: Ask page (`/ask` in the web UI; Server Action, answer rendered as text, citation links from the API)
 - **M8 Evaluation**
   - [ ] P19: Evaluation (including three prompt-injection checks)
 - **M9 Phase 2 delivery**
