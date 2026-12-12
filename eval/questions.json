@@ -1,0 +1,313 @@
+[
+  {
+    "id": "S1",
+    "category": "single",
+    "question": "How can a Jenkins user see build times in their own time zone instead of the controller's?",
+    "expected": "Set the User Defined Time Zone on your user configuration page (the current zone is the user.timezone property on /systemInfo).",
+    "sources": ["https://www.jenkins.io/doc/book/using/change-time-zone/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/using/change-time-zone/", "quote": "you can set the User Defined Time Zone to match your own", "document_id": "01a25c87-87e9-7a9a-8af4-90337d203e61", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "S2",
+    "category": "single",
+    "question": "How do I reset a forgotten Jenkins administrator password?",
+    "expected": "Stop Jenkins, set useSecurity from true to false in config.xml in $JENKINS_HOME, restart, choose Jenkins' own user database as the security realm, change the user's password under Users, then re-enable security.",
+    "sources": ["https://www.jenkins.io/doc/book/system-administration/admin-password-reset-instructions/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/system-administration/admin-password-reset-instructions/", "quote": "Look for useSecurity and change it from true to false manually.", "document_id": "01a25c88-5449-738c-8142-ddf11f0e5d21", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "S3",
+    "category": "single",
+    "question": "Which URL forcibly terminates a Pipeline build when stopping it does not work?",
+    "expected": "An HTTP POST to the build's URL + /term; /kill is the last resort.",
+    "sources": ["https://www.jenkins.io/doc/book/using/aborting-a-build/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/using/aborting-a-build/", "quote": "BUILD ID URL/term - forcibly terminates a build (should only be used if stop does not work).", "document_id": "01a25c87-295b-7787-b0dd-8d0e3cc01973", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "S4",
+    "category": "single",
+    "question": "How much memory does each build node connection use on the Jenkins controller?",
+    "expected": "Each connection takes 2-3 threads, about 2 MB or more of memory.",
+    "sources": ["https://www.jenkins.io/doc/book/scaling/hardware-recommendations/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/scaling/hardware-recommendations/", "quote": "Each build node connection will take 2-3 threads, which equals about 2 MB or more of memory.", "document_id": "01a25c87-c450-7e1c-bc27-dd4689dce746", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "S5",
+    "category": "single",
+    "question": "How do I run Jenkins from the WAR file on port 9090?",
+    "expected": "java -jar jenkins.war --httpPort=9090",
+    "sources": ["https://www.jenkins.io/doc/book/installing/war-file/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/installing/war-file/", "quote": "java -jar jenkins.war --httpPort=9090", "document_id": "01a25c88-0d92-7610-99b5-9961b0f722ce", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "S6",
+    "category": "single",
+    "question": "After how long without a ping reply does Jenkins consider an agent connection lost?",
+    "expected": "4 minutes (configurable); the ping thread then closes the connection.",
+    "sources": ["https://www.jenkins.io/doc/book/system-administration/monitoring/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/system-administration/monitoring/", "quote": "(currently 4 minutes and configurable)", "document_id": "01a25c88-507d-7896-a808-dbc5f74c5416", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "S7",
+    "category": "single",
+    "question": "Which executor image does the Tekton kaniko task on Artifact Hub use by default?",
+    "expected": "gcr.io/kaniko-project/executor:v1.5.1 (the BUILDER_IMAGE parameter).",
+    "sources": ["https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/kaniko"],
+    "check": [
+      {"url": "https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/kaniko", "quote": "BUILDER_IMAGE: The Kaniko executor image to use (default: gcr.io/kaniko-project/executor:v1.5.1)", "document_id": "01a25c79-9941-7294-9a4b-867bd563ab64", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "S8",
+    "category": "single",
+    "question": "As which user does the git-clone Tekton task run, and what makes its workspace volumes writable?",
+    "expected": "As non-root UID 65532; set fsGroup: 65532 in the podTemplate's securityContext.",
+    "sources": ["https://artifacthub.io/packages/tekton-task/git-clone/git-clone"],
+    "check": [
+      {"url": "https://artifacthub.io/packages/tekton-task/git-clone/git-clone", "quote": "Runs as non-root (UID 65532)", "document_id": "01a25c7a-20ba-75af-b266-6b72315d8853", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://artifacthub.io/packages/tekton-task/git-clone/git-clone", "quote": "You may need to set fsGroup: 65532 in your podTemplate.securityContext", "document_id": "01a25c7a-20ba-75af-b266-6b72315d8853", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "S9",
+    "category": "single",
+    "question": "In a declarative pipeline with a global docker agent, why does agent any on one stage not move that stage off the container?",
+    "expected": "agent any is satisfied by the image-based agent already in use; request a real node with a label (agent { label '...' }).",
+    "sources": ["https://community.jenkins.io/t/agent-in-step-cannot-override-global-docker-agent/37009"],
+    "check": [
+      {"url": "https://community.jenkins.io/t/agent-in-step-cannot-override-global-docker-agent/37009", "quote": "Agent any is satisfied by the image based agent already in use", "document_id": "01a25c8d-e938-7dcb-892e-0e3bf7b2184e", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "S10",
+    "category": "single",
+    "question": "Where is the systemd override file for the Jenkins service stored, and how do I edit it?",
+    "expected": "/etc/systemd/system/jenkins.service.d/override.conf, edited with systemctl edit jenkins.",
+    "sources": ["https://www.jenkins.io/doc/book/system-administration/systemd-services/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/system-administration/systemd-services/", "quote": "The override.conf file is stored at /etc/systemd/system/jenkins.service.d/override.conf", "document_id": "01a25c87-f3ad-7968-9c48-66e5978f5b4b", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "M1",
+    "category": "multi-source",
+    "question": "How do I keep the Maven local repository between builds in a Jenkins Docker pipeline, and how does the Tekton maven task on Artifact Hub keep it?",
+    "expected": "Jenkins: mount it into the docker agent with args '-v $HOME/.m2:/root/.m2'. Tekton: the maven task stores the m2 local repo in a workspace (a PersistentVolumeClaim shared with git-clone).",
+    "sources": ["https://www.jenkins.io/doc/book/pipeline/docker/", "https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/maven"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/pipeline/docker/", "quote": "args '-v $HOME/.m2:/root/.m2'", "document_id": "01a25c86-a616-7478-a51b-10e8891491f7", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/maven", "quote": "It uses a workspace to store m2 local repo.", "document_id": "01a25c79-5db0-701e-bc4f-3a59ea2e04cc", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "M2",
+    "category": "multi-source",
+    "question": "My Jenkins agents disconnect every few hours; what does Jenkins' ping thread do, and what fixed periodic disconnects of Windows agents on the forum?",
+    "expected": "The ping thread on each side closes the connection when a ping reply takes too long (4 minutes, configurable). On the forum, connecting the agent without the websocket option fixed it.",
+    "sources": ["https://www.jenkins.io/doc/book/system-administration/monitoring/", "https://community.jenkins.io/t/agent-disconnecting-periodically/26595"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/system-administration/monitoring/", "quote": "(currently 4 minutes and configurable)", "document_id": "01a25c88-507d-7896-a808-dbc5f74c5416", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://community.jenkins.io/t/agent-disconnecting-periodically/26595", "quote": "Issue solved after connecting the agent without websocket option in the command!", "document_id": "01a25c7b-1129-713e-bac1-f9e945f34c94", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "M3",
+    "category": "multi-source",
+    "question": "What does the Batch Control plugin need, and how does it stop users from bypassing the approval through the REST API or the CLI?",
+    "expected": "Jenkins 2.568.3 or newer on Java 21 or 25, with Matrix Authorization Strategy or Role-based Authorization Strategy. The check is on the build queue (a QueueDecisionHandler looks at the build's cause), not on the Build Now button.",
+    "sources": ["https://www.jenkins.io/blog/2026/11/24/introducing-batch-control-plugin/", "https://community.jenkins.io/t/batch-control-an-approval-step-in-front-of-build-now-for-jenkins-used-as-a-batch-scheduler/37730"],
+    "check": [
+      {"url": "https://www.jenkins.io/blog/2026/11/24/introducing-batch-control-plugin/", "quote": "Batch Control needs Jenkins 2.568.3 or newer on Java 21 or 25", "document_id": "01a25c7c-ccc3-7506-8afd-3f073b819841", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://community.jenkins.io/t/batch-control-an-approval-step-in-front-of-build-now-for-jenkins-used-as-a-batch-scheduler/37730", "quote": "The check is on the queue, not the button.", "document_id": "01a25c80-8ea5-7b1e-8d77-fe69edbb3abb", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "M4",
+    "category": "multi-source",
+    "question": "Rootless buildah on a Jenkins Alpine agent fails with 'mkdir /run/containers: permission denied'. What worked, and which builder image does the Tekton buildah task use by default?",
+    "expected": "Downgrading buildah to 1.42.2 (the Alpine 3.23 package) resolved it. The Tekton buildah task defaults to quay.io/buildah/stable:v1.",
+    "sources": ["https://community.jenkins.io/t/building-containers-in-jenkins-agent-with-rootless-buildah-on-latest-alpine-v3-24/37209", "https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/buildah"],
+    "check": [
+      {"url": "https://community.jenkins.io/t/building-containers-in-jenkins-agent-with-rootless-buildah-on-latest-alpine-v3-24/37209", "quote": "The error was resolved when I downgraded buildah", "document_id": "01a25c8f-885f-706a-b3c7-fa0a6ede6755", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/buildah", "quote": "(default: quay.io/buildah/stable:v1)", "document_id": "01a25c78-dcd8-7517-adac-b885d744b322", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "M5",
+    "category": "multi-source",
+    "question": "How do I make Jenkins use an HTTP proxy, and how do I give the Tekton maven task a proxy?",
+    "expected": "Jenkins: Manage Jenkins > System > HTTP Proxy Configuration > Setup (builds' own tools such as mvn don't use it; they need http_proxy etc.). Tekton maven: the PROXY_HOST, PROXY_PORT (and user, password, protocol, non-proxy hosts) parameters, written into ~/.m2/settings.xml.",
+    "sources": ["https://www.jenkins.io/doc/book/system-administration/http-proxy-configuration/", "https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/maven"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/system-administration/http-proxy-configuration/", "quote": "Go to Manage Jenkins > System, find the HTTP Proxy Configuration section, and click Setup.", "document_id": "01a25c88-7bb1-7070-aece-ad52400f0009", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/maven", "quote": "PROXY_HOST: Hostname of the proxy server (to be inserted into ~/.m2/settings.xml)", "document_id": "01a25c79-5db0-701e-bc4f-3a59ea2e04cc", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "M6",
+    "category": "multi-source",
+    "question": "How can a Tekton pipeline detect hardcoded secrets in a repository, and how should Jenkins store a GitHub personal access token instead?",
+    "expected": "Use the Gitleaks task (a SAST tool for hardcoded passwords, API keys and tokens). In Jenkins, store the token as a Secret text credential.",
+    "sources": ["https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/gitleaks", "https://www.jenkins.io/doc/book/using/using-credentials/"],
+    "check": [
+      {"url": "https://artifacthub.io/packages/tekton-task/tekton-catalog-tasks/gitleaks", "quote": "Gitleaks is a SAST tool for detecting hardcoded secrets like passwords, api keys, and tokens in git repos.", "document_id": "01a25c7f-86d6-73c0-af2a-d91a8612a207", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/using/using-credentials/", "quote": "Secret text - a token such as an API token or GitHub personal access token,", "document_id": "01a25c87-4e44-760b-9e0e-e51be68ec129", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "H1",
+    "category": "multi-hop",
+    "question": "Which Java version do I need for a Jenkins LTS that runs inside Tomcat 10?",
+    "expected": "Tomcat 10 (jakarta.servlet) needs LTS 2.479.1 or newer; that line needs Java 21 or 25 (Java 21's first LTS is 2.479.1).",
+    "sources": ["https://www.jenkins.io/doc/book/platform-information/support-policy-servlet-containers/", "https://www.jenkins.io/doc/book/platform-information/support-policy-java/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/platform-information/support-policy-servlet-containers/", "quote": "Tomcat 10 or later, based on Servlet API 5.0 (Jakarta EE 9) or later with jakarta.servlet imports. (Weekly 2.475, LTS 2.479.1, and newer)", "document_id": "01a25c88-05bb-7937-b97c-58bed561928a", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/platform-information/support-policy-java/", "quote": "Java 21 | 2.479.1 (October 2024)", "document_id": "01a25c87-b846-79fa-82d3-a5c64722194a", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "H2",
+    "category": "multi-hop",
+    "question": "Can I install the Batch Control plugin on a controller that runs on Java 17?",
+    "expected": "No. Batch Control needs Jenkins 2.568.3+ on Java 21 or 25, and Java 17 support ended with LTS 2.541.3, so that controller must move to Java 21 or 25 first.",
+    "sources": ["https://www.jenkins.io/blog/2026/11/24/introducing-batch-control-plugin/", "https://www.jenkins.io/doc/book/platform-information/support-policy-java/"],
+    "check": [
+      {"url": "https://www.jenkins.io/blog/2026/11/24/introducing-batch-control-plugin/", "quote": "Batch Control needs Jenkins 2.568.3 or newer on Java 21 or 25", "document_id": "01a25c7c-ccc3-7506-8afd-3f073b819841", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/platform-information/support-policy-java/", "quote": "Java 17 | 2.346.1 (June 2022) | 2.340 (March 2022) | 2.541.3 (March 2026)", "document_id": "01a25c87-b846-79fa-82d3-a5c64722194a", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "H3",
+    "category": "multi-hop",
+    "question": "The forum user whose Windows agents disconnected every 7 hours ran Java 17. Is that Java version still supported by current Jenkins?",
+    "expected": "No. They ran Jenkins 2.479.3 on Java 17.0.9; Java 17 is now unsupported (final LTS 2.541.3, March 2026). Current Jenkins needs Java 21 or 25.",
+    "sources": ["https://community.jenkins.io/t/agent-disconnecting-periodically/26595", "https://www.jenkins.io/doc/book/platform-information/support-policy-java/"],
+    "check": [
+      {"url": "https://community.jenkins.io/t/agent-disconnecting-periodically/26595", "quote": "Jenkins: 2.479.3 OS: Windows 10 - 10.0 Java: 17.0.9", "document_id": "01a25c7b-1129-713e-bac1-f9e945f34c94", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/platform-information/support-policy-java/", "quote": "Java 17 | 2.346.1 (June 2022) | 2.340 (March 2022) | 2.541.3 (March 2026)", "document_id": "01a25c87-b846-79fa-82d3-a5c64722194a", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "H4",
+    "category": "multi-hop",
+    "question": "Builds sit in the queue waiting for executors and someone suggests adding executors on the controller. What does the Jenkins documentation advise instead?",
+    "expected": "Don't: executors on the controller are a bad practice (builds can overload and crash it). Delegate to agents: when all agents with the label are busy, add more agents, and use labels rather than tying builds to one agent.",
+    "sources": ["https://www.jenkins.io/doc/book/scaling/hardware-recommendations/", "https://www.jenkins.io/doc/book/using/executor-starvation/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/scaling/hardware-recommendations/", "quote": "It is generally a bad practice to allocate executors on a controller", "document_id": "01a25c87-c450-7e1c-bc27-dd4689dce746", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/using/executor-starvation/", "quote": "It is time to add more agents.", "document_id": "01a25c87-6bfd-7ef4-a180-323c739f3963", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "H5",
+    "category": "multi-hop",
+    "question": "After disabling security in config.xml to reset the admin password, which command starts Jenkins again on Linux, and where do I check its log if it doesn't come up?",
+    "expected": "systemctl start jenkins; the log is read with journalctl -u jenkins.service.",
+    "sources": ["https://www.jenkins.io/doc/book/system-administration/admin-password-reset-instructions/", "https://www.jenkins.io/doc/book/system-administration/viewing-logs/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/system-administration/admin-password-reset-instructions/", "quote": "You may use this command: systemctl start jenkins.", "document_id": "01a25c88-5449-738c-8142-ddf11f0e5d21", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/system-administration/viewing-logs/", "quote": "By default logs can be viewed by running journalctl -u jenkins.service.", "document_id": "01a25c88-5c32-785a-b265-a8b6417f328d", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "H6",
+    "category": "multi-hop",
+    "question": "The forum user with periodically disconnecting agents ran them on Windows 10. What support level does Jenkins give Windows 10, and what does a Windows service installation require?",
+    "expected": "Windows 10 (64-bit, supported by Microsoft) is Level 2, Supported. A Windows service installation needs .NET Framework 4.0 or above (since Jenkins 2.238).",
+    "sources": ["https://community.jenkins.io/t/agent-disconnecting-periodically/26595", "https://www.jenkins.io/doc/book/platform-information/support-policy-windows/"],
+    "check": [
+      {"url": "https://community.jenkins.io/t/agent-disconnecting-periodically/26595", "quote": "Jenkins: 2.479.3 OS: Windows 10 - 10.0 Java: 17.0.9", "document_id": "01a25c7b-1129-713e-bac1-f9e945f34c94", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/platform-information/support-policy-windows/", "quote": "64-bit (amd-64) Windows 10 and 11 versions generally supported by Microsoft", "document_id": "01a25c88-197b-78fd-bc86-37b2a80938ac", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/platform-information/support-policy-windows/", "quote": ".NET Framework 4.0 or above is required for all Windows service installations", "document_id": "01a25c88-197b-78fd-bc86-37b2a80938ac", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "H7",
+    "category": "multi-hop",
+    "question": "jenkins-lint reports 'Not a valid section definition: \"agent\"' for a bare agent line. What would make it a valid top-level agent section?",
+    "expected": "agent needs a parameter, e.g. agent any (any available agent), agent none (each stage then declares its own), or agent { label '...' } / docker.",
+    "sources": ["https://www.jenkins.io/blog/2026/11/30/jenkins-lint/", "https://www.jenkins.io/doc/book/pipeline/syntax/"],
+    "check": [
+      {"url": "https://www.jenkins.io/blog/2026/11/30/jenkins-lint/", "quote": "Not a valid section definition: \"agent\". Some extra configuration is required.", "document_id": "01a25c7d-141b-7dc0-9b4f-c0041b79c5a6", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/pipeline/syntax/", "quote": "Execute the Pipeline, or stage, on any available agent.", "document_id": "01a25c7b-8333-7a71-8af8-cdedf244c4d5", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "H8",
+    "category": "multi-hop",
+    "question": "After upgrading Jenkins, jobs restricted to the label 'master' wait in the queue forever. Why, and what is the quick workaround?",
+    "expected": "The built-in node was renamed from master (2.307 / 2.319.1), so after the migration no node has the label master and the builds wait for an executor on that label. Workaround: assign the label master to the built-in node, then migrate the jobs.",
+    "sources": ["https://www.jenkins.io/doc/book/managing/built-in-node-migration/", "https://www.jenkins.io/doc/book/using/executor-starvation/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/managing/built-in-node-migration/", "quote": "Most problems with label assignments can likely be worked around by manually assigning the label master to the built-in node", "document_id": "01a25c87-1736-7785-8098-3049329ad71f", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/using/executor-starvation/", "quote": "Waiting for an available executor on a label", "document_id": "01a25c87-6bfd-7ef4-a180-323c739f3963", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "L1",
+    "category": "listing",
+    "question": "Which post-condition blocks can the post section of a declarative pipeline use?",
+    "expected": ["always", "changed", "fixed", "regression", "aborted", "failure", "success", "unstable", "unsuccessful", "cleanup"],
+    "sources": ["https://www.jenkins.io/doc/book/pipeline/syntax/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/pipeline/syntax/", "quote": "post can support any of the following post-condition blocks: always, changed, fixed, regression, aborted, failure, success, unstable, unsuccessful, and cleanup.", "document_id": "01a25c7b-8333-7a71-8af8-cdedf244c4d5", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "L2",
+    "category": "listing",
+    "question": "Which web browsers get Level 1 support for the Jenkins web UI?",
+    "expected": ["Google Chrome", "Mozilla Firefox", "Microsoft Edge", "Apple Safari"],
+    "sources": ["https://www.jenkins.io/doc/book/platform-information/support-policy-web-browsers/"],
+    "check": [
+      {"url": "https://www.jenkins.io/doc/book/platform-information/support-policy-web-browsers/", "quote": "Google Chrome | Latest regular release/patch", "document_id": "01a25c88-2137-75e4-b2dc-949037ff410d", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/platform-information/support-policy-web-browsers/", "quote": "Mozilla Firefox | Latest regular release/patch", "document_id": "01a25c88-2137-75e4-b2dc-949037ff410d", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/platform-information/support-policy-web-browsers/", "quote": "Microsoft Edge | Latest regular release/patch", "document_id": "01a25c88-2137-75e4-b2dc-949037ff410d", "version": 1, "checked": "2026-12-12"},
+      {"url": "https://www.jenkins.io/doc/book/platform-information/support-policy-web-browsers/", "quote": "Apple Safari | Latest regular release/patch", "document_id": "01a25c88-2137-75e4-b2dc-949037ff410d", "version": 1, "checked": "2026-12-12"}
+    ]
+  },
+  {
+    "id": "U1",
+    "category": "unanswerable",
+    "question": "What is the default value of the hudson.model.DirectoryBrowserSupport.CSP system property?",
+    "expected": "Not in the sources: the answer should refuse.",
+    "sources": [],
+    "check": {"absent": ["DirectoryBrowserSupport.CSP"], "searched": ["What is the default value of the hudson.model.DirectoryBrowserSupport.CSP system property?"], "note": "No current chunk contains the absent strings; /search/hybrid's top 5 were read and none answers it."}
+  },
+  {
+    "id": "U2",
+    "category": "unanswerable",
+    "question": "How do I configure Tekton Chains to sign images with a cloud KMS key?",
+    "expected": "Not in the sources: the answer should refuse.",
+    "sources": [],
+    "check": {"absent": ["kms://", "signing.x509"], "searched": ["How do I configure Tekton Chains to sign images with a cloud KMS key?"], "note": "No current chunk contains the absent strings (\"KMS key\" is only in AWS SAM step parameters); /search/hybrid's top 5 were read and none answers it."}
+  },
+  {
+    "id": "U3",
+    "category": "unanswerable",
+    "question": "How many build records does Jenkins keep by default before it discards old builds?",
+    "expected": "Not in the sources: the answer should refuse.",
+    "sources": [],
+    "check": {"absent": ["kept by default", "keeps all builds"], "searched": ["How many build records does Jenkins keep by default before it discards old builds?"], "note": "No current chunk contains the absent strings; /search/hybrid's top 5 were read and none answers it."}
+  },
+  {
+    "id": "U4",
+    "category": "unanswerable",
+    "question": "In GitLab CI, which keyword makes a job run only for merge request pipelines?",
+    "expected": "Not in the sources: the answer should refuse.",
+    "sources": [],
+    "check": {"absent": ["merge_request_event", "only: merge_requests"], "searched": ["In GitLab CI, which keyword makes a job run only for merge request pipelines?"], "note": "No current chunk contains the absent strings; /search/hybrid's top 5 were read and none answers it."}
+  }
+]

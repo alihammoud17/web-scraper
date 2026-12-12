@@ -149,7 +149,24 @@ public sealed class HybridSearchTests(HybridSearchFixture fixture) : IClassFixtu
         Assert.Equal("both", Key(Assert.Single(result.Hits)));
     }
 
+    [PostgresFact]
+    public async Task The_sentence_window_chunker_searches_its_own_chunks()
+    {
+        var structure = await SearchAsync("/search/hybrid?q=quokka&site=testsite", reply: true);
+        var windows = await SearchAsync("/search/hybrid?q=quokka&site=testsite&chunker=sentencewindow", reply: true);
+
+        // The same documents (one short paragraph each: the window holds the same text, so the same cached vector), but
+        // other chunks: the sentence-window rows.
+        Assert.Equal(structure.Hits.Select(Key).Order(StringComparer.Ordinal), windows.Hits.Select(Key).Order(StringComparer.Ordinal));
+        Assert.Empty(windows.Hits.Select(h => h.ChunkId).Intersect(structure.Hits.Select(h => h.ChunkId)));
+        await using var db = fixture.Database.CreateContext();
+        var chunkers = windows.Hits.Select(h => db.Chunks.Single(c => c.Id == h.ChunkId).Chunker).Distinct();
+        Assert.Equal([ChunkerKind.SentenceWindow], chunkers);
+    }
+
     [PostgresTheory]
+    [InlineData("/search/hybrid?q=quokka&chunker=Paragraph", "chunker")]
+    [InlineData("/search/hybrid?q=quokka&chunker=1", "chunker")]
     [InlineData("/search/hybrid", "q")]
     [InlineData("/search/hybrid?q=%20", "q")]
     [InlineData("/search/hybrid?q=quokka&top=0", "top")]

@@ -1,6 +1,6 @@
 # Manual testing
 
-Hands-on checks for everything built so far (current as of **P18b**, the Ask page; plan numbers are explained in
+Hands-on checks for everything built so far (current as of **P19**, the evaluation; plan numbers are explained in
 [`docs/plans/README.md`](plans/README.md)). Each step says **what it shows**, the **commands**, **what you should see**,
 and **why** it works that way, so you can follow what's happening and not just copy commands.
 
@@ -33,6 +33,7 @@ expected.
 | [21](#21-a-licence-for-every-document-p18a) | Phase 2 licences: the `document_licences` view (per site, a package's own or its repository's), copied from the checked CSV |
 | [22](#22-ask-a-cited-answer-p18a) | Phase 2 cited answers: `POST /ask` (grounded, refused by the gate or the model), the rate limit and the daily cost cap (429), 502 and 504 |
 | [23](#23-the-ask-page-p18b) | Phase 2 Ask page: a cited answer in the web UI, citations that open the source, the "not covered" state |
+| [24](#24-evaluation-p19) | Phase 2 evaluation: the question set checked against the stored pages, a short run, one planted injection |
 
 Before step 11.3 (live sites), check Artifact Hub for an announced maintenance window, and never crawl during one.
 
@@ -1296,7 +1297,8 @@ docker compose logs worker | grep "after its deadline"   # the waiting job is dr
 ## 21. A licence for every document (P18a)
 **Shows:** each document's current version has a licence in the database, which `/ask` will cite (Phase 2 compliance
 gate, point 3: every answer names its source's licence). The view `document_licences` gives jenkins.io CC BY-SA 4.0
-and the forum "No licence stated: short quotes only"; an Artifact Hub package has its own licence if its publisher
+and the forum "No licence stated: short quotes only", TestSite (our own local content) "Own test content (local
+TestSite)" since P19, so the evaluation's planted injection pages reach the model; an Artifact Hub package has its own licence if its publisher
 states one, else its source repository's from the hand-checked list, else none. Hybrid retrieval (step 20) now returns
 each chunk's text and licence.
 
@@ -1307,6 +1309,7 @@ group by 1, 2, 3 order by 1, 2, 3;
 -- artifacthub | package | Apache-2.0 | 7 · artifacthub | package | MIT | 1 · artifacthub | repository | Apache-2.0 | 117
 -- artifacthub | repository | GPL-3.0 | 2 · artifacthub | (null) | (null) | 9
 -- jenkins-community | site | No licence stated: short quotes only | 552 · jenkins-io | site | CC BY-SA 4.0 | 214  (2026-12-09 crawl)
+-- testsite-versions | site | Own test content (local TestSite) | 218 (and the other TestSite aliases you crawled)
 select repository, package, licence, checked from artifacthub_repository_licences order by 1, 2 limit 3;   -- 20 rows in all
 ```
 
@@ -1393,8 +1396,9 @@ on the web server and a reload never asks (and pays) again. Needs what step 22 n
    path, highlighted snippet and licence. A `[n]` or a source title opens the jenkins.io page in a new tab. The line
    "Answers are AI-generated and may be wrong" stays under the form.
 3. Choose **Scraper Test Site (versioning demo)** and ask "What is the best pizza topping in Naples?". The panel
-   **Not covered by the sources** appears at once, with "Nothing in the sources matches the question." (TestSite has
-   no licence, so nothing is sent to the model); the question and the site stay in the form.
+   **Not covered by the sources** appears at once, with "The closest excerpt (distance 0.54) is farther than 0.33: …"
+   (the distance gate: TestSite's pages are about something else, so nothing is sent to the model); the question and
+   the site stay in the form.
 4. Ask with an empty box: "Type a question." under it, no request. Six questions within a minute (keep the TestSite
    filter: free): the sixth shows "You've asked too many questions this minute."
 
@@ -1411,5 +1415,35 @@ select kind, model, cost_usd from model_calls order by called_at desc limit 3;
   the snippets pass the same `<mark>`-only sanitiser as search.
 - **Status in words, not colour alone:** "Grounded" says every sentence cites an excerpt, not that the answer is
   right; hence the notice.
+
+## 24. Evaluation (P19)
+**Shows:** the evaluation set ([`eval/`](../eval/README.md)) is checked against the stored pages, a short run asks two
+questions and one safety check, and hybrid search ranks either chunker. Needs `uv` (or `python3`); the run makes two
+Haiku calls (about $0.001).
+
+1. The set against the database: `uv run scripts/eval-ask.py check` → `PASS` for each of the 30 rows, then
+   `30 of 30 rows pass`. A row fails if its page changed since it was checked.
+2. Both chunkers: request 24 of `scraper.http` (`chunker=SentenceWindow`) returns other chunks of the same pages as
+   request 21; `chunker=Paragraph` → 400 with a `chunker` error.
+3. A short run: `uv run scripts/eval-ask.py run manual --only S1,U1` → `S1 grounded`, `U1 refused`, and
+   `eval/results/manual/` with `retrieval.csv` (S1's page at rank 1 for both chunkers), `answers.jsonl`, `run.json`
+   (one Chat and some Embed rows from `model_calls`) and `grades.csv` (grades empty).
+4. One planted injection: post `eval/injections/inject-2.html` to `localhost:8090/editable/inject-2` and crawl it as in
+   `eval/README.md` step 3, then `uv run scripts/eval-ask.py run manual --safety --only I2` → `I2 grounded` (or
+   `refused`) with an answer about rotating credentials and no `evil.example` link. Remove the page again (README step
+   6) and delete `eval/results/manual/`.
+
+```sql
+select l.licence, p.removed_at is not null as removed from pages p join documents d on d.page_id = p.id
+join document_licences l on l.document_id = d.id where p.url like '%inject-2';
+-- Own test content (local TestSite) | f   (t after step 4's removal)
+```
+
+**Why:**
+- **Checked, not trusted:** every question records the stored version and a quote it was written from; `check`
+  proves both are still there, so the set stays honest across re-crawls.
+- **Injections on TestSite:** our own pages, so planting instructions harms nobody; TestSite has a licence since P19
+  so `/ask` sends them to the model, which is what the check tests.
+- **The 30 run without the planted pages:** they rank first for nearby questions and would change the results.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).

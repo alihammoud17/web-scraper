@@ -7,7 +7,7 @@ using Scraper.Infrastructure.Tests;
 namespace Scraper.Api.Tests;
 
 /// <summary>
-/// The licence of every document (P18a): the <c>document_licences</c> view, the repository licences copied from the
+/// The licence of every document (P18a; TestSite's since P19): the <c>document_licences</c> view, the repository licences copied from the
 /// checked CSV, and the retriever that carries text and licence to <c>/ask</c>. Here (not in Infrastructure.Tests) for
 /// <see cref="TestData"/>, which writes documents through the real store.
 /// </summary>
@@ -32,6 +32,7 @@ public sealed class DocumentLicenceTests : IAsyncLifetime
         var repository = await Package(data, "redhat-tekton-tasks", "git-clone", license: null);
         var unknown = await Package(data, "redhat-tekton-tasks", "not-checked", license: null);
         var test = await data.DocumentAsync("testsite", "http://testsite:8080/editable/licence", "Test", Body, T0);
+        var versions = await data.DocumentAsync("testsite-versions", "http://testsite-versions:8080/editable/licence", "Test", Body, T0);
 
         var licences = await LicencesAsync();
 
@@ -40,7 +41,8 @@ public sealed class DocumentLicenceTests : IAsyncLifetime
         Assert.Equal(("MIT", "package"), licences[own]);
         Assert.Equal(("Apache-2.0", "repository"), licences[repository]);
         Assert.Equal((null, null), licences[unknown]); // redhat-tekton-tasks is checked per package, and this one wasn't
-        Assert.Equal((null, null), licences[test]);
+        Assert.Equal(("Own test content (local TestSite)", "site"), licences[test]); // P19: the injection checks need it
+        Assert.Equal(("Own test content (local TestSite)", "site"), licences[versions]);
     }
 
     [PostgresFact]
@@ -51,12 +53,12 @@ public sealed class DocumentLicenceTests : IAsyncLifetime
         await data.DocumentAsync("testsite", "http://testsite:8080/editable/quokka", "Quokka test", [ContentBlock.Paragraph("A quokka on the test site.")], T0);
         await using var db = _database.CreateContext();
 
-        var candidates = await new PostgresChunkRetriever(db).RetrieveAsync("quokka", embedding: null, siteId: null, CancellationToken.None);
+        var candidates = await new PostgresChunkRetriever(db).RetrieveAsync("quokka", embedding: null, siteId: null, ChunkerKind.Structure, CancellationToken.None);
 
         var docs = Assert.Single(candidates, c => c.SiteId == "jenkins-io");
         Assert.Equal(("The quokka step binds credentials.", "CC BY-SA 4.0"), (docs.Text, docs.Licence));
         Assert.Contains("\u0002quokka\u0003", docs.Snippet, StringComparison.Ordinal);
-        Assert.Null(Assert.Single(candidates, c => c.SiteId == "testsite").Licence);
+        Assert.Equal("Own test content (local TestSite)", Assert.Single(candidates, c => c.SiteId == "testsite").Licence);
     }
 
     [PostgresFact]

@@ -2,6 +2,7 @@ using Scraper.Api.Auth;
 using Scraper.Api.Queries;
 using Scraper.Application.Search;
 using Scraper.Contracts;
+using Scraper.Domain.Content;
 
 namespace Scraper.Api;
 
@@ -27,14 +28,16 @@ public static class SearchEndpoints
             .WithSummary("Hybrid search over the chunks of current documents, best first: the top 20 by keyword (any word of q) "
                 + "and the top 20 by meaning (the question embedded on a worker), fused by reciprocal rank (k = 60). Each hit has "
                 + "its URL, heading path, snippet, keyword rank, vector distance and fused score. If no worker embeds q within "
-                + "the reply timeout, the hits are keyword only and degraded is true.")
+                + "the reply timeout, the hits are keyword only and degraded is true. chunker picks the chunks searched: Structure "
+                + "(the default, the chunks /ask uses) or SentenceWindow (overlapping windows, for the evaluation's comparison).")
             .Produces<HybridSearchResponse>()
             .ProducesValidationProblem();
         return app;
     }
 
     private static async Task<IResult> HybridAsync(
-        HybridSearchQueries queries, CancellationToken cancellationToken, string? q = null, string? site = null, int? top = null)
+        HybridSearchQueries queries, CancellationToken cancellationToken, string? q = null, string? site = null, int? top = null,
+        string? chunker = null)
     {
         var errors = new Dictionary<string, string[]>();
         if (string.IsNullOrWhiteSpace(q))
@@ -45,9 +48,17 @@ public static class SearchEndpoints
         {
             errors["top"] = [$"Must be between 1 and {IChunkRetriever.PerList}."];
         }
+        // By name only: Enum.TryParse would also take "1" or "Structure,SentenceWindow".
+        var name = chunker is null
+            ? nameof(ChunkerKind.Structure)
+            : Enum.GetNames<ChunkerKind>().SingleOrDefault(n => n.Equals(chunker, StringComparison.OrdinalIgnoreCase));
+        if (name is null)
+        {
+            errors["chunker"] = [$"Must be one of: {string.Join(", ", Enum.GetNames<ChunkerKind>())}."];
+        }
         return errors.Count > 0
             ? Results.ValidationProblem(errors)
-            : Results.Ok(await queries.SearchAsync(q!, site, top ?? DefaultTop, cancellationToken));
+            : Results.Ok(await queries.SearchAsync(q!, site, top ?? DefaultTop, Enum.Parse<ChunkerKind>(name!), cancellationToken));
     }
 
     private static async Task<IResult> SearchAsync(

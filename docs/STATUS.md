@@ -4,7 +4,8 @@
 
 **Phase 1 is complete.** All 14 plans (P1–P14) are done and merged, and `main` is tagged `phase-1` (2026-12-03).
 **Phase 2**, retrieval-augmented generation (RAG) over the crawled content, is in progress (milestones M7–M9, plans
-P15a–P21). M7 (RAG core, P15a–P18b) is complete (2026-12-12); next is the evaluation, P19 (M8). Its decisions are
+P15a–P21). M7 (RAG core, P15a–P18b) is complete (2026-12-12); the evaluation, P19 (M8), is in progress (part 1 of 2: the question
+set and the script). Its decisions are
 recorded:
 - **Scope:** plain RAG only, no Part C track ([ADR 0019](decisions/0019-phase-2-scope.md)).
 - **Models and model jobs:** [ADR 0020](decisions/0020-models-and-model-jobs.md).

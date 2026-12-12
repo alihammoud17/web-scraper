@@ -219,7 +219,7 @@
         "tags": [
           "Search"
         ],
-        "summary": "Hybrid search over the chunks of current documents, best first: the top 20 by keyword (any word of q) and the top 20 by meaning (the question embedded on a worker), fused by reciprocal rank (k = 60). Each hit has its URL, heading path, snippet, keyword rank, vector distance and fused score. If no worker embeds q within the reply timeout, the hits are keyword only and degraded is true.",
+        "summary": "Hybrid search over the chunks of current documents, best first: the top 20 by keyword (any word of q) and the top 20 by meaning (the question embedded on a worker), fused by reciprocal rank (k = 60). Each hit has its URL, heading path, snippet, keyword rank, vector distance and fused score. If no worker embeds q within the reply timeout, the hits are keyword only and degraded is true. chunker picks the chunks searched: Structure (the default, the chunks /ask uses) or SentenceWindow (overlapping windows, for the evaluation's comparison).",
         "operationId": "HybridSearch",
         "parameters": [
           {
@@ -242,6 +242,13 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "chunker",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],

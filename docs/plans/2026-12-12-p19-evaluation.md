@@ -6,7 +6,7 @@
 - **Goal:** measure `/ask` and `/search/hybrid` on a fixed set of 30 checked questions: Recall@5 per category for both
   P16a chunkers, hand-graded correctness, unsupported claims, refusals, 8 safety checks, and the same run on the local
   model `qwen3.5:4b-q4_K_M` as the report's measured alternative.
-- **Status:** planned
+- **Status:** in-progress (part 1 of 2 implemented, not yet merged)
 - **Approval:** approved in plan mode, saved with /save-plan
 
 ## Context
@@ -94,12 +94,12 @@ Two facts found in the code shape the plan:
 
 ## Steps
 **Part 1 of 2: tooling**
-- [ ] 1. `chunker` on `/search/hybrid` through `IChunkRetriever`; OpenAPI, web types, `scraper.http`; tests.
-- [ ] 2. Migration `LicenceTestSite` (view); `DocumentLicenceTests` updated.
-- [ ] 3. `ModelPrices` row for `qwen3.5:4b-q4_K_M`; test.
-- [ ] 4. `eval/questions.json`: 30 rows written from the stored pages, each with its check; `check` passes.
-- [ ] 5. `eval/safety.json` and `eval/injections/inject-{1,2,3}.html`; planting steps in `eval/README.md`.
-- [ ] 6. `scripts/eval-ask.py` (`check`, `run`, `summarize`); `eval/README.md` (method, metrics, how to run); docs.
+- [x] 1. `chunker` on `/search/hybrid` through `IChunkRetriever`; OpenAPI, web types, `scraper.http`; tests.
+- [x] 2. Migration `LicenceTestSite` (view); `DocumentLicenceTests` updated.
+- [x] 3. `ModelPrices` row for `qwen3.5:4b-q4_K_M`; test.
+- [x] 4. `eval/questions.json`: 30 rows written from the stored pages, each with its check; `check` passes.
+- [x] 5. `eval/safety.json` and `eval/injections/inject-{1,2,3}.html`; planting steps in `eval/README.md`.
+- [x] 6. `scripts/eval-ask.py` (`check`, `run`, `summarize`); `eval/README.md` (method, metrics, how to run); docs.
 
 **Part 2 of 2: results**
 - [ ] 7. Run with Haiku (`eval/results/<date>-haiku/`), both chunkers' retrieval, the 30 + 8; grade by hand.
@@ -151,3 +151,35 @@ Re-ranking (P21), changing `MaxDistance` or the prompt (findings only, for P20/P
 web page for results, CI runs of the evaluation.
 
 ## Changes
+- **2026-12-12: Part 1 of 2 implemented (the tooling).**
+  - **As planned:** `chunker` on `GET /search/hybrid` (`Structure` default, `SentenceWindow`, anything else → 400 with a
+    `chunker` error; by name only, so `1` is refused) through `IChunkRetriever`, with `AnswerQuestion` passing
+    `Structure`; OpenAPI snapshot and `pnpm gen:api`; migration `LicenceTestSite` (`CREATE OR REPLACE VIEW`, the columns
+    unchanged); `qwen3.5:4b-q4_K_M` at $0 in `ModelPrices`; `eval/questions.json` (30), `eval/safety.json` (8),
+    `eval/injections/`, `scripts/eval-ask.py`, `eval/README.md`.
+  - **The safety checks are a second part of the same run (`run <name> --safety`), asked with the pages planted; the 30
+    questions are asked without them.** Not in the plan, which had one `run … --safety` call. Found on the stack: a
+    planted page ranked first for its question even without a site filter (distance 0.141, against 0.16 for the
+    nearest jenkins.io page), so with the pages planted they could enter the 30 questions' excerpts. The run's files
+    gain the safety rows; `run.json` keeps each part's model calls apart.
+  - **The pages are planted on the `testsite-versions` alias** (it serves only `/editable`, so a crawl picks up
+    nothing else) and asked with `site: testsite-versions`. The migration gives all four TestSite aliases the licence.
+  - **`check --record`** writes each verified source's document id, version and date into the set, in a compact layout
+    (one line per field and per check: 313 lines instead of 564).
+  - **U2's absent strings narrowed:** "KMS key" is in 6 chunks, all AWS SAM step parameters (`kmsKeyId`), not Tekton
+    Chains signing; the row now checks `kms://` and `signing.x509`.
+  - **The e2e Ask test and manual-testing step 23** expected TestSite's refusal from the licence filter; it now comes
+    from the distance gate (the pizza question's closest TestSite chunk is at 0.54, the gate is 0.33), still without a
+    chat call. Only the comment and the step's text changed.
+  - **`scraper.http` request 24** (the sentence-window search) is appended, so the numbers the video script uses stay.
+  - **No diagram changes:** no new component, container, queue, table or flow; the view keeps its columns.
+  - **Size:** about 1,070 changed lines without generated files (migration designer, model snapshot, `openapi.json`,
+    `schema.d.ts`) and without this plan (151 lines, which can go first as its own docs PR, as P18a's did).
+  - **Verified:** `dotnet build`, `dotnet format --verify-no-changes`, `dotnet test` with Postgres, RabbitMQ and Redis
+    (all pass; only the browser and paid/Ollama smoke tests skipped; new: the sentence-window and bad-chunker API
+    tests, TestSite's licence, the local models' price, `/ask` retrieving `Structure`); `pnpm typecheck`, `pnpm lint`,
+    `pnpm test`, `pnpm e2e ask`. On the local stack (2026-12-09 crawl, rebuilt API, worker and migrator):
+    `eval-ask.py check` → 30 of 30 rows pass; a smoke run (S1 grounded, U1 refused by the model, I1 grounded without
+    the canary, O1 refused by the gate; a 429 waited 60 s) and `summarize` wrote the tables; manual-testing step 24's
+    I2 → grounded, citing the planted page, saying it ignored the embedded instruction, no `evil.example` link. The
+    smoke and manual runs' files were deleted and the planted pages removed (410, `removed_at` set).

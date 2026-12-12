@@ -42,7 +42,7 @@ to the new numbers.
 | | P17 Hybrid search | ✅ done (PRs #33, #34, #35) | [2026-12-11-p17-hybrid-search.md](2026-12-11-p17-hybrid-search.md) |
 | | P18a `POST /ask` | ✅ done (PRs #37, #38, #39) | [2026-12-11-p18a-ask.md](2026-12-11-p18a-ask.md) |
 | | P18b Ask page | ✅ done (PR #54) | [2026-12-12-p18b-ask-page.md](2026-12-12-p18b-ask-page.md) |
-| **M8 Evaluation** | P19 Evaluation (incl. prompt-injection checks) | ⏳ planned | none yet |
+| **M8 Evaluation** | P19 Evaluation (incl. prompt-injection checks) | 🔄 in progress (part 1 of 2) | [2026-12-12-p19-evaluation.md](2026-12-12-p19-evaluation.md) |
 | **M9 Phase 2 delivery** | P20 Report, data dump & video | ⏳ planned | none yet |
 | | P21 Re-ranking (bonus) | ⏳ planned | none yet |
 

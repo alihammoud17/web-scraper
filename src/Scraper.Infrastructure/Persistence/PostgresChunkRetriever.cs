@@ -16,20 +16,20 @@ namespace Scraper.Infrastructure.Persistence;
 /// question. An exact scan, on purpose: the HNSW index covers every cached vector, so filtering it afterwards by site and
 /// current version could return fewer than the top asked for, and the scan covers a few thousand chunks.</item>
 /// </list>
-/// Only the <see cref="ChunkerKind.Structure"/> chunks: the sentence-window chunks repeat the same text (the evaluation
-/// compares the two). The licence comes from the <c>document_licences</c> view (P18a).
+/// One chunker's chunks at a time: the sentence-window chunks repeat the structure chunks' text (P19's evaluation compares
+/// the two). The licence comes from the <c>document_licences</c> view (P18a).
 /// </summary>
 public sealed class PostgresChunkRetriever(ScraperDbContext db) : IChunkRetriever
 {
     public async Task<IReadOnlyList<RetrievedChunk>> RetrieveAsync(
-        string text, QueryEmbedding? embedding, string? siteId, CancellationToken cancellationToken)
+        string text, QueryEmbedding? embedding, string? siteId, ChunkerKind chunker, CancellationToken cancellationToken)
     {
         // '' stands for "every site" (a null parameter has no type). Without a vector the model is '': the vector ranking
         // and the distances then join no embedding, and the placeholder vector is never compared.
         var site = siteId ?? string.Empty;
         var model = embedding?.Model ?? string.Empty;
         var vector = embedding?.Vector ?? [0f];
-        var chunker = nameof(ChunkerKind.Structure);
+        var chunkerName = chunker.ToString();
 
         var rows = await db.Database.SqlQuery<CandidateRow>($"""
             WITH query AS (
@@ -38,7 +38,7 @@ public sealed class PostgresChunkRetriever(ScraperDbContext db) : IChunkRetrieve
             keyword AS (
                 SELECT c.id, row_number() OVER (ORDER BY ts_rank(c.search_vector, query.q, 1) DESC, c.id)::int AS position
                 FROM current_chunks c, query
-                WHERE c.search_vector @@ query.q AND c.chunker = {chunker} AND ({site} = '' OR c.site_id = {site})
+                WHERE c.search_vector @@ query.q AND c.chunker = {chunkerName} AND ({site} = '' OR c.site_id = {site})
                 ORDER BY position
                 LIMIT {IChunkRetriever.PerList}
             ),
@@ -46,7 +46,7 @@ public sealed class PostgresChunkRetriever(ScraperDbContext db) : IChunkRetrieve
                 SELECT c.id, row_number() OVER (ORDER BY e.embedding <=> {vector}::vector, c.id)::int AS position
                 FROM current_chunks c
                 JOIN embeddings e ON e.model = {model} AND e.content_hash = c.content_hash
-                WHERE c.chunker = {chunker} AND ({site} = '' OR c.site_id = {site})
+                WHERE c.chunker = {chunkerName} AND ({site} = '' OR c.site_id = {site})
                 ORDER BY position
                 LIMIT {IChunkRetriever.PerList}
             )
