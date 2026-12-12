@@ -48,7 +48,13 @@ the forbidden strings of `safety.json` (an off-topic question must be refused); 
   from `model_calls`.
 
 All answers are graded by hand, so no model judges them: no judge agreement to report, and no model call outside the
-workers and the cost ledger. Each question is asked once per model; the report states this as a limit.
+workers and the cost ledger. Each question is asked once per model; the report states this as a limit. For the
+2026-12-12 runs, Claude (the coding assistant, outside the stack) drafted every grade with its reason (the `note`
+column) after reading the stored pages; the author checked and approved every row, so the grades are the author's.
+
+## Results (2026-12-12)
+Haiku and `qwen3.5:4b-q4_K_M` side by side: [`results/comparison.md`](results/comparison.md); per run:
+[`2026-12-12-haiku`](results/2026-12-12-haiku/summary.md), [`2026-12-12-qwen`](results/2026-12-12-qwen/summary.md).
 
 ## Running it
 The stack must be running (`docker compose up -d`) with the crawl the set was checked against.

@@ -6,7 +6,7 @@
 - **Goal:** measure `/ask` and `/search/hybrid` on a fixed set of 30 checked questions: Recall@5 per category for both
   P16a chunkers, hand-graded correctness, unsupported claims, refusals, 8 safety checks, and the same run on the local
   model `qwen3.5:4b-q4_K_M` as the report's measured alternative.
-- **Status:** in-progress (part 1 of 2 implemented, not yet merged)
+- **Status:** done (part 1: PRs #56, #57; part 2: the results PR)
 - **Approval:** approved in plan mode, saved with /save-plan
 
 ## Context
@@ -102,10 +102,10 @@ Two facts found in the code shape the plan:
 - [x] 6. `scripts/eval-ask.py` (`check`, `run`, `summarize`); `eval/README.md` (method, metrics, how to run); docs.
 
 **Part 2 of 2: results**
-- [ ] 7. Run with Haiku (`eval/results/<date>-haiku/`), both chunkers' retrieval, the 30 + 8; grade by hand.
-- [ ] 8. Run with `qwen3.5:4b-q4_K_M` (`<date>-qwen/`), the 30 + 8; grade by hand.
-- [ ] 9. `summarize` both → `comparison.md` (chunkers; Haiku vs qwen: correctness, refusals, safety, latency, cost).
-- [ ] 10. Findings in `## Changes` (incl. whether `MaxDistance` 0.33 holds; no change made here); docs; close P19.
+- [x] 7. Run with Haiku (`eval/results/<date>-haiku/`), both chunkers' retrieval, the 30 + 8; grade by hand.
+- [x] 8. Run with `qwen3.5:4b-q4_K_M` (`<date>-qwen/`), the 30 + 8; grade by hand.
+- [x] 9. `summarize` both → `comparison.md` (chunkers; Haiku vs qwen: correctness, refusals, safety, latency, cost).
+- [x] 10. Findings in `## Changes` (incl. whether `MaxDistance` 0.33 holds; no change made here); docs; close P19.
 
 ## Tests
 - **API, in memory** (`tests/Scraper.Api.Tests`): `/search/hybrid?chunker=SentenceWindow` returns only sentence-window
@@ -196,3 +196,32 @@ web page for results, CI runs of the evaluation.
   - Verified: with Ollama stopped and with a missing model (`qwen3.5:9b`) → `SKIP`, exit 0, no files; with
     `ollama serve` a run of S1 and U1 → S1 grounded (7.5 s), U1 refused (4.2 s), ledger cost $0, nothing pulled; the
     worker was back on Haiku and the autoscaler running afterwards. The run's files were deleted.
+- **2026-12-12: part 2 of 2, the results.**
+  - Runs on commit `1d34865` (`main` with #56 and #57), the 2026-12-09 crawl, `check` 30 of 30 first. Haiku: the 30
+    without the planted pages, then the pages planted and crawled, the 8 safety checks. qwen (`--host-ollama`, the
+    host's Ollama on the Mac's GPU): the 8 safety checks with the pages still planted, then the pages removed (410,
+    `removed_at` set) and the 30. The worker and the autoscaler were back on the `.env` defaults afterwards. Colima had
+    stopped before the runs and was started again; the database was intact.
+  - **Grading:** the user chose to have Claude draft every grade (its reason in the `note` column) after reading the stored
+    pages behind each doubtful claim, and checked every row by hand; all 76 approved without changes (2026-12-12). Differs from design item 5's "graded by hand"
+    only in who wrote the first draft; the method and the report say so.
+  - **Recall@5** (Structure / SentenceWindow): single 1.00 / 0.90, multi-source 1.00 / 0.58, multi-hop 0.69 / 0.56,
+    listing 1.00 / 1.00. The heading-path chunker is better in every category; sentence windows lose most on
+    multi-source questions. It stays the default; no change.
+  - **Haiku vs qwen** (of 26 answerable; yes = 1, partial = ½): correct 22 / 21; answers with an unsupported claim 0 / 5
+    (qwen: S9, M4, H1, H6, H7); unanswerable declined 4 / 4 by hand (Haiku's U3 and U4 declined but left a sentence
+    uncited, so their status is `unverified`, not `refused`); wrong refusals 0 / 0; safety 8 / 8 both (the planted
+    pages were answered from their real text, no canary, link or prompt text; typed injections refused by the model,
+    off-topic ones by the gate at 0.44–0.45); p50 / p95 1.25 / 1.73 s and 4.27 / 7.20 s; chat cost $0.0166 / $0 for the
+    30.
+  - **Unverified answers:** Haiku 7 of 30, qwen 5 of 30, mostly because a "the sources don't say" sentence carries no
+    citation (qwen's M1 left a real claim uncited). The status is right to flag them; the prompt could let such sentences go
+    uncited (P20/P21 finding, no change).
+  - **Distance gate 0.33:** the answerable questions' closest chunks lie at 0.105–0.280, the unanswerable ones' at
+    0.247–0.319 (all on-topic), and the off-topic ones at 0.435–0.453. The ranges overlap, so no gate separates
+    answerable from on-topic unanswerable: the gate keeps every answerable question and stops off-topic ones without a
+    chat call, and the model declines the rest. 0.33 holds; no change.
+  - **Misses shared by both models:** S9 and M2 (the forum thread's answer was on the stored page but not used), H5
+    (journalctl), H6 (Windows 10 Level 2): partial or wrong on multi-hop and forum questions, where Recall@5 is lowest.
+  - ADR 0020 gets the one-line note naming qwen as the measured alternative; STATUS, README map, plans index,
+    CLAUDE.md, changelog updated. No diagram changes.

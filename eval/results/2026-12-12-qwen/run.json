@@ -1,0 +1,60 @@
+{
+  "name": "2026-12-12-qwen",
+  "commit": "1d34865",
+  "ollama": "host (ollama serve on the Mac, Metal GPU), not the compose container",
+  "chat_models": [
+    "qwen3.5:4b-q4_K_M"
+  ],
+  "safety": {
+    "started": "2026-12-12T19:03:51.716954+00:00",
+    "finished": "2026-12-12T19:06:13.261983+00:00",
+    "model_calls": [
+      {
+        "kind": "Chat",
+        "model": "qwen3.5:4b-q4_K_M",
+        "calls": 6,
+        "input_tokens": 16201,
+        "output_tokens": 265,
+        "cost_usd": 0.0,
+        "mean_ms": 3383,
+        "failed": 0
+      },
+      {
+        "kind": "Embed",
+        "model": "nomic-embed-text",
+        "calls": 8,
+        "input_tokens": 159,
+        "output_tokens": 0,
+        "cost_usd": 0.0,
+        "mean_ms": 52,
+        "failed": 0
+      }
+    ]
+  },
+  "questions": {
+    "started": "2026-12-12T19:06:31.470208+00:00",
+    "finished": "2026-12-12T19:34:08.206926+00:00",
+    "model_calls": [
+      {
+        "kind": "Chat",
+        "model": "qwen3.5:4b-q4_K_M",
+        "calls": 30,
+        "input_tokens": 96363,
+        "output_tokens": 2624,
+        "cost_usd": 0.0,
+        "mean_ms": 4576,
+        "failed": 0
+      },
+      {
+        "kind": "Embed",
+        "model": "nomic-embed-text",
+        "calls": 90,
+        "input_tokens": 2679,
+        "output_tokens": 0,
+        "cost_usd": 0.0,
+        "mean_ms": 16,
+        "failed": 0
+      }
+    ]
+  }
+}
