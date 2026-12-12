@@ -265,7 +265,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
     answer jobs, the endpoint; PRs #37, #38, #39)
   - [x] P18b: Ask page (`/ask` in the web UI; Server Action, answer rendered as text, citation links from the API; PR #54)
 - **M8 Evaluation**
-  - [x] P19: Evaluation (30 questions, 8 safety checks, Haiku vs qwen3.5:4b; PRs #56, #57 and the results PR)
+  - [x] P19: Evaluation (30 questions, 8 safety checks, Haiku vs qwen3.5:4b; PRs #56, #57, #58)
 - **M9 Phase 2 delivery**
   - [ ] P20: Report (with responsible AI and governance), data dump, video
   - [ ] P21: Re-ranking (bonus)

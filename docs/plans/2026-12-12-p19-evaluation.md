@@ -6,7 +6,7 @@
 - **Goal:** measure `/ask` and `/search/hybrid` on a fixed set of 30 checked questions: Recall@5 per category for both
   P16a chunkers, hand-graded correctness, unsupported claims, refusals, 8 safety checks, and the same run on the local
   model `qwen3.5:4b-q4_K_M` as the report's measured alternative.
-- **Status:** done (part 1: PRs #56, #57; part 2: the results PR)
+- **Status:** done (part 1: PRs #56, #57; part 2: PR #58)
 - **Approval:** approved in plan mode, saved with /save-plan
 
 ## Context
