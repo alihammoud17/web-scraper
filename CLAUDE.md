@@ -87,7 +87,7 @@ src/Scraper.Contracts               API DTOs (HealthResponse, StartCrawl*, Token
 src/Scraper.Api                     minimal API: /health (anonymous, +queueLength), POST /auth/token (anonymous), POST /crawls (admin),
                                     GET /crawls, GET /crawls/{id} (viewer), POST /crawls/{id}/cancel (admin), GET /pages/{id}/raw (viewer),
                                     GET /documents, GET /documents/{id}, GET /documents/{id}/versions[/{number}], GET /documents/{id}/metrics,
-                                    GET /search, GET /search/hybrid (P17: HybridSearchQueries, IQueryEmbedder; degraded = keyword only),
+                                    GET /search, GET /search/hybrid (P17: HybridSearchQueries, IQueryEmbedder; degraded = keyword only; P19: chunker),
                                     POST /ask (P18a: AskEndpoints, DailyCost, rate limiter "ask"; 429 / 502 / 504),
                                     GET /sites, GET /autoscaler (viewer); openapi.json = the committed contract (snapshot-tested),
                                     GET /dlq, POST /dlq/{id}/retry (admin);
@@ -115,7 +115,9 @@ scripts/                            fault-tolerance demos (worker kill, timeout,
                                     + benchmark (benchmark-tree.sh [workers] [testsite|bench], timed from the database;
                                     benchmark-scaling.sh [runs] + benchmark-chart.py (uv) → docs/benchmark/), the sample
                                     export (export-sample.sh + .sql → data/sample/), build-report.sh (Docker: mermaid-cli + Pandoc → docs/report/report.pdf),
-                                    each prints PASS/FAIL
+                                    each prints PASS/FAIL; eval-ask.py (P19, uv, stdlib: check | run | summarize → eval/results/)
+eval/                               P19 evaluation: questions.json (30, each checked against its stored page), safety.json (8),
+                                    injections/ (pages planted on TestSite), results/<run>/ (answers, retrieval, hand grades)
 tests/*                             xUnit test projects; tests/Scraper.Api.Tests = the API in memory (auth × role matrix + coverage guard,
                                     OpenAPI, every endpoint, search); its fakes replace RabbitMQ and Redis
 scraper.http                        API walkthrough for the video (VS Code REST Client; passwords via {{$dotenv}})

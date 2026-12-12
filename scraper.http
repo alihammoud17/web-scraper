@@ -123,3 +123,7 @@ Content-Type: application/json
 
 {"question": "What is the capital of France?"}
 
+### 24. Hybrid search over the sentence-window chunks (P19): the same question as request 21, ranked over the overlapping
+# windows the evaluation compares with the structure chunks (the default, which /ask uses). Any other chunker: 400.
+GET {{api}}/search/hybrid?q=how%20do%20I%20use%20withCredentials%20in%20a%20pipeline&site=jenkins-io&top=5&chunker=SentenceWindow
+Authorization: Bearer {{viewerToken.response.body.$.accessToken}}

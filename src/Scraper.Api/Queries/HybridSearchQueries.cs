@@ -1,6 +1,7 @@
 using Scraper.Application.Ai;
 using Scraper.Application.Search;
 using Scraper.Contracts;
+using Scraper.Domain.Content;
 
 namespace Scraper.Api.Queries;
 
@@ -12,10 +13,10 @@ namespace Scraper.Api.Queries;
 /// </summary>
 public sealed class HybridSearchQueries(IQueryEmbedder embedder, IChunkRetriever retriever)
 {
-    public async Task<HybridSearchResponse> SearchAsync(string text, string? siteId, int top, CancellationToken cancellationToken)
+    public async Task<HybridSearchResponse> SearchAsync(string text, string? siteId, int top, ChunkerKind chunker, CancellationToken cancellationToken)
     {
         var embedding = await embedder.EmbedAsync(text, cancellationToken);
-        var candidates = await retriever.RetrieveAsync(text, embedding, siteId, cancellationToken);
+        var candidates = await retriever.RetrieveAsync(text, embedding, siteId, chunker, cancellationToken);
         var byId = candidates.ToDictionary(c => c.ChunkId);
         var fused = RankFusion.Merge([.. candidates.Select(c => c.Ranked)], top);
         return new HybridSearchResponse(embedding is null, [.. fused.Select(f =>

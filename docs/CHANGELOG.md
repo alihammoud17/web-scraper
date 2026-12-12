@@ -12,9 +12,30 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **Evaluation set and script** (P19, part 1 of 2): `eval/questions.json`, 30 questions (10 single fact, 6
+  multi-source, 8 multi-hop, 2 listing, 4 unanswerable), each with its expected answer, sources, and the stored version
+  and quote it was checked against; `eval/safety.json`, 8 safety checks (3 injections planted on TestSite pages in
+  `eval/injections/`, 3 typed ones, 2 off-topic questions); `scripts/eval-ask.py` (`check` re-verifies the set against
+  the database, `run` asks it through `/search/hybrid` and `POST /ask`, `summarize` writes the tables). The answers are
+  graded by hand: no model judge. Method: `eval/README.md`.
+- **`chunker` on `GET /search/hybrid`** (P19): `Structure` (the default, as before, and what `/ask` uses) or
+  `SentenceWindow`, so the evaluation can compare the two chunkers of P16a; any other value is a 400.
+  `IChunkRetriever` takes the chunker.
 - **CI gate evidence** (ADR 0022): `docs/report/evidence/ci-gates.txt`, the four gate tests. Direct pushes to `main`
   and `phase-1-branch` are rejected, and a fake key (PR #43) and a SQL injection (PR #44) each stop the CI before it
   starts and block the merge. Both PRs were closed unmerged.
+
+### Changed
+- **The price list knows `qwen3.5:4b-q4_K_M`** (local, $0; P19's measured alternative to Haiku), so its calls get a cost
+  of 0 instead of unknown.
+- **The e2e Ask test and manual-testing step 23** now expect the distance gate's refusal for TestSite, not the
+  licence filter's (TestSite has a licence, see Database).
+
+### Database
+- **Migration `LicenceTestSite`** (P19): the view `document_licences` gives TestSite documents (all four aliases, our
+  own local content) the licence "Own test content (local TestSite)", so the evaluation's planted injection pages are
+  sent to the model; without it `/ask` dropped them and the indirect checks tested nothing. The live sites' rows are
+  unchanged.
 
 ### Configuration
 - **`.claude/settings.json`**: Claude Code adds no attribution to commits or PR descriptions (no co-author trailer,

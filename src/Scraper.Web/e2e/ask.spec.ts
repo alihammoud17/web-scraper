@@ -3,7 +3,8 @@ import { expect, signIn, test } from "./fixtures";
 test.describe("ask (viewer)", () => {
   test.beforeEach(async ({ page }) => signIn(page, "viewer"));
 
-  // TestSite's documents have no licence, so the worker refuses before any chat call: free and the same every run.
+  // TestSite's pages are far from this question (distance about 0.54, the gate is 0.33), so the worker refuses before any
+  // chat call: free and the same every run.
   test("a question the sources don't cover shows the not-covered state, the AI notice and no source links", async ({ page }) => {
     await page.getByRole("link", { name: "Ask" }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "Ask" })).toBeVisible();

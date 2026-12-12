@@ -79,7 +79,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Hybrid search over the chunks of current documents, best first: the top 20 by keyword (any word of q) and the top 20 by meaning (the question embedded on a worker), fused by reciprocal rank (k = 60). Each hit has its URL, heading path, snippet, keyword rank, vector distance and fused score. If no worker embeds q within the reply timeout, the hits are keyword only and degraded is true. */
+        /** Hybrid search over the chunks of current documents, best first: the top 20 by keyword (any word of q) and the top 20 by meaning (the question embedded on a worker), fused by reciprocal rank (k = 60). Each hit has its URL, heading path, snippet, keyword rank, vector distance and fused score. If no worker embeds q within the reply timeout, the hits are keyword only and degraded is true. chunker picks the chunks searched: Structure (the default, the chunks /ask uses) or SentenceWindow (overlapping windows, for the evaluation's comparison). */
         get: operations["HybridSearch"];
         put?: never;
         post?: never;
@@ -882,6 +882,7 @@ export interface operations {
                 q?: string;
                 site?: string;
                 top?: number;
+                chunker?: string;
             };
             header?: never;
             path?: never;

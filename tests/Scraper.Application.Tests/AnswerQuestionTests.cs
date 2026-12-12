@@ -1,6 +1,7 @@
 using Microsoft.Extensions.AI;
 using Scraper.Application.Ai;
 using Scraper.Application.Search;
+using Scraper.Domain.Content;
 using static Scraper.Application.Tests.AskTestData;
 
 namespace Scraper.Application.Tests;
@@ -12,6 +13,7 @@ namespace Scraper.Application.Tests;
 public class AnswerQuestionTests
 {
     private readonly FakeChat _chat = new();
+    private readonly List<ChunkerKind> _chunkers = [];
     private List<RetrievedChunk> _candidates = [];
 
     [Fact]
@@ -70,6 +72,7 @@ public class AnswerQuestionTests
         Assert.DoesNotContain("secret", user, StringComparison.Ordinal);
         Assert.Equal((AskStatus.Grounded, "claude-haiku-5-5"), (answer.Status, answer.Model));
         Assert.Equal([Id("both"), Id("keyword")], answer.Citations.Select(c => c.ChunkId));
+        Assert.Equal([ChunkerKind.Structure], _chunkers); // the sentence windows are only searched by the evaluation
     }
 
     [Fact]
@@ -121,15 +124,18 @@ public class AnswerQuestionTests
 
     private Task<AskAnswer> AskAsync() =>
         new AnswerQuestion(new EmbedQuery(new FakeEmbeddings(), new EmbeddingModel("nomic-embed-text", 2)),
-                new FakeRetriever(() => _candidates), _chat, new AskOptions())
+                new FakeRetriever(() => _candidates, _chunkers), _chat, new AskOptions())
             .ExecuteAsync(new AskJob(Guid.CreateVersion7(), "How do I use credentials?", null, DateTimeOffset.UtcNow.AddMinutes(1)),
                 CancellationToken.None);
 
-    private sealed class FakeRetriever(Func<List<RetrievedChunk>> candidates) : IChunkRetriever
+    private sealed class FakeRetriever(Func<List<RetrievedChunk>> candidates, List<ChunkerKind> chunkers) : IChunkRetriever
     {
         public Task<IReadOnlyList<RetrievedChunk>> RetrieveAsync(
-            string text, QueryEmbedding? embedding, string? siteId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<RetrievedChunk>>(candidates());
+            string text, QueryEmbedding? embedding, string? siteId, ChunkerKind chunker, CancellationToken cancellationToken)
+        {
+            chunkers.Add(chunker);
+            return Task.FromResult<IReadOnlyList<RetrievedChunk>>(candidates());
+        }
     }
 
     private sealed class FakeChat : IChatClient

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Scraper.Application.Search;
+using Scraper.Domain.Content;
 
 namespace Scraper.Application.Ai;
 
@@ -36,7 +37,7 @@ public sealed class AnswerQuestion(EmbedQuery embed, IChunkRetriever retriever, 
     {
         ArgumentNullException.ThrowIfNull(job);
         var embedding = await embed.ExecuteAsync(job.Text, cancellationToken);
-        var candidates = await retriever.RetrieveAsync(job.Text, embedding, job.Site, cancellationToken);
+        var candidates = await retriever.RetrieveAsync(job.Text, embedding, job.Site, ChunkerKind.Structure, cancellationToken);
         var licensed = candidates.Where(c => c.Licence is not null).ToDictionary(c => c.ChunkId);
 
         var closest = licensed.Values.Min(c => c.VectorDistance);

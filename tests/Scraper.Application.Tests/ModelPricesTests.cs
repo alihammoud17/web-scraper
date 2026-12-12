@@ -17,6 +17,14 @@ public class ModelPricesTests
         Assert.Equal(0m, ModelPrices.Cost("nomic-embed-text", null, null));
     }
 
+    [Theory]
+    [InlineData("llama3.2")]
+    [InlineData("qwen3.5:4b-q4_K_M")]
+    public void The_local_chat_models_are_free(string model)
+    {
+        Assert.Equal(0m, ModelPrices.Cost(model, 4_500, 300));
+    }
+
     [Fact]
     public void An_unknown_model_or_missing_counts_on_a_paid_model_give_no_cost()
     {

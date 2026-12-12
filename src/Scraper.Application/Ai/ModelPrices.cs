@@ -15,6 +15,7 @@ public static class ModelPrices
         // Ollama, run locally: free.
         ["nomic-embed-text"] = new Price(0m, 0m),
         ["llama3.2"] = new Price(0m, 0m),
+        ["qwen3.5:4b-q4_K_M"] = new Price(0m, 0m), // P19's measured alternative to Haiku
     };
 
     /// <summary>
