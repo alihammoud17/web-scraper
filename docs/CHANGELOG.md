@@ -95,6 +95,14 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   - **Web UI, minor and patch** (PR #45): `next` and `eslint-config-next` 16.5.1, `@playwright/test` 1.65.2,
     `@tanstack/react-query` 5.108.7, `lucide-react` 1.89.0, `radix-ui` 1.8.4, `shiki` 4.6.1, `tailwind-merge` 3.7.3.
   - **ESLint 10** (PR #47).
+  - **NuGet, minor and patch** (PR #49): the framework packages 10.0.16 (still .NET 10), `StackExchange.Redis` 3.5.0,
+    `AngleSharp` 1.11.1, `Scalar.AspNetCore` 3.5.0, `Microsoft.NET.Test.Sdk` 18.13.0.
+  - **`Anthropic` 13.20.0** (PR #50): the SDK now sends Claude API version 2026-10-21. None of its breaking changes
+    touch our code (no sampling parameters, no documents or citations sent back, no Admin API; we only use
+    `AsIChatClient()`). CI makes no real Claude call, so one `POST /ask` ran against Claude Haiku 5.5 on the PR's
+    branch: grounded, four citations, 291 output tokens (292 on 12.58, so thinking stays off), $0.00062. The SDK's
+    licence is now Apache 2.0.
+  - **`xunit.runner.visualstudio` 4.0.2** (PR #51): the same 857 tests run as on 3.1.5, with xunit 2.9.3.
   - **TypeScript 7 refused** (PR #46, closed): it drops the compiler API that `openapi-typescript` uses, so
     `pnpm gen:api` failed. `dependabot.yml` now ignores TypeScript major updates until `openapi-typescript` supports it.
 - **CI security gates before the CI** (ADR 0022): `ci.yml` starts with three jobs, and `build-test`, `web` and
