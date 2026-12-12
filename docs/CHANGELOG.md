@@ -89,6 +89,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `Query` (job id and question, no task or version) and still requires a site and URL for `Crawl` and `Index`.
 
 ### Configuration
+- **`.claude/settings.json`**: Claude Code adds no attribution to commits or PR descriptions (no co-author trailer,
+  no "Generated with" line, no session link) in every session on this repository, cloud sessions included, which
+  don't read the user's own settings.
 - **Dependency updates from Dependabot** (ADR 0022):
   - **Actions** (PR #42): checkout v7, setup-node v7, upload-artifact v7, setup-dotnet v6, setup-buildx v4, pnpm
     action-setup v6, dependency-review v5, still pinned by SHA.
