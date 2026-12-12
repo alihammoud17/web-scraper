@@ -260,7 +260,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
   - [x] P17: Hybrid search (`GET /search/hybrid`; query jobs by request-reply; PRs #33, #34, #35)
   - [x] P18a: `POST /ask` (citations, untrusted excerpts, rate limit, daily cost cap; three PRs: licences and retrieval,
     answer jobs, the endpoint; PRs #37, #38, #39)
-  - [x] P18b: Ask page (`/ask` in the web UI; Server Action, answer rendered as text, citation links from the API)
+  - [x] P18b: Ask page (`/ask` in the web UI; Server Action, answer rendered as text, citation links from the API; PR #54)
 - **M8 Evaluation**
   - [ ] P19: Evaluation (including three prompt-injection checks)
 - **M9 Phase 2 delivery**

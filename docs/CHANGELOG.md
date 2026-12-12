@@ -12,91 +12,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
-- **Ask page** (`/ask`, viewers and admins, P18b): a question box and a site filter post to `POST /ask` through a
-  Server Action (a paid model call never sits in a reloadable URL; the token stays server-side). The answer shows its
-  status (grounded / not verified, with the server's reason), a one-line "AI-generated, may be wrong" notice, each
-  `[n]` as a link to that citation's source URL from the API (http/https only, new tab), and the numbered sources with
-  heading path, highlighted snippet and licence; a refused answer shows a "not covered" panel. The answer is parsed
-  into text, inline code and one code block and rendered as React elements: no markdown library, no HTML from the
-  answer. Vitest for the parsing, the citation links and the escaping; one Playwright e2e (refused on TestSite, which
-  has no licence, so no chat call).
 - **CI gate evidence** (ADR 0022): `docs/report/evidence/ci-gates.txt`, the four gate tests. Direct pushes to `main`
   and `phase-1-branch` are rejected, and a fake key (PR #43) and a SQL injection (PR #44) each stop the CI before it
   starts and block the merge. Both PRs were closed unmerged.
-- **`POST /ask`** (viewer, P18a part 3 of 3): a cited answer from part 2's ask job, by the same request-reply as
-  `/search/hybrid` (`IAnswerClient`, `RabbitMqQueryClient.AskAsync`). Before publishing, the API checks the question
-  (at most 500 characters), a per-user fixed window (5 a minute, ASP.NET Core's rate limiter: 429 with `Retry-After`)
-  and the daily cost cap (today's `model_calls` cost, UTC: 429 until midnight). No reply in time is 504; a failed
-  answer is 502 without the worker's error (it stays in the logs and `/dlq`). Contracts `AskRequest`, `AskResponse`,
-  `AskCitation`; OpenAPI and the web UI's types regenerated; `scraper.http` requests 22 and 23.
-- **Ask jobs on the worker** (P18a part 2 of 3, ADR 0020): an `AskJob` on `query.tasks` (AMQP type `ask`) is answered
-  by `AnswerQuestion`:
-  - embed the question, hybrid retrieval (part 1's `IChunkRetriever`), and drop chunks without a licence;
-  - a **distance gate**: if the closest chunk is farther than 0.33, the answer is `refused` with no model call
-    (calibrated on 10 on-topic and 6 off-topic questions);
-  - the **multi-source rule** (`SourceMix`): a single-site top 6 gives its last place to a relevant chunk of another site;
-  - one chat call, without tools or thinking;
-  - the server's **citation check** (`CitationCheck`): numbers that weren't sent are removed, and citations come from the
-    server's n → chunk map with the database's URL and licence; status `grounded`, `unverified` or `refused`.
-  A failure gets an error reply and a `/dlq` row, as for embed jobs. `POST /ask` uses it in part 3.
-- **`prompts/ask-v1.md`** (compiled into Scraper.Application): the excerpts and the question in their own delimiters,
-  marked as data, never instructions (`AskPrompt` escapes any delimiter inside scraped text). Every sentence cites `[n]`;
-  the model refuses when the excerpts don't cover the question, when it is off-topic, or when asked to change the rules;
-  forum posts only as short quotes; at most one code block of 10 lines.
-- **P18a plan** ([`docs/plans/2026-12-11-p18a-ask.md`](plans/2026-12-11-p18a-ask.md), M7): cited answers with
-  `POST /ask`, delivered in two PRs to stay under the size limit (part 1: answer jobs on the worker, with the licence per
-  document, the prompt with untrusted excerpts, the distance gate, the citation check and the multi-source rule; part 2:
-  the endpoint with its per-user rate limit and daily cost cap).
-- **P17 plan** ([`docs/plans/2026-12-11-p17-hybrid-search.md`](plans/2026-12-11-p17-hybrid-search.md), M7):
-  hybrid retrieval and `GET /search/hybrid`, delivered in two PRs to stay under the size limit (part 1: query-time
-  embedding jobs over RabbitMQ request-reply, with failed jobs in `/dlq`; part 2: keyword + vector search fused by RRF,
-  the endpoint and its degraded keyword-only fallback).
-- **Query jobs by RabbitMQ request-reply** (P17 part 1 of 2, ADR 0020): the API's `RabbitMqQueryClient` (`IQueryEmbedder`)
-  publishes a question on `query.tasks` with a correlation id and its own reply queue (`query.reply.<id>`, exclusive,
-  auto-delete) and waits up to `ModelJobs__ReplyTimeoutSeconds`; the worker's `QueryJobConsumerService` runs `EmbedQuery`
-  (`search_query:` prefix, one `model_calls` row) and replies with the model and the vector. No retries: a failure gets an
-  error reply at once and is dead-lettered with its reason, and a job past its deadline is dropped. So the API can
-  embed a question without a model client; hybrid search uses it next.
-- **Failed query jobs in `/dlq`:** the recorder consumes `query.dead`; `GET /dlq` lists them with kind `Query` and the
-  question (`queryText`), and `POST /dlq/{id}/retry` answers 409 for them (nobody waits for the answer any more). The
-  dashboard's dead-letter list shows the question and no Retry button.
-- **`GET /search/hybrid?q=&site=&top=`** (viewer; P17 part 2 of 2): hybrid retrieval over the chunks of current versions
-  (`current_chunks`, the heading-path chunker). One SQL statement ranks them by keyword (chunk `tsvector`, the question's
-  stems ORed, `ts_rank`) and by meaning (cosine distance to the question's vector, an exact scan), 20 each; `RankFusion`
-  fuses them by reciprocal rank (k = 60; ties → smaller distance, then chunk id). Each hit has its URL, title, heading
-  path, safe-HTML snippet, keyword rank, vector distance and fused score. Without a reply in time (no worker, Ollama
-  down) the hits are keyword only and `degraded` is true. OpenAPI snapshot, web types and `scraper.http` (request 21)
-  updated; manual-testing step 20 now uses the endpoint.
-
-### Changed
-- **CI e2e job** runs the `ollama-pull` service once more before the tests (`docker compose run --rm --no-deps
-  ollama-pull`): the Ask test embeds its question, so the embedding model must be there.
-- **P18a closed** (`POST /ask`, PRs #37, #38, #39): the plan, its index, STATUS and CLAUDE.md name the three PRs.
-- **Hybrid retrieval moved to Infrastructure** (P18a part 1 of 3): `PostgresChunkRetriever` behind the `IChunkRetriever`
-  port, so the worker that will answer `/ask` (part 2) runs the same SQL as `/search/hybrid`, which answers as before.
-  Each candidate also carries its chunk text and its document's licence. `Snippets` moved from the API to
-  `Scraper.Application.Search` (the SQL needs its options; the worker will build the same safe snippets).
-- **P18a delivered in three PRs instead of two:** the worker side alone came to about 1,530 changed lines, so it is split
-  into licences and retrieval (part 1) and answer jobs (part 2); the endpoint is part 3.
-- **`DeadLetterResponse`:** `siteId` and `url` are nullable (null for a query job), and `queryText` is new. OpenAPI
-  snapshot and web types regenerated.
-- **The Phase 2 plan list is fixed** (docs sync, [`docs/plans/2026-12-11-phase-2-plan-sync.md`](plans/2026-12-11-phase-2-plan-sync.md),
-  M7, no plan number): CLAUDE.md gains Phase 2 rule 10, and CLAUDE.md and `docs/plans/README.md` no longer say a split
-  plan takes a new letter; a big plan becomes "part 1 of 2" PRs of the same plan. "Updated" notes record what was
-  built differently from the ADRs: ADR 0019 (model jobs came in P16b and P17, not P15b), ADR 0020 (the `model_calls`
-  columns as built; no model rate limit until P18a; request-reply in P17), ADR 0021 (the separate `embeddings` cache
-  table, per-batch transactions after the commit). Stale lines fixed in `docs/STATUS.md` (P15b, P15c rows) and
-  manual-testing step 17 ("Nothing calls a model yet").
-
-### Database
-- **`artifacthub_repository_licences` and the view `document_licences`** (migration `AddRepositoryLicences`, P18a part 1):
-  the checked repository licences copied from `docs/compliance/artifacthub-repository-licences.csv` (a test keeps them
-  equal), and a licence for every document's current version: jenkins.io CC BY-SA 4.0; Artifact Hub the package's own,
-  else its repository's, else none; the forum "No licence stated: short quotes only"; other sites none. `/ask` will cite
-  it, and never send a document without one to a model (compliance gate point 3).
-- **`AddQueryDeadLetters`:** `dead_letter_entries` gains `query_id` (unique, the natural key of a query entry; inserted
-  with `ON CONFLICT DO NOTHING`) and `query_text`; `site_id` and `url` become nullable; the kind CHECK now allows
-  `Query` (job id and question, no task or version) and still requires a site and URL for `Crawl` and `Index`.
 
 ### Configuration
 - **`.claude/settings.json`**: Claude Code adds no attribution to commits or PR descriptions (no co-author trailer,
@@ -133,11 +51,115 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   date, with every check and the CodeQL code-scanning rule passing, conversations resolved, linear history, no force
   push, no bypass; `phase-1-branch` is locked. Workflow token read-only by default, approval for outside contributors'
   workflows, Dependabot alerts.
+
+## [P18b · M7] Ask page: 2026-12-12 (PR #54)
+
+### Added
+- **Ask page** (`/ask`, viewers and admins, P18b): a question box and a site filter post to `POST /ask` through a
+  Server Action (a paid model call never sits in a reloadable URL; the token stays server-side). The answer shows its
+  status (grounded / not verified, with the server's reason), a one-line "AI-generated, may be wrong" notice, each
+  `[n]` as a link to that citation's source URL from the API (http/https only, new tab), and the numbered sources with
+  heading path, highlighted snippet and licence; a refused answer shows a "not covered" panel. The answer is parsed
+  into text, inline code and one code block and rendered as React elements: no markdown library, no HTML from the
+  answer. Vitest for the parsing, the citation links and the escaping; one Playwright e2e (refused on TestSite, which
+  has no licence, so no chat call).
+
+### Changed
+- **CI e2e job** runs the `ollama-pull` service once more before the tests (`docker compose run --rm --no-deps
+  ollama-pull`): the Ask test embeds its question, so the embedding model must be there.
+- **P18b closed** (the Ask page, PR #54): the plan, its index, STATUS and CLAUDE.md name the PR; M7 (RAG core) is
+  complete, and this changelog gets its P17, P18a and P18b sections.
+
+## [P18a · M7] `POST /ask`: 2026-12-11 (PRs #37, #38, #39)
+
+### Added
+- **`POST /ask`** (viewer, P18a part 3 of 3): a cited answer from part 2's ask job, by the same request-reply as
+  `/search/hybrid` (`IAnswerClient`, `RabbitMqQueryClient.AskAsync`). Before publishing, the API checks the question
+  (at most 500 characters), a per-user fixed window (5 a minute, ASP.NET Core's rate limiter: 429 with `Retry-After`)
+  and the daily cost cap (today's `model_calls` cost, UTC: 429 until midnight). No reply in time is 504; a failed
+  answer is 502 without the worker's error (it stays in the logs and `/dlq`). Contracts `AskRequest`, `AskResponse`,
+  `AskCitation`; OpenAPI and the web UI's types regenerated; `scraper.http` requests 22 and 23.
+- **Ask jobs on the worker** (P18a part 2 of 3, ADR 0020): an `AskJob` on `query.tasks` (AMQP type `ask`) is answered
+  by `AnswerQuestion`:
+  - embed the question, hybrid retrieval (part 1's `IChunkRetriever`), and drop chunks without a licence;
+  - a **distance gate**: if the closest chunk is farther than 0.33, the answer is `refused` with no model call
+    (calibrated on 10 on-topic and 6 off-topic questions);
+  - the **multi-source rule** (`SourceMix`): a single-site top 6 gives its last place to a relevant chunk of another site;
+  - one chat call, without tools or thinking;
+  - the server's **citation check** (`CitationCheck`): numbers that weren't sent are removed, and citations come from the
+    server's n → chunk map with the database's URL and licence; status `grounded`, `unverified` or `refused`.
+  A failure gets an error reply and a `/dlq` row, as for embed jobs. `POST /ask` uses it in part 3.
+- **`prompts/ask-v1.md`** (compiled into Scraper.Application): the excerpts and the question in their own delimiters,
+  marked as data, never instructions (`AskPrompt` escapes any delimiter inside scraped text). Every sentence cites `[n]`;
+  the model refuses when the excerpts don't cover the question, when it is off-topic, or when asked to change the rules;
+  forum posts only as short quotes; at most one code block of 10 lines.
+- **P18a plan** ([`docs/plans/2026-12-11-p18a-ask.md`](plans/2026-12-11-p18a-ask.md), M7): cited answers with
+  `POST /ask`, delivered in two PRs to stay under the size limit (part 1: answer jobs on the worker, with the licence per
+  document, the prompt with untrusted excerpts, the distance gate, the citation check and the multi-source rule; part 2:
+  the endpoint with its per-user rate limit and daily cost cap).
+
+### Changed
+- **P18a closed** (`POST /ask`, PRs #37, #38, #39): the plan, its index, STATUS and CLAUDE.md name the three PRs.
+- **Hybrid retrieval moved to Infrastructure** (P18a part 1 of 3): `PostgresChunkRetriever` behind the `IChunkRetriever`
+  port, so the worker that will answer `/ask` (part 2) runs the same SQL as `/search/hybrid`, which answers as before.
+  Each candidate also carries its chunk text and its document's licence. `Snippets` moved from the API to
+  `Scraper.Application.Search` (the SQL needs its options; the worker will build the same safe snippets).
+- **P18a delivered in three PRs instead of two:** the worker side alone came to about 1,530 changed lines, so it is split
+  into licences and retrieval (part 1) and answer jobs (part 2); the endpoint is part 3.
+
+### Database
+- **`artifacthub_repository_licences` and the view `document_licences`** (migration `AddRepositoryLicences`, P18a part 1):
+  the checked repository licences copied from `docs/compliance/artifacthub-repository-licences.csv` (a test keeps them
+  equal), and a licence for every document's current version: jenkins.io CC BY-SA 4.0; Artifact Hub the package's own,
+  else its repository's, else none; the forum "No licence stated: short quotes only"; other sites none. `/ask` will cite
+  it, and never send a document without one to a model (compliance gate point 3).
+
+### Configuration
 - **`ASK_REQUESTS_PER_MINUTE`, `ASK_MAX_QUESTION_CHARS`, `ASK_DAILY_COST_CAP_USD`** (API `Ask__*`, defaults 5, 500 and
   1.00, P18a part 3): `/ask`'s rate limit, longest question and daily model budget in US dollars.
 - **`ASK_MAX_OUTPUT_TOKENS`** (worker `Ask__MaxOutputTokens`, default 600, P18a part 2): the most tokens an answer may
   use; one cut off at the limit is an error. The answer call runs without thinking: Haiku 5.5 thinks by default, and its
   thinking counts toward the limit. The API, worker and autoscaler Dockerfiles copy `prompts/` (Application embeds it).
+
+## [P17 · M7] Hybrid search: 2026-12-11 (PRs #33, #34, #35)
+
+### Added
+- **P17 plan** ([`docs/plans/2026-12-11-p17-hybrid-search.md`](plans/2026-12-11-p17-hybrid-search.md), M7):
+  hybrid retrieval and `GET /search/hybrid`, delivered in two PRs to stay under the size limit (part 1: query-time
+  embedding jobs over RabbitMQ request-reply, with failed jobs in `/dlq`; part 2: keyword + vector search fused by RRF,
+  the endpoint and its degraded keyword-only fallback).
+- **Query jobs by RabbitMQ request-reply** (P17 part 1 of 2, ADR 0020): the API's `RabbitMqQueryClient` (`IQueryEmbedder`)
+  publishes a question on `query.tasks` with a correlation id and its own reply queue (`query.reply.<id>`, exclusive,
+  auto-delete) and waits up to `ModelJobs__ReplyTimeoutSeconds`; the worker's `QueryJobConsumerService` runs `EmbedQuery`
+  (`search_query:` prefix, one `model_calls` row) and replies with the model and the vector. No retries: a failure gets an
+  error reply at once and is dead-lettered with its reason, and a job past its deadline is dropped. So the API can
+  embed a question without a model client; hybrid search uses it next.
+- **Failed query jobs in `/dlq`:** the recorder consumes `query.dead`; `GET /dlq` lists them with kind `Query` and the
+  question (`queryText`), and `POST /dlq/{id}/retry` answers 409 for them (nobody waits for the answer any more). The
+  dashboard's dead-letter list shows the question and no Retry button.
+- **`GET /search/hybrid?q=&site=&top=`** (viewer; P17 part 2 of 2): hybrid retrieval over the chunks of current versions
+  (`current_chunks`, the heading-path chunker). One SQL statement ranks them by keyword (chunk `tsvector`, the question's
+  stems ORed, `ts_rank`) and by meaning (cosine distance to the question's vector, an exact scan), 20 each; `RankFusion`
+  fuses them by reciprocal rank (k = 60; ties → smaller distance, then chunk id). Each hit has its URL, title, heading
+  path, safe-HTML snippet, keyword rank, vector distance and fused score. Without a reply in time (no worker, Ollama
+  down) the hits are keyword only and `degraded` is true. OpenAPI snapshot, web types and `scraper.http` (request 21)
+  updated; manual-testing step 20 now uses the endpoint.
+
+### Changed
+- **`DeadLetterResponse`:** `siteId` and `url` are nullable (null for a query job), and `queryText` is new. OpenAPI
+  snapshot and web types regenerated.
+- **The Phase 2 plan list is fixed** (docs sync, PR #32, [`docs/plans/2026-12-11-phase-2-plan-sync.md`](plans/2026-12-11-phase-2-plan-sync.md),
+  M7, no plan number): CLAUDE.md gains Phase 2 rule 10, and CLAUDE.md and `docs/plans/README.md` no longer say a split
+  plan takes a new letter; a big plan becomes "part 1 of 2" PRs of the same plan. "Updated" notes record what was
+  built differently from the ADRs: ADR 0019 (model jobs came in P16b and P17, not P15b), ADR 0020 (the `model_calls`
+  columns as built; no model rate limit until P18a; request-reply in P17), ADR 0021 (the separate `embeddings` cache
+  table, per-batch transactions after the commit). Stale lines fixed in `docs/STATUS.md` (P15b, P15c rows) and
+  manual-testing step 17 ("Nothing calls a model yet").
+
+### Database
+- **`AddQueryDeadLetters`:** `dead_letter_entries` gains `query_id` (unique, the natural key of a query entry; inserted
+  with `ON CONFLICT DO NOTHING`) and `query_text`; `site_id` and `url` become nullable; the kind CHECK now allows
+  `Query` (job id and question, no task or version) and still requires a site and URL for `Crawl` and `Index`.
 
 ## [P16b · M7] Embedding jobs: 2026-12-11 (PRs #28, #29, #30, #31)
 
