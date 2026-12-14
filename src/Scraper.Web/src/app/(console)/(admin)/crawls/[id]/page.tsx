@@ -24,7 +24,7 @@ export default async function CrawlPage({ params }: PageProps<"/crawls/[id]">) {
   return (
     <>
       <p className="mb-2 text-sm"><Link href="/crawls" className="text-primary underline-offset-2 hover:underline">Crawls</Link></p>
-      <PageHeader title={`Crawl of ${view.crawl.siteId}`} description="Counts by task status, refreshed every 5 s while it runs, and the tasks that are failing." />
+      <PageHeader guide="crawl" title={`Crawl of ${view.crawl.siteId}`} description="Counts by task status, refreshed every 5 s while it runs, and the tasks that are failing." />
       <CrawlLive initial={view} />
     </>
   );

@@ -12,6 +12,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **In-app guide** (P20 part 3): a "How to use this page" card on 8 pages (dashboard, crawls, a crawl, dead letters,
+  search, documents, a document, Ask), so the silent videos and a first-time reviewer see where to click. Numbered
+  steps; **Show me** scrolls to an element and outlines it (`data-guide` targets, a CSS rule, no inline style for the
+  CSP); it opens by itself on a page's first visit, **Got it** is kept in `localStorage`, and a **Guide** button opens
+  it again. Admin-only steps are left out for viewers. On a phone only the step titles are listed, and a tap opens one.
+  No new package. Tests: `page-guide.test.tsx` (6), `e2e/guide.spec.ts` (3; the other specs mark the guides as seen),
+  4 new `guide-*` screenshots. Docs: manual-testing step 26, README, CLAUDE.md.
 - **The report's Phase 2 part** (P20): `docs/report/report.md` is now "report (Phases 1 and 2)", with §8–§13 (scope,
   architecture, the chunking comparison, models and cost, the evaluation with three failures
   examined, responsible AI and governance mapped to Microsoft's principles and the OWASP LLM Top 10), the Phase 2

@@ -18,9 +18,9 @@ import { StartCrawlForm } from "./start-crawl-form";
 
 export const POLL_MS = 5_000;
 
-function Panel({ title, description, children, action }: { title: string; description?: string | undefined; children: React.ReactNode; action?: React.ReactNode | undefined }) {
+function Panel({ title, description, children, action, guide }: { title: string; description?: string | undefined; children: React.ReactNode; action?: React.ReactNode | undefined; guide?: string }) {
   return (
-    <section className="grid gap-3" aria-labelledby={title.replace(/\W+/g, "-").toLowerCase()}>
+    <section className="grid gap-3" data-guide={guide} aria-labelledby={title.replace(/\W+/g, "-").toLowerCase()}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="grid gap-0.5">
           <h2 id={title.replace(/\W+/g, "-").toLowerCase()} className="text-lg font-semibold">{title}</h2>
@@ -52,7 +52,7 @@ export function DashboardLive({ initialData, isAdmin }: { readonly initialData: 
 
   return (
     <div className="grid gap-8">
-      <div className="grid gap-2">
+      <div className="grid gap-2" data-guide="dashboard-health">
         <HealthStrip view={data.health} />
         <p className="text-xs text-muted-foreground" aria-live="off">
           {isError ? "Refresh failed; showing the last data. Retrying." : <>Updated <Ago iso={new Date(dataUpdatedAt).toISOString()} now={new Date(dataUpdatedAt).toISOString()} />, every 5 s while this tab is open.</>}
@@ -60,12 +60,13 @@ export function DashboardLive({ initialData, isAdmin }: { readonly initialData: 
       </div>
 
       {data.autoscaler && (
-        <Panel title="Autoscaling" description="The worker count follows the number of waiting tasks, within the limits.">
+        <Panel guide="dashboard-autoscaler" title="Autoscaling" description="The worker count follows the number of waiting tasks, within the limits.">
           <AutoscalerPanel status={data.autoscaler} now={now} />
         </Panel>
       )}
 
       <Panel
+        guide="dashboard-latest"
         title={latest && latest.status === "Running" ? "Running crawl" : "Latest crawl"}
         description={latest ? undefined : "No crawl has run yet."}
         action={latest && isAdmin ? <Link href={`/crawls/${latest.id}` as never} className="text-sm text-primary underline-offset-2 hover:underline">Open crawl</Link> : undefined}
@@ -102,12 +103,13 @@ export function DashboardLive({ initialData, isAdmin }: { readonly initialData: 
 
       {isAdmin && data.admin && (
         <div className="grid gap-8 xl:grid-cols-2">
-          <Panel title="Start a crawl" description="Crawls run on every worker, within each site's request rate.">
+          <Panel guide="dashboard-start" title="Start a crawl" description="Crawls run on every worker, within each site's request rate.">
             <div className="rounded-md border bg-card p-4">
               <StartCrawlForm sites={data.admin.sites} action={startCrawl} onStarted={refresh} />
             </div>
           </Panel>
           <Panel
+            guide="dashboard-dead-letters"
             title="Dead letters"
             description={data.admin.deadLetterTotal === 0 ? "None: every page either succeeded or is still being retried." : `${data.admin.deadLetterTotal} waiting for a retry.`}
             action={data.admin.deadLetterTotal > 0 ? <Link href="/dlq" className="text-sm text-primary underline-offset-2 hover:underline">All dead letters</Link> : undefined}

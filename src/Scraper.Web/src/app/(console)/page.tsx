@@ -18,6 +18,7 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHeader
+        guide="dashboard"
         title="Dashboard"
         description={session.role === "admin" ? "Crawl progress, the work queue and recent errors. Start crawls and retry dead letters here." : "Crawl progress, the work queue and recent errors, refreshed every few seconds."}
       />

@@ -26,7 +26,7 @@ export default async function AskPage() {
 
   return (
     <>
-      <PageHeader title="Ask" description="Questions about Jenkins and CI/CD, answered from the crawled sources with a citation for each sentence." />
+      <PageHeader guide="ask" title="Ask" description="Questions about Jenkins and CI/CD, answered from the crawled sources with a citation for each sentence." />
       {error && <p role="alert" className="mb-6 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">{error}</p>}
       <AskForm sites={sites} action={askQuestion} />
     </>

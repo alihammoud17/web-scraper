@@ -104,7 +104,8 @@ scripts/demo-versioning.sh     # 304, 410, version 3; then Compare v2 → v3 on 
 ```
 
 ## 7:30–9:00 The UI
-In the browser: a private window as **viewer** (`/crawls` → 403), search `withCredentials` with the jenkins.io filter,
+In the browser: a private window as **viewer** (the dashboard's guide opens: **Show me** on one step, **Got it**;
+`/crawls` → 403), search `withCredentials` with the jenkins.io filter,
 a document with a table and Jenkinsfile code, **Raw fetch**. As **admin**: start a crawl, then **Stop** it:
 
 ```bash
@@ -145,7 +146,8 @@ curl -s "localhost:8080/search/hybrid?q=how%20do%20I%20use%20withCredentials%20i
 ```
 
 ## 1:30–2:30 A single fact (S6)
-On the Ask page (`http://localhost:8081/ask`), or in the terminal:
+On the Ask page (`http://localhost:8081/ask`): its guide first (**Show me** on "Ask a question", **Got it**). Then ask
+there, or in the terminal:
 
 ```bash
 ask "After how long without a ping reply does Jenkins consider an agent connection lost?"

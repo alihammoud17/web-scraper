@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Ago } from "@/components/common/ago";
 import { BlockRenderer } from "@/components/documents/block-renderer";
+import { PageGuide } from "@/components/guide/page-guide";
 import { MetricsTable } from "@/components/documents/metrics-table";
 import { RemovedBadge } from "@/components/documents/removed-badge";
 import { SiteFields } from "@/components/documents/site-fields";
@@ -14,9 +15,9 @@ import { requireSession, rethrowUnlessExpired } from "@/lib/server/session";
 
 export const metadata: Metadata = { title: "Document" };
 
-function Aside({ title, children }: { title: string; children: React.ReactNode }) {
+function Aside({ title, children, guide }: { title: string; children: React.ReactNode; guide?: string }) {
   return (
-    <section className="grid gap-2 rounded-md border bg-card p-3" aria-label={title}>
+    <section className="grid gap-2 rounded-md border bg-card p-3" aria-label={title} data-guide={guide}>
       <h2 className="condensed text-sm font-semibold">{title}</h2>
       {children}
     </section>
@@ -60,7 +61,7 @@ export default async function DocumentPage({ params }: PageProps<"/documents/[id
           <span>Version {doc.versionNumber}, captured <Ago iso={doc.capturedAt} now={now} /></span>
           {doc.publishedAt && <span>Published <Ago iso={doc.publishedAt} now={now} /></span>}
         </p>
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-guide="document-source">
           <a href={doc.url} target="_blank" rel="noreferrer noopener" translate="no" className="max-w-full truncate font-mono text-xs text-primary underline-offset-2 hover:underline">
             {doc.url}
           </a>
@@ -71,11 +72,14 @@ export default async function DocumentPage({ params }: PageProps<"/documents/[id
             The page answered 404 or 410 on a later crawl. Its content stays here as it was last seen.
           </p>
         )}
+        <PageGuide guide="document" />
       </header>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        {doc.blocks.length > 0 ? <BlockRenderer blocks={doc.blocks} /> : <p className="text-muted-foreground">This version has no content blocks.</p>}
+        <div className="min-w-0" data-guide="document-content">
+          {doc.blocks.length > 0 ? <BlockRenderer blocks={doc.blocks} /> : <p className="text-muted-foreground">This version has no content blocks.</p>}
+        </div>
         <aside className="grid content-start gap-4">
-          <Aside title="Versions"><VersionList documentId={doc.id} versions={versions} now={now} /></Aside>
+          <Aside title="Versions" guide="document-versions"><VersionList documentId={doc.id} versions={versions} now={now} /></Aside>
           <Aside title="Concepts">
             {doc.concepts.length === 0 ? (
               <p className="text-sm text-muted-foreground">None found.</p>
@@ -86,7 +90,7 @@ export default async function DocumentPage({ params }: PageProps<"/documents/[id
             )}
           </Aside>
           <Aside title="Site fields"><SiteFields fields={doc.siteFields} /></Aside>
-          <Aside title="Metrics"><MetricsTable metrics={metrics} now={now} /></Aside>
+          <Aside title="Metrics" guide="document-metrics"><MetricsTable metrics={metrics} now={now} /></Aside>
           <p className="font-mono text-[0.6875rem] break-all text-muted-foreground" title="Content hash of this version">{doc.contentHash}</p>
         </aside>
       </div>

@@ -45,8 +45,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
   return (
     <>
-      <PageHeader title="Search" description="Every stored document, code blocks included: Jenkinsfiles, YAML, plugin ids." />
-      <form role="search" aria-label="Search documents" className="mb-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:items-end">
+      <PageHeader guide="search" title="Search" description="Every stored document, code blocks included: Jenkinsfiles, YAML, plugin ids." />
+      <form role="search" aria-label="Search documents" data-guide="search-form" className="mb-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:items-end">
         <label className="grid gap-1.5 text-sm">
           <span className="font-medium">Words to find</span>
           <Input name="q" type="search" defaultValue={q} placeholder='withCredentials or "declarative pipeline"…' autoComplete="off" spellCheck={false} />
@@ -81,7 +81,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       )}
 
       {results && results.total > 0 && (
-        <section aria-label="Results" className="rounded-md border bg-card px-4">
+        <section aria-label="Results" data-guide="search-results" className="rounded-md border bg-card px-4">
           <ol>
             {results.items.map((hit) => <Hit key={hit.documentId} hit={hit} siteName={siteName(hit.siteId)} now={now} />)}
           </ol>

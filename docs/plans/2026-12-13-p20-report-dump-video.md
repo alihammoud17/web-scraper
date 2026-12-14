@@ -204,7 +204,7 @@ fallbacks, and after recording. Segments:
   script, the evidence; Configuration: `.gitignore`).
 - [x] **Plans index and CLAUDE.md:** P20 set to in progress (and to done once the links are in); `scripts/dump-db.sh`
   and `data/dump/` added to CLAUDE.md's layout.
-- [x] **Plan `## Part 3 of 3: the in-app guide (planned 2026-12-14, awaiting approval)
+- [x] **Plan `## Part 3 of 3: the in-app guide (approved and built 2026-12-14)
 
 **Why.** The videos are silent now (the instructor confirmed narration isn't required), so the UI has to explain
 itself on screen. A guide like the ones most websites show ("click here to start a crawl") does that in the video, and
@@ -225,18 +225,18 @@ kept in the browser (`localStorage`, one key per page). A **?** button in the pa
 roles). Login, compare and raw fetch get none: they are one action each, or reached from a document.
 
 **Steps**
-- [ ] `src/components/guide/page-guide.tsx` (client component): the card, the steps, the outline, the stored choice;
+- [x] `src/components/guide/page-guide.tsx` (client component): the card, the steps, the outline, the stored choice;
   keyboard reachable, `aria-controls` on the **?** button, no scroll animation under `prefers-reduced-motion`.
-- [ ] `src/lib/guides.ts`: the steps per page as data (title, text, target id). The texts follow the video captions'
+- [x] `src/lib/guides.ts`: the steps per page as data (title, text, target id). The texts follow the video captions'
   wording.
-- [ ] `PageHeader` takes an optional `guide` prop (the page's key) and renders the **?** button and the card. Pages
+- [x] `PageHeader` takes an optional `guide` prop (the page's key) and renders the **?** button and the card. Pages
   pass it; the targets get `data-guide="…"` attributes (about 25, in the existing components).
-- [ ] **Vitest** `page-guide.test.tsx`: opens on first visit, **Got it** is remembered, **?** reopens, selecting a step
+- [x] **Vitest** `page-guide.test.tsx`: opens on first visit, **Got it** is remembered, **?** reopens, selecting a step
   outlines its target, a missing target's step isn't listed.
-- [ ] **E2E** `e2e/guide.spec.ts`: for admin and viewer, every page's guide opens and each listed step finds its
+- [x] **E2E** `e2e/guide.spec.ts`: for admin and viewer, every page's guide opens and each listed step finds its
   target; the dismissal survives a reload. The other specs and `screenshots.spec.ts` set the guides as seen
   (`addInitScript`), so the existing screenshots don't change; one new screenshot shows the dashboard's guide.
-- [ ] **Docs:** manual-testing step 26 ("The in-app guide"), the README's Web UI row, CHANGELOG, CLAUDE.md's layout
+- [x] **Docs:** manual-testing step 26 ("The in-app guide"), the README's Web UI row, CHANGELOG, CLAUDE.md's layout
   (`components/guide/`), `docs/screenshots/`. Both video scripts open a guide once (dashboard in Phase 1, Ask in
   Phase 2) and the captions say so.
 
@@ -356,4 +356,24 @@ No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan'
   - **Not verified:** the burn-in itself. The Mac's ffmpeg has no libass (no `subtitles` filter), and pulling an
     ffmpeg image was not allowed, so the command is checked once a libass build is at hand.
   - **Part 3 planned:** the in-app guide, above. It waits for approval before any code.
+- **2026-12-14: part 3, the in-app guide (approved by the author), on branch `p20-guide`.**
+  - Built as planned: `components/guide/page-guide.tsx`, `lib/guides.ts` (8 pages, 25 steps), `PageHeader`'s `guide`
+    prop, `data-guide` targets in the pages and in `DashboardLive`, `CrawlLive` and `AskForm`, and one CSS rule
+    (`[data-guide-active]`) in `globals.css`.
+  - **Differences from the plan:**
+    - **"Guide" instead of "?":** an icon alone says less in a silent video; the button has the icon and the word.
+    - **The document page** has no `PageHeader`, so its guide sits at the end of its own header, the button on the
+      right.
+    - **Compact on phones** (asked for by the author after the first screenshots): at 390 px the full card filled more
+      than a screen. Under 640 px it lists only the step titles; tapping one opens its sentence and outlines its
+      element. Wider screens are unchanged.
+    - **Targets are followed live:** a `MutationObserver` through `useSyncExternalStore` (no setState in an effect),
+      so a step appears when its element does (an answer, a dashboard refresh).
+    - **"5 s" kept on one line** (a no-break space), seen wrapping in the phone screenshot.
+  - Both video scripts show a guide once (the viewer's dashboard in Phase 1, the Ask page in Phase 2), with one
+    caption each; `video-commands.md` says when. Captions: 77 and 65.
+  - **Verified:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (135, 6 of them the guide's), `pnpm e2e` (25 passed;
+    `guide.spec.ts`: admin on all 8 pages, viewer, phone), `SCREENSHOTS=1 pnpm e2e screenshots` (every view
+    rewritten, as the header now has the Guide button; 4 new `guide-*`), each checked at 390 and 1440 px. The web
+    container was rebuilt for the E2E run.
 

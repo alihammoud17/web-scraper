@@ -39,8 +39,8 @@ export default async function CrawlsPage({ searchParams }: PageProps<"/crawls">)
 
   return (
     <>
-      <PageHeader title="Crawls" description="Every crawl, newest first. Open one to follow it live; stop one that is still running." />
-      <form className="mb-4 flex flex-wrap items-end gap-3" role="search" aria-label="Filter crawls">
+      <PageHeader guide="crawls" title="Crawls" description="Every crawl, newest first. Open one to follow it live; stop one that is still running." />
+      <form className="mb-4 flex flex-wrap items-end gap-3" role="search" aria-label="Filter crawls" data-guide="crawls-filter">
         <label className="grid gap-1 text-sm">
           <span className="font-medium">Site</span>
           <select name="site" defaultValue={site ?? ""} className={`h-9 ${nativeControl}`}>
@@ -62,6 +62,7 @@ export default async function CrawlsPage({ searchParams }: PageProps<"/crawls">)
           No crawls match. Start one from the dashboard, or clear the filters.
         </p>
       ) : (
+        <div data-guide="crawls-table">
         <CrawlTable
           crawls={data.crawls.items}
           now={now}
@@ -69,6 +70,7 @@ export default async function CrawlsPage({ searchParams }: PageProps<"/crawls">)
           linkToDetail
           action={(c) => (isActiveJob(c.status) ? <CancelCrawlButton id={c.id} siteId={c.siteId} /> : null)}
         />
+        </div>
       )}
       <Pager page={page} pageSize={PAGE_SIZE} total={data.crawls.total} hrefFor={hrefFor} noun="crawls" />
     </>

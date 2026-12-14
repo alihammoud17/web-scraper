@@ -61,8 +61,8 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/docume
 
   return (
     <>
-      <PageHeader title="Documents" description="What the crawlers stored: one document per page, with every version of its content." />
-      <form className="mb-4 flex flex-wrap items-end gap-3 text-sm" aria-label="Filter documents">
+      <PageHeader guide="documents" title="Documents" description="What the crawlers stored: one document per page, with every version of its content." />
+      <form className="mb-4 flex flex-wrap items-end gap-3 text-sm" aria-label="Filter documents" data-guide="documents-filter">
         <label className="grid gap-1">
           <span className="font-medium">Site</span>
           <select name="site" defaultValue={site} className={`h-9 ${nativeControl}`}>
@@ -92,7 +92,7 @@ export default async function DocumentsPage({ searchParams }: PageProps<"/docume
           No documents match. Start a crawl from the dashboard, or widen the filters.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-md border bg-card">
+        <div className="overflow-x-auto rounded-md border bg-card" data-guide="documents-table">
           <Table className="text-sm">
             <TableCaption className="sr-only">Documents, most recently changed first</TableCaption>
             <TableHeader>

@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, signIn, test } from "./fixtures";
+import { SEEN_GUIDES, expect, markGuidesSeen, signIn, test } from "./fixtures";
 
 /**
  * The view screenshots for the README and the report (docs/screenshots), in light and dark at 1440 and 390 px. Run on
@@ -18,6 +18,11 @@ for (const scheme of ["light", "dark"] as const) {
       await page.goto("/login");
       await page.screenshot({ path: `${out}/login-${scheme}-${width}.png` });
       await signIn(page, "admin");
+      // A fresh browser: the dashboard's guide opens by itself. Then every guide is marked seen for the other views.
+      await expect(page.getByRole("region", { name: "How to use this page" })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await page.screenshot({ path: `${out}/guide-${scheme}-${width}.png`, fullPage: true });
+      await context.addInitScript(markGuidesSeen, SEEN_GUIDES);
       const views: [string, string][] = [
         ["dashboard", "/"],
         ["crawls", "/crawls"],
