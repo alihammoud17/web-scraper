@@ -292,3 +292,14 @@ No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan'
     its evidence, the `.gitignore` line, manual-testing step 25 and this plan; **part 2 of 2** (`p20-report-dump`) holds
     the report, the diagrams, the video scripts and commands, and the PDF. The README, STATUS, CHANGELOG and CLAUDE.md
     lines go with the part they describe.
+- **2026-12-14: Phase 1 gaps moved out of the report (asked for by the author).**
+  - The §10 table now lives in `docs/phase-1-gaps.md`, linked from `docs/STATUS.md` ("What is not done yet") and from
+    Appendix A's "Phase 1 gaps fixed" row, which names the file instead of a section, so a reader of the brief's
+    checklist still finds it. The report itself says nothing more about the gaps: "Limitations and next steps" keeps
+    the Phase 1 list as written on 2026-12-03, without its pointer to §10.
+  - The file adds a "Why it stays open" column for the six open gaps. The reasons come from ADRs 0009, 0012, 0018 and
+    0019, the benchmark README and the P15c re-crawl. The browser benchmark's reason (the shared 0.2 navigations/s
+    limit caps the live site whatever the worker count) was not written anywhere before.
+  - §11–§14 became §10–§13, with every reference updated in the report, `video-script-phase-2.md` and
+    `video-commands.md`; STATUS and the CHANGELOG say §8–§13.
+  - **Verified:** `scripts/build-report.sh` PASS; no `§14` left in the report or video files; the rendered pages checked.
