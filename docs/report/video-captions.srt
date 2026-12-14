@@ -265,97 +265,102 @@ shows v2 → v3
 5 · The web UI (Next.js)
 
 57
-00:07:38,182 --> 00:07:45,182
+00:07:37,500 --> 00:07:44,500
+On a first visit, each page's guide shows
+where to click
+
+58
+00:07:45,000 --> 00:07:52,000
 Signed in as viewer: no Crawls or Dead
 letters menu
 
-58
-00:07:46,364 --> 00:07:53,364
+59
+00:07:52,500 --> 00:07:59,500
 Opening /crawls directly gives 403
 Forbidden
 
-59
-00:07:54,545 --> 00:08:01,545
+60
+00:08:00,000 --> 00:08:07,000
 Roles come from the JWT: viewers read;
 admins start, stop and retry
 
-60
-00:08:02,727 --> 00:08:09,727
+61
+00:08:07,500 --> 00:08:14,500
 The UI's server keeps the API token in an
 encrypted, HTTP-only cookie
 
-61
-00:08:10,909 --> 00:08:17,909
+62
+00:08:15,000 --> 00:08:22,000
 The browser never sees the token
 
-62
-00:08:19,091 --> 00:08:26,091
+63
+00:08:22,500 --> 00:08:29,500
 Search: PostgreSQL full-text search,
 titles and headings weighted
 
-63
-00:08:27,273 --> 00:08:34,273
+64
+00:08:30,000 --> 00:08:37,000
 Documents are stored as blocks: tables
 stay tables, code stays code
 
-64
-00:08:35,455 --> 00:08:42,455
+65
+00:08:37,500 --> 00:08:44,500
 That structure is what Phase 2's RAG needs
 
-65
-00:08:43,636 --> 00:08:50,636
+66
+00:08:45,000 --> 00:08:52,000
 Raw fetch shows the page exactly as it was
 downloaded
 
-66
-00:08:51,818 --> 00:08:58,818
+67
+00:08:52,500 --> 00:08:59,500
 As admin: Stop a running crawl
 
-67
+68
 00:09:00,000 --> 00:09:05,800
 6 · Bonus: autoscaling on queue length
 (sped up)
 
-68
+69
 00:09:06,000 --> 00:09:11,800
 Every 5 s the autoscaler reads the waiting
 tasks and scales the workers
 
-69
+70
 00:09:12,000 --> 00:09:17,800
 It adds workers at once, and removes them
 only once the queue stays low
 
-70
+71
 00:09:18,000 --> 00:09:23,800
 A removed worker finishes and acks its
 task first: nothing is lost
 
-71
+72
 00:09:24,000 --> 00:09:29,800
 On the live sites, the rate limits are the
 cap, not the workers
 
-72
+73
 00:09:30,000 --> 00:09:35,800
 7 · Benchmark and wrap-up
 
-73
+74
 00:09:36,000 --> 00:09:41,800
 Local test site, 585 pages: 1 → 2 → 4
 workers
 
-74
+75
 00:09:42,000 --> 00:09:47,800
 37.3 s → 17.8 s → 8.7 s: near-linear
 scaling
 
-75
+76
 00:09:48,000 --> 00:09:53,800
 On real sites, the shared rate limit is
 the cap, by design
 
-76
+77
 00:09:54,000 --> 00:09:59,800
 Report, evidence and sample data:
 github.com/alihammoud17/web-scraper

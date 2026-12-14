@@ -23,6 +23,7 @@ export default async function DlqPage({ searchParams }: PageProps<"/dlq">) {
   return (
     <>
       <PageHeader
+        guide="dlq"
         title="Dead letters"
         description="Pages that failed for good or ran out of retries, with their last error. Fix the cause, then retry: the page goes back into the queue from attempt 1."
       />
@@ -31,7 +32,7 @@ export default async function DlqPage({ searchParams }: PageProps<"/dlq">) {
           No dead letters. Every page either succeeded or is still being retried.
         </p>
       ) : (
-        <DlqPageTable items={data.items} now={new Date().toISOString()} />
+        <div data-guide="dlq-table"><DlqPageTable items={data.items} now={new Date().toISOString()} /></div>
       )}
       <Pager page={page} pageSize={PAGE_SIZE} total={data.total} hrefFor={(p) => `/dlq?page=${p}`} noun="dead letters" />
     </>

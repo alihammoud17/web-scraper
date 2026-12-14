@@ -100,7 +100,9 @@ src/Scraper.Autoscaler              P14, ADR 0018: AutoscalerService (polls ever
                                     mounted socket), ProcessRunner; compose service "autoscaler" (socket + repo read-only at /project, no port)
 src/Scraper.Web                     Next.js app (not a .NET project; own package.json, pnpm, Node 26): App Router, BFF session
                                     (iron-session cookie holds the JWT), calls the API server-side only (API_BASE_URL); P18b: /ask
-                                    (askQuestion Server Action, lib/answer.ts parses the answer, components/ask/); proxy.ts
+                                    (askQuestion Server Action, lib/answer.ts parses the answer, components/ask/); P20: the
+                                    in-app guide (components/guide/page-guide.tsx, steps in lib/guides.ts, data-guide targets,
+                                    PageHeader's guide prop; localStorage per page, compact on phones); proxy.ts
                                     (route guard + CSP nonce/security headers); Server Actions for mutations, GET /bff/* for
                                     polling (TanStack Query, 5 s); server-side Shiki and snippet sanitising; types generated from
                                     openapi.json; Vitest (src/**/*.test.tsx), Playwright E2E (e2e/, against compose + TestSite)

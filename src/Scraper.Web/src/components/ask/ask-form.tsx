@@ -30,7 +30,7 @@ export function AskForm({ sites, action }: AskFormProps) {
 
   return (
     <div className="grid gap-6">
-      <form action={formAction} onSubmit={submit} aria-label="Ask a question" className="grid max-w-3xl gap-3">
+      <form action={formAction} onSubmit={submit} aria-label="Ask a question" data-guide="ask-form" className="grid max-w-3xl gap-3">
         <label className="grid gap-1.5 text-sm">
           <span className="font-medium">Question</span>
           <textarea

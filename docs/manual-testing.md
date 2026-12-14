@@ -1,6 +1,6 @@
 # Manual testing
 
-Hands-on checks for everything built so far (current as of **P20**, the database dump; plan numbers are explained in
+Hands-on checks for everything built so far (current as of **P20**, the database dump and the in-app guide; plan numbers are explained in
 [`docs/plans/README.md`](plans/README.md)). Each step says **what it shows**, the **commands**, **what you should see**,
 and **why** it works that way, so you can follow what's happening and not just copy commands.
 
@@ -35,6 +35,7 @@ expected.
 | [23](#23-the-ask-page-p18b) | Phase 2 Ask page: a cited answer in the web UI, citations that open the source, the "not covered" state |
 | [24](#24-evaluation-p19) | Phase 2 evaluation: the question set checked against the stored pages, a short run, one planted injection |
 | [25](#25-database-dump-p20) | Phase 2 delivery: the database dump without unpublishable text, checked and restored; a changed page changes the answer |
+| [26](#26-the-in-app-guide-p20) | The in-app guide: "How to use this page" on 8 pages, Show me, Got it remembered, compact on a phone |
 
 Before step 11.3 (live sites), check Artifact Hub for an announced maintenance window, and never crawl during one.
 
@@ -1501,5 +1502,33 @@ where p.url like '%/editable/video-%' group by p.url, v.id, d.current_version_id
 - **No embeddings:** `worker --reindex` rebuilds them (`data/dump/README.md`), and vectors of the forum's text
   shouldn't be published either.
 - **Remove the demo page:** it sits close to the evaluation's question S6 and would change its retrieval.
+
+## 26. The in-app guide (P20)
+**Shows:** each main page explains itself: a **How to use this page** card with numbered steps, where **Show me**
+outlines the element a step talks about. It opens by itself on a page's first visit, and **Got it** is remembered by the
+browser. Needs only the running stack; no model call.
+
+1. Open http://localhost:8081 in a **private window** (nothing stored yet) and sign in as `admin`. Under the
+   Dashboard heading: **How to use this page**, steps 1–5 (Check the system … Retry dead letters), and a **Guide**
+   button on the right of the header.
+2. Select **Show me** under "Start a crawl": the page scrolls to the Start a crawl panel and outlines it. **Show me**
+   under another step moves the outline.
+3. Select **Got it**: the card closes. Reload: it stays closed. Select **Guide**: it opens again.
+4. Visit Crawls, a crawl, Dead letters, Search (`/search?q=pipeline`), Documents, a document and Ask: each opens its
+   own guide on the first visit. A step whose element isn't on the page is left out (on Dead letters with no rows,
+   only "Retry" is listed).
+5. Sign in as `viewer` in another private window: the dashboard's guide lists 3 steps; the admin ones (Start a crawl,
+   Retry dead letters) are left out.
+6. DevTools → device toolbar, 390 px wide, reload a page whose guide is open: only the step titles are listed. Tapping
+   one opens its sentence and outlines its element; tapping it again closes both.
+7. DevTools → Application → Local storage → `http://localhost:8081`: one `guide:seen:<page>` key per guide closed.
+
+**Why:**
+- **Built in, no tour library:** no new dependency, and the outline is a CSS rule on a `data-guide-active` attribute,
+  never an inline style, so the nonce-based Content-Security-Policy (`proxy.ts`) needs no exception.
+- **In the page, not an overlay:** the card never blocks a click; the page stays usable while it is open.
+- **Compact on a phone:** the full card would fill more than a screen and push the page below the fold; titles first,
+  the sentence on demand (progressive disclosure).
+- **Per browser:** "seen" is a convenience, not data, so `localStorage` is enough; nothing is sent to the API.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).

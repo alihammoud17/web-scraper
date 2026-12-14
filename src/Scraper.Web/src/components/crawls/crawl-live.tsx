@@ -24,7 +24,7 @@ export function CrawlLive({ initial }: { readonly initial: CrawlView }) {
   const { crawl, generatedAt: now } = data;
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-card px-4 py-3" data-guide="crawl-status">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <JobStatus status={crawl.status} />
           <span className="text-muted-foreground">{crawl.mode} crawl</span>
@@ -36,11 +36,11 @@ export function CrawlLive({ initial }: { readonly initial: CrawlView }) {
           <CancelCrawlButton id={crawl.id} siteId={crawl.siteId} onDone={() => void queryClient.invalidateQueries({ queryKey: key })} />
         )}
       </div>
-      <div className="grid gap-3">
+      <div className="grid gap-3" data-guide="crawl-progress">
         <TaskBar counts={crawl.tasks} className="h-2.5" />
         <StageCells counts={crawl.tasks} />
       </div>
-      <section className="grid gap-3" aria-labelledby="crawl-errors">
+      <section className="grid gap-3" aria-labelledby="crawl-errors" data-guide="crawl-errors">
         <h2 id="crawl-errors" className="text-lg font-semibold">Errors</h2>
         {crawl.errorCount === 0 ? (
           <p className="text-muted-foreground">No task is failing or dead-lettered in this crawl.</p>

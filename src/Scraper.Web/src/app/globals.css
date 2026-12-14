@@ -151,6 +151,10 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
+  /* The element a guide step points at ("Show me"); set by PageGuide, never an inline style (CSP). */
+  [data-guide-active] {
+    @apply rounded-md outline-3 outline-offset-4 outline-primary;
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
