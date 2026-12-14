@@ -3,12 +3,17 @@ import { formatCount } from "@/lib/format";
 import { describeCounts, TASK_STATUSES, TONE_BG } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
+// The bar fills from the left like any progress bar: finished tasks first, the work still waiting at the right end.
+// (The stage cells below keep the order work moves in, TASK_STATUSES.)
+const BAR_ORDER = ["succeeded", "skipped", "failed", "deadLettered", "inProgress", "queued"] as const;
+const BAR_STATUSES = BAR_ORDER.map((key) => TASK_STATUSES.find((s) => s.key === key)!);
+
 /** A crawl's tasks as one proportional strip, coloured by status. Screen readers get the counts as a sentence. */
 export function TaskBar({ counts, className }: { readonly counts: TaskStatusCounts; readonly className?: string }) {
   return (
     <div role="img" aria-label={describeCounts(counts)} className={cn("flex h-2 w-full overflow-hidden rounded-sm bg-muted", className)}>
       {counts.total > 0 &&
-        TASK_STATUSES.filter((s) => counts[s.key] > 0).map((s) => (
+        BAR_STATUSES.filter((s) => counts[s.key] > 0).map((s) => (
           <span key={s.key} className={cn("h-full", TONE_BG[s.tone])} style={{ width: `${(counts[s.key] / counts.total) * 100}%` }} />
         ))}
     </div>
