@@ -1,0 +1,40 @@
+# scripts/dump-db.sh, run 2026-12-13 09:14 UTC on branch p20-report-dump (main a10c645 + the script)
+# Compose stack with the 2026-12-09 crawl and the P19 evaluation; no crawl running. Colour codes removed.
+
+
+== Live database (scraper)
+   documents per site: artifacthub=136 jenkins-community=552 jenkins-io=214 testsite-versions=255
+   redacted documents (forum, or no licence): 561
+
+== 1. Copy into scraper_public (embeddings' rows left out)
+   copied: 1157 documents
+
+== 2. Redact the copy (scripts/dump-db.sql)
+   redacted documents: 561
+
+== 3. Dump the copy to data/dump/scraper-phase-2.dump
+   7.5M
+
+== 4. Checks
+   ok    redacted documents: block text, list items or tables left  0
+   ok    redacted documents: chunk text or embedding input left     0
+   ok    redacted documents: version search vectors left            0
+   ok    raw pages (page_fetches.raw_html) or headers left          0
+   ok    password hashes left                                       0
+   ok    embeddings                                                 0
+   ok    documents per site, as in the live database                artifacthub=136 jenkins-community=552 jenkins-io=214 testsite-versions=255
+   ok    licensed documents: block text unchanged (md5)             a4bb87d66e16e14dae5268b0c0e7e82a
+   ok    licensed documents: chunk text unchanged (md5)             35b7579c65a25c41336d81d943e2e5df
+   ok    every other table's row count, as in the live database     __EFMigrationsHistory=24 artifacthub_repository_licences=20 chunks=25574 content_blocks=34384 crawl_jobs=86 crawl_tasks=2851 dead_letter_entries=7 document_rejections=4 document_versions=1170 documents=1157 links=27396 metrics_snapshots=688 model_calls=1938 page_fetches=2851 pages=1301 sites=7 users=2 
+   ok    model_calls kept (the cost ledger)                         1938
+   ok    the file restores into scraper_restore_check with the same row counts __EFMigrationsHistory=24 artifacthub_repository_licences=20 chunks=25574 content_blocks=34384 crawl_jobs=86 crawl_tasks=2851 dead_letter_entries=7 document_rejections=4 document_versions=1170 documents=1157 embeddings=0 links=27396 metrics_snapshots=688 model_calls=1938 page_fetches=2851 pages=1301 sites=7 users=2
+   ok    live database: row counts unchanged (no crawl running)     __EFMigrationsHistory=24 artifacthub_repository_licences=20 chunks=25574 content_blocks=34384 crawl_jobs=86 crawl_tasks=2851 dead_letter_entries=7 document_rejections=4 document_versions=1170 documents=1157 embeddings=22734 links=27396 metrics_snapshots=688 model_calls=1938 page_fetches=2851 pages=1301 sites=7 users=2
+
+== 5. Drop scraper_public and scraper_restore_check
+   ok    scratch databases left                                     0
+   file:    data/dump/scraper-phase-2.dump
+   size:    7815338 bytes (7.5M)
+   SHA-256: 659558b324c98a22af34e81f0d1873593d9bff224cf8152a3eb2243063dea846
+   rows:    __EFMigrationsHistory=24 artifacthub_repository_licences=20 chunks=25574 content_blocks=34384 crawl_jobs=86 crawl_tasks=2851 dead_letter_entries=7 document_rejections=4 document_versions=1170 documents=1157 links=27396 metrics_snapshots=688 model_calls=1938 page_fetches=2851 pages=1301 sites=7 users=2 embeddings=0
+
+RESULT: PASS (7s)

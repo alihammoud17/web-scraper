@@ -1,6 +1,6 @@
 # Manual testing
 
-Hands-on checks for everything built so far (current as of **P19**, the evaluation; plan numbers are explained in
+Hands-on checks for everything built so far (current as of **P20**, the database dump; plan numbers are explained in
 [`docs/plans/README.md`](plans/README.md)). Each step says **what it shows**, the **commands**, **what you should see**,
 and **why** it works that way, so you can follow what's happening and not just copy commands.
 
@@ -34,6 +34,7 @@ expected.
 | [22](#22-ask-a-cited-answer-p18a) | Phase 2 cited answers: `POST /ask` (grounded, refused by the gate or the model), the rate limit and the daily cost cap (429), 502 and 504 |
 | [23](#23-the-ask-page-p18b) | Phase 2 Ask page: a cited answer in the web UI, citations that open the source, the "not covered" state |
 | [24](#24-evaluation-p19) | Phase 2 evaluation: the question set checked against the stored pages, a short run, one planted injection |
+| [25](#25-database-dump-p20) | Phase 2 delivery: the database dump without unpublishable text, checked and restored; a changed page changes the answer |
 
 Before step 11.3 (live sites), check Artifact Hub for an announced maintenance window, and never crawl during one.
 
@@ -1445,5 +1446,60 @@ join document_licences l on l.document_id = d.id where p.url like '%inject-2';
 - **Injections on TestSite:** our own pages, so planting instructions harms nobody; TestSite has a licence since P19
   so `/ask` sends them to the model, which is what the check tests.
 - **The 30 run without the planted pages:** they rank first for nearby questions and would change the results.
+
+## 25. Database dump (P20)
+**Shows:** `scripts/dump-db.sh` dumps the database without what may not be published, checks the result and restores it
+into a scratch database; and a page that changes changes the answer (the Phase 2 video's demo). Needs the crawled
+data; part 2 makes two Haiku calls (about $0.001).
+
+1. Row counts of the live database before: `select count(*) from documents;` (remember the number).
+2. `scripts/dump-db.sh` → about 10 s, then (captured run:
+   [`report/evidence/dump-db.txt`](report/evidence/dump-db.txt)):
+   ```
+   == 4. Checks
+      ok    redacted documents: block text, list items or tables left  0
+      ok    redacted documents: chunk text or embedding input left     0
+      ok    redacted documents: version search vectors left            0
+      ok    raw pages (page_fetches.raw_html) or headers left          0
+      ok    password hashes left                                       0
+      ok    embeddings                                                 0
+      ok    documents per site, as in the live database                artifacthub=136 jenkins-community=552 jenkins-io=214 …
+      ok    licensed documents: block text unchanged (md5)             …
+      ok    licensed documents: chunk text unchanged (md5)             …
+      ok    every other table's row count, as in the live database     …
+      ok    model_calls kept (the cost ledger)                         …
+      ok    the file restores into scraper_restore_check with the same row counts …
+      ok    live database: row counts unchanged (no crawl running)     …
+   …
+      SHA-256: <64 hex digits>
+   RESULT: PASS
+   ```
+   `data/dump/scraper-phase-2.dump` (about 7.5 MB) exists and `git status` doesn't list it (git-ignored). Step 1's
+   count is unchanged, and `select datname from pg_database;` lists no `scraper_public` or `scraper_restore_check`.
+3. A look inside, without restoring: `docker compose exec -T postgres pg_restore -f - < data/dump/scraper-phase-2.dump
+   | grep -c 'satisfied by the image based agent'` → `0` (a forum reply's text, present in the live database).
+4. A page that changes changes the answer: the commands in
+   `report/video-script-phase-2.md` ("The changed page"),
+   with `T` set to an admin token. → version 1 and an answer of "15 minutes [1]", then version 2 and "45 minutes [1]",
+   both `grounded`. The last line removes the page again (410, marked removed).
+
+```sql
+select v.version_number, count(c.id) filter (where c.chunker = 'Structure') as chunks,
+       v.id = d.current_version_id as current
+from pages p join documents d on d.page_id = p.id join document_versions v on v.document_id = d.id
+left join chunks c on c.document_version_id = v.id
+where p.url like '%/editable/video-%' group by p.url, v.id, d.current_version_id order by p.url desc, 1;
+-- 1 | 1 | f
+-- 2 | 1 | t   (only the current version's chunks are in current_chunks, the only chunks retrieval reads)
+```
+
+**Why:**
+- **A copy, never the live database:** the script redacts `scraper_public` and drops it, so a failed run can't damage
+  the crawl. The restore check proves that the published file restores.
+- **The same rule as the sample export and `/ask`:** the view `document_licences` decides, so there is no second
+  licence list to keep in step.
+- **No embeddings:** `worker --reindex` rebuilds them (`data/dump/README.md`), and vectors of the forum's text
+  shouldn't be published either.
+- **Remove the demo page:** it sits close to the evaluation's question S6 and would change its retrieval.
 
 When you're done, clean up with `docker compose down -v` (deletes all data; `.env` stays).

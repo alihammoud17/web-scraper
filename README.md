@@ -55,6 +55,7 @@ list with section references.
 | RAG (Phase 2): hybrid retrieval | `GET /search/hybrid`: keyword and vector rankings over current chunks fused by reciprocal rank (k = 60), with a site filter; the question is embedded on a worker by RabbitMQ request-reply, and without a reply in time the search is keyword only, marked degraded | [manual testing, step 20](docs/manual-testing.md#20-hybrid-search-p17); `RankFusionTests`, `HybridSearchTests`, `RabbitMqQueryClientTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
 | RAG (Phase 2): cited answers | `POST /ask`: a worker retrieves excerpts (licensed documents only), refuses without a model call when none is close, and makes one chat call (Claude Haiku 5.5, no tools) over excerpts marked as untrusted; the server checks every `[n]` citation (grounded, unverified or refused) and cites the URL and licence from the database. Per-user rate limit and a daily cost cap | [manual testing, steps 21–23](docs/manual-testing.md#22-ask-a-cited-answer-p18a) (step 23: the Ask page); `CitationCheckTests`, `AnswerQuestionTests`, `AskTests`, `DocumentLicenceTests`; [`prompts/ask-v1.md`](prompts/ask-v1.md) |
 | RAG (Phase 2): evaluation | 30 questions in five categories, each checked against its stored page; a script asks them through `/search/hybrid` (Recall@5 for both chunkers) and `POST /ask` (graded by hand: correctness, unsupported claims, refusals), plus 8 safety checks (planted and typed prompt injections, off-topic questions), with Haiku and a local model | [`eval/results/comparison.md`](eval/results/comparison.md); [`eval/README.md`](eval/README.md); [manual testing, step 24](docs/manual-testing.md#24-evaluation-p19) |
+| RAG (Phase 2): data dump | The database as a PostgreSQL dump, without what may not be published (forum and unlicensed text, raw pages, headers, password hashes) and without embeddings; made on a copy, checked, restored into a scratch database; attached to a GitHub Release with its SHA-256 in the repository | [`data/dump/README.md`](data/dump/README.md); [captured run](docs/report/evidence/dump-db.txt); [manual testing, step 25](docs/manual-testing.md#25-database-dump-p20) |
 | **Bonus:** autoscaling on queue length | An autoscaler container keeps 2–4 workers from the queue length | [demo run](docs/report/evidence/demo-autoscale.txt); [ADR 0018](docs/decisions/0018-autoscaling.md) |
 
 ## Target sites
@@ -356,7 +357,8 @@ Then open the web UI at http://localhost:8081 and sign in as `admin`.
 
 ## Reproducing the results
 
-The benchmark and the sample data come from scripts; their output is committed.
+The benchmark, the sample data and the database dump come from scripts; their output is committed (the dump only as
+its checksum).
 
 | What | Command | Time | Output |
 |---|---|---|---|
@@ -368,6 +370,7 @@ The benchmark and the sample data come from scripts; their output is committed.
 | Forum topics with new replies: re-crawl at least 12 h after the live crawl | an incremental `POST /crawls` for `jenkins-community` ([manual testing, step 14.3](docs/manual-testing.md#143-real-version-changes-from-the-forum-at-least-12-h-after-the-live-crawl)) | about 20 min | version 2 and a new metrics snapshot for topics that changed (the rest answer 304) |
 | The export and its checks | `scripts/export-sample.sh` | seconds | `data/sample/*.json` and the PASS/FAIL checks |
 | Autoscaling: scale out, drain, scale in, and scale-in under load | `scripts/demo-autoscale.sh` | about 3 min | PASS/FAIL checks; captured in `docs/report/evidence/demo-autoscale.txt` |
+| The database dump, without what may not be published (works on a copy; never touches the live database) | `scripts/dump-db.sh` | about 10 s | `data/dump/scraper-phase-2.dump` (git-ignored) and its SHA-256; captured in `docs/report/evidence/dump-db.txt` |
 
 **Prerequisites:** the stack running (`docker compose up --build -d`) with a `.env`;
 [uv](https://docs.astral.sh/uv/) for the chart (it installs the pinned matplotlib 3.11.2 by itself; without uv:
@@ -401,6 +404,7 @@ Resources) limits how far scaling can go; `environment.txt` records it.
 | [`docs/decisions/`](docs/decisions/) | Architecture decision records (ADRs 0001–0022) |
 | [`docs/benchmark/`](docs/benchmark/) | The scaling benchmark: results, chart, analysis |
 | [`data/sample/`](data/sample/) | Sample export: cleaned documents per site as JSON, with licence notices |
+| [`data/dump/`](data/dump/README.md) | The database dump: what it holds and leaves out, licences, checksum, how to restore it |
 | [`docs/report/`](docs/report/) | The report (`report.md` → `report.pdf`), its diagrams, the captured demo evidence and the video script |
 | [`scraper.http`](scraper.http) | The API walkthrough used in the video (VS Code REST Client) |
 | [`docs/plans/`](docs/plans/) | Approved plan for each step, with what changed during implementation; [index and numbering](docs/plans/README.md) |

@@ -115,6 +115,7 @@ scripts/                            fault-tolerance demos (worker kill, timeout,
                                     + benchmark (benchmark-tree.sh [workers] [testsite|bench], timed from the database;
                                     benchmark-scaling.sh [runs] + benchmark-chart.py (uv) → docs/benchmark/), the sample
                                     export (export-sample.sh + .sql → data/sample/), build-report.sh (Docker: mermaid-cli + Pandoc → docs/report/report.pdf),
+                                    dump-db.sh + .sql (P20: the database dump, redacted on a copy by document_licences → data/dump/, git-ignored),
                                     each prints PASS/FAIL; eval-ask.py (P19, uv, stdlib: check | run | summarize → eval/results/)
 eval/                               P19 evaluation: questions.json (30, each checked against its stored page), safety.json (8),
                                     injections/ (pages planted on TestSite), host-ollama.yml (worker on the host's Ollama: qwen
@@ -127,6 +128,7 @@ docs/decisions                      ADRs 0001–0022 (0022: CI security gates an
 docs/report                         P13 report: report.md (→ report.pdf), diagrams/*.mmd → img/*.png, evidence/ (demo outputs), video-script.md
 docs/benchmark                      P12 scaling benchmark: raw results.csv, summary.csv, stats.csv, environment, chart, analysis
 data/sample                         P12 sample export: <site>.json (blocks, links, versions, metrics, attribution) + licence notice
+data/dump                           P20 database dump: README (contents, licences, SHA-256, restore); the .dump file is a GitHub Release
 docs/screenshots                    web UI views (light/dark, 1440/390 px), written by SCREENSHOTS=1 pnpm e2e screenshots
 docs/plans                          approved step plans (saved with /save-plan); index + numbering in docs/plans/README.md
 docs/compliance/sites.md            robots.txt / terms / rate limits per site
