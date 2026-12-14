@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Local planning notes, not part of the project
 Claude outputs/phase1-remaining-prompts.md
+
+# Database dump (P20): published as a GitHub Release, never committed (data/dump/README.md)
+data/dump/*.dump

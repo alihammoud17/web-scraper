@@ -12,11 +12,22 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **Database dump** (P20): `scripts/dump-db.sh` and `scripts/dump-db.sql`. It copies the database into
+  `scraper_public` without the embeddings' rows and, through the view `document_licences` (the sample export's rule),
+  empties the text of the forum's and the 9 unlicensed packages' blocks (list items and tables too), chunks and search
+  vectors. For every site it removes the raw pages and headers, and it blanks the password hashes. It then dumps the
+  copy to `data/dump/scraper-phase-2.dump`, checks it (PASS lines, a restore into a scratch database with the same row
+  counts, the live database unchanged) and prints the SHA-256. `data/dump/README.md`: contents, licences, checksum,
+  restore steps. The file is published as a GitHub Release, never committed. Evidence:
+  `docs/report/evidence/dump-db.txt`. Docs: manual-testing step 25, README, STATUS, the plan
+  `docs/plans/2026-12-13-p20-report-dump-video.md` (part 1 of 2).
 - **CI gate evidence** (ADR 0022): `docs/report/evidence/ci-gates.txt`, the four gate tests. Direct pushes to `main`
   and `phase-1-branch` are rejected, and a fake key (PR #43) and a SQL injection (PR #44) each stop the CI before it
   starts and block the merge. Both PRs were closed unmerged.
 
 ### Configuration
+- **`.gitignore`** (P20): `data/dump/*.dump`. The database dump is published as a GitHub Release, and only its
+  README and SHA-256 are in git.
 - **`.claude/settings.json`**: Claude Code adds no attribution to commits or PR descriptions (no co-author trailer,
   no "Generated with" line, no session link) in every session on this repository, cloud sessions included, which
   don't read the user's own settings.

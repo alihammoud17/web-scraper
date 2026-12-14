@@ -43,7 +43,7 @@ to the new numbers.
 | | P18a `POST /ask` | ✅ done (PRs #37, #38, #39) | [2026-12-11-p18a-ask.md](2026-12-11-p18a-ask.md) |
 | | P18b Ask page | ✅ done (PR #54) | [2026-12-12-p18b-ask-page.md](2026-12-12-p18b-ask-page.md) |
 | **M8 Evaluation** | P19 Evaluation (incl. prompt-injection checks) | ✅ done (PRs #56, #57, #58) | [2026-12-12-p19-evaluation.md](2026-12-12-p19-evaluation.md) |
-| **M9 Phase 2 delivery** | P20 Report, data dump & video | ⏳ planned | none yet |
+| **M9 Phase 2 delivery** | P20 Report, data dump & video | 🔄 in progress | [2026-12-13-p20-report-dump-video.md](2026-12-13-p20-report-dump-video.md) |
 | | P21 Re-ranking (bonus) | ⏳ planned | none yet |
 
 **Unnumbered docs plan:** [2026-12-11-phase-2-plan-sync.md](2026-12-11-phase-2-plan-sync.md) (M7, ✅ done)
