@@ -12,7 +12,7 @@ export interface GuideStep {
 export const GUIDES = {
   dashboard: [
     { title: "Check the system", text: "Each dependency, the active workers and the number of waiting tasks. The line refreshes every 5\u00a0s.", target: "dashboard-health" },
-    { title: "Watch the autoscaler", text: "The worker count follows the waiting tasks, between the limits shown.", target: "dashboard-autoscaler" },
+    { title: "Watch the autoscaler", text: "Workers are shared by all running crawls; their number follows the waiting tasks. \"Now\" shows what each worker is on.", target: "dashboard-autoscaler" },
     { title: "Follow the latest crawl", text: "The bar fills as tasks succeed. Admins open the crawl for its errors.", target: "dashboard-latest" },
     { title: "Start a crawl", text: "Pick a site and a mode, then select Start crawl. Incremental re-checks known pages and skips the unchanged ones.", target: "dashboard-start" },
     { title: "Retry dead letters", text: "Pages that failed for good. Fix the cause, then retry them here or on the Dead letters page.", target: "dashboard-dead-letters" },

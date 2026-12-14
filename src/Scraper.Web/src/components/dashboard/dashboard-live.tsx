@@ -11,6 +11,7 @@ import { CrawlTable } from "@/components/crawls/crawl-table";
 import { ErrorTable } from "@/components/crawls/error-table";
 import { StageCells, TaskBar } from "@/components/crawls/task-bar";
 import type { DashboardData } from "@/lib/server/dashboard";
+import { workerBreakdown, workersNow } from "@/lib/workers";
 import { AutoscalerPanel } from "./autoscaler-panel";
 import { DeadLetterTable } from "./dead-letter-table";
 import { HealthStrip } from "./health-strip";
@@ -48,6 +49,7 @@ export function DashboardLive({ initialData, isAdmin }: { readonly initialData: 
   });
   const refresh = useCallback(() => void queryClient.invalidateQueries({ queryKey: ["dashboard"] }), [queryClient]);
   const latest = data.latest;
+  const activeWorkers = data.health.reachable ? data.health.health.activeWorkers : null;
   const now = data.generatedAt;
 
   return (
@@ -60,8 +62,8 @@ export function DashboardLive({ initialData, isAdmin }: { readonly initialData: 
       </div>
 
       {data.autoscaler && (
-        <Panel guide="dashboard-autoscaler" title="Autoscaling" description="The worker count follows the number of waiting tasks, within the limits.">
-          <AutoscalerPanel status={data.autoscaler} now={now} />
+        <Panel guide="dashboard-autoscaler" title="Autoscaling" description="Workers are shared by all running crawls; their number follows the tasks waiting across all of them, within the limits.">
+          <AutoscalerPanel status={data.autoscaler} now={now} workers={activeWorkers === null ? null : workerBreakdown(data.running, activeWorkers)} />
         </Panel>
       )}
 
@@ -77,6 +79,7 @@ export function DashboardLive({ initialData, isAdmin }: { readonly initialData: 
               <span className="condensed text-base font-semibold">{latest.siteId}</span>
               <JobStatus status={latest.status} />
               <span className="text-muted-foreground">{latest.mode} crawl, started <Ago iso={latest.startedAt ?? latest.requestedAt} now={now} /></span>
+              {latest.status === "Running" && <span className="font-medium">{workersNow(latest.tasks.inProgress, activeWorkers)}</span>}
               {latest.finishedAt && <span className="text-muted-foreground">finished <Ago iso={latest.finishedAt} now={now} /></span>}
             </div>
             <TaskBar counts={latest.tasks} className="h-2.5" />

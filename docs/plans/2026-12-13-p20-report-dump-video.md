@@ -385,4 +385,20 @@ No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan'
   - **Verified:** `task-bar.test.tsx` (a new test for the segment order; the share test's expected order updated),
     `pnpm typecheck`, `pnpm lint`, `pnpm e2e` (25 passed). The screenshots are not regenerated: every crawl in them is
     complete, so their bars are solid blue either way.
+- **2026-12-15: what the workers are on (asked for by the author after testing the autoscaler).**
+  - **The question:** the Autoscaling panel didn't say which crawl a scaling step was for, or how many workers a
+    crawl used. Workers aren't assigned to crawls (one shared queue; the autoscaler reads only the total waiting
+    tasks), but each worker holds one crawl task at a time (prefetch 1), so a running crawl's in-progress tasks are
+    the workers on it now.
+  - **Built (3 of the 5 options offered):** the panel's **Now** line, "N of M workers on it now" on the running crawl
+    (dashboard and crawl page) with a **Workers** column in the crawls table (from `md` up), and a subtitle that says
+    the workers are shared by all running crawls; the guide's "Watch the autoscaler" step says the same.
+    **Not built:** naming the crawls that ran at each scaling step, and a chart of the worker count over time.
+  - **Data:** `loadDashboard` also asks `GET /crawls?status=Running` (up to 50), since a running crawl can be older
+    than the 8 recent ones; `getCrawl` reads `/health` for the active workers (null when it fails, and the line then
+    gives the count alone). "Idle or other jobs" covers workers on index or query jobs, which aren't crawl tasks.
+  - **Verified:** `lib/workers.test.ts` (4), `autoscaler-panel.test.tsx` (+2), `dashboard.test.ts` (the running
+    crawls asked for), 142 unit tests; `pnpm e2e` (25, the autoscaler test checks the Now line); typecheck and lint.
+    Seen during a TestSite crawl: "Now: testsite 3 · idle or other jobs 0" and "3 of 3 workers on it now".
+    Manual-testing step 16 says what to look for.
 

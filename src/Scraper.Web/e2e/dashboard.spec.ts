@@ -36,6 +36,8 @@ test.describe("dashboard and crawls (admin)", () => {
     // Compose starts the autoscaler with the stack; its first poll brings the workers to the minimum.
     await expect(panel.getByTestId("autoscaler-workers")).toContainText(/Workers \d/, { timeout: 20_000 });
     await expect(panel).toContainText(/min \d+, max \d+/); // the limits come from .env (defaults 2 and 4)
+    // What the workers are on now: each running crawl's share, then the rest.
+    await expect(panel.getByTestId("autoscaler-breakdown")).toContainText(/^Now: .*idle or other jobs \d+$/);
   });
 
   test("the dead-letter page lists or explains, never fails", async ({ page }) => {

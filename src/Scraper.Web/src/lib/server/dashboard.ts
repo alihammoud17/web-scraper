@@ -13,6 +13,8 @@ export interface DashboardData {
   readonly health: HealthView;
   /** The most recent crawls, newest first. */
   readonly crawls: readonly CrawlSummary[];
+  /** Every running crawl, for what the workers are on (a running crawl may be older than the recent ones). */
+  readonly running: readonly CrawlSummary[];
   /** The newest crawl's progress and errors (running or the last one that finished). */
   readonly latest: CrawlProgress | null;
   /** The worker autoscaler; null when its status can't be read (the rest of the dashboard still loads). */
@@ -23,6 +25,7 @@ export interface DashboardData {
 
 export const RECENT_CRAWLS = 8;
 export const DLQ_PREVIEW = 5;
+export const RUNNING_CRAWLS = 50;
 
 export interface DashboardDeps {
   readonly api: ApiClient;
@@ -33,10 +36,11 @@ export interface DashboardDeps {
 
 export async function loadDashboard({ api, fetchHealth, role, now }: DashboardDeps): Promise<DashboardData> {
   const isAdmin = role === "admin";
-  const [health, autoscaler, crawls, sites, dlq] = await Promise.all([
+  const [health, autoscaler, crawls, running, sites, dlq] = await Promise.all([
     fetchHealth(),
     api.GET("/autoscaler").then(ok).catch(() => null),
     api.GET("/crawls", { params: { query: { pageSize: RECENT_CRAWLS } } }).then(ok),
+    api.GET("/crawls", { params: { query: { status: "Running", pageSize: RUNNING_CRAWLS } } }).then(ok),
     isAdmin ? api.GET("/sites").then(ok) : Promise.resolve(null),
     isAdmin ? api.GET("/dlq", { params: { query: { pageSize: DLQ_PREVIEW } } }).then(ok) : Promise.resolve(null),
   ]);
@@ -47,6 +51,7 @@ export async function loadDashboard({ api, fetchHealth, role, now }: DashboardDe
     health,
     autoscaler,
     crawls: crawls.items,
+    running: running.items.filter((c) => c.status === "Running"),
     latest,
     admin: sites && dlq ? { sites, deadLetters: dlq.items, deadLetterTotal: dlq.total } : null,
   };

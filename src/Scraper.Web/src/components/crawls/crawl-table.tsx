@@ -26,6 +26,7 @@ export function CrawlTable({ crawls, now, caption, linkToDetail, action }: {
             <TableHead scope="col">Mode</TableHead>
             <TableHead scope="col">Started</TableHead>
             <TableHead scope="col" className="w-[28%] min-w-40">Tasks</TableHead>
+            <TableHead scope="col" className="hidden text-right md:table-cell">Workers</TableHead>
             <TableHead scope="col" className="text-right">Total</TableHead>
             {action && <TableHead scope="col"><span className="sr-only">Actions</span></TableHead>}
           </TableRow>
@@ -44,6 +45,8 @@ export function CrawlTable({ crawls, now, caption, linkToDetail, action }: {
               <TableCell className="text-muted-foreground">{crawl.mode}</TableCell>
               <TableCell><Ago iso={crawl.startedAt ?? crawl.requestedAt} now={now} /></TableCell>
               <TableCell><TaskBar counts={crawl.tasks} /></TableCell>
+              {/* A running crawl's in-progress tasks are the workers on it now (one task per worker). */}
+              <TableCell className="hidden text-right md:table-cell">{crawl.status === "Running" ? crawl.tasks.inProgress : <span className="text-muted-foreground">—</span>}</TableCell>
               <TableCell className="text-right">{formatCount(crawl.tasks.total)}</TableCell>
               {action && <TableCell className="text-right">{action(crawl)}</TableCell>}
             </TableRow>

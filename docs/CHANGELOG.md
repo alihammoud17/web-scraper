@@ -12,6 +12,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **What the workers are on** (P20 part 3): the dashboard's Autoscaling panel has a **Now** line ("jenkins-io 2 ·
+  artifacthub 1 · idle or other jobs 1"), a running crawl says "3 of 4 workers on it now" (dashboard and its own page),
+  and the crawls table has a **Workers** column for running crawls (hidden on phones). Workers aren't assigned to
+  crawls and each holds one task at a time (prefetch 1), so a running crawl's in-progress tasks are its workers. The
+  panel's subtitle now says the workers are shared by all running crawls. Data: the dashboard also asks
+  `GET /crawls?status=Running`, and a crawl's page reads `/health` for the active workers. `lib/workers.ts` + tests.
 - **In-app guide** (P20 part 3): a "How to use this page" card on 8 pages (dashboard, crawls, a crawl, dead letters,
   search, documents, a document, Ask), so the silent videos and a first-time reviewer see where to click. Numbered
   steps; **Show me** scrolls to an element and outlines it (`data-guide` targets, a CSS rule, no inline style for the
