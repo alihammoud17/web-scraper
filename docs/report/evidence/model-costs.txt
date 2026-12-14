@@ -1,0 +1,17 @@
+# model_calls (the cost ledger), read 2026-12-13 09:14 UTC from the compose database (read-only).
+# Every model call since P15b: the P16b/P17 index and query jobs, P18a/P18b checks, the P19 evaluation runs (Haiku and qwen).
+
+select kind, model, count(*) as calls, sum(input_tokens) as input_tokens, sum(output_tokens) as output_tokens, sum(cost_usd)::numeric(10,4) as cost_usd, count(*) filter (where cache_hit) as cache_hits, count(*) filter (where not succeeded) as failed, min(called_at)::date as first, max(called_at)::date as last from model_calls group by 1, 2 order by 1, 2
+ kind  |       model       | calls | input_tokens | output_tokens | cost_usd | cache_hits | failed |   first    |    last    
+-------+-------------------+-------+--------------+---------------+----------+------------+--------+------------+------------
+ Chat  | claude-haiku-5-5  |    58 |       263149 |         11412 |   0.0320 |          0 |      0 | 2026-12-11 | 2026-12-12
+ Chat  | qwen3.5:4b-q4_K_M |    38 |       118735 |          2983 |   0.0000 |          0 |      0 | 2026-12-12 | 2026-12-12
+ Embed | nomic-embed-text  |  1842 |      3498389 |             0 |   0.0000 |         11 |      4 | 2026-12-10 | 2026-12-12
+(3 rows)
+
+select count(*) as calls, sum(cost_usd)::numeric(10,4) as total_usd from model_calls
+ calls | total_usd 
+-------+-----------
+  1938 |    0.0320
+(1 row)
+

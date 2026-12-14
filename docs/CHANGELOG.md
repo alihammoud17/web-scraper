@@ -12,6 +12,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **The report's Phase 2 part** (P20): `docs/report/report.md` is now "report (Phases 1 and 2)", with §8–§14 (scope,
+  architecture, Phase 1 gaps fixed, the chunking comparison, models and cost, the evaluation with three failures
+  examined, responsible AI and governance mapped to Microsoft's principles and the OWASP LLM Top 10), the Phase 2
+  limitations, M7–M9 in the planning chapter and the Phase 2 rows of Appendix A. §1–§7 are unchanged except §2.1's
+  figure. New diagram `diagrams/ask-sequence.mmd` (from a crawled URL to a cited answer); `report.pdf` rebuilt.
 - **Database dump** (P20): `scripts/dump-db.sh` and `scripts/dump-db.sql`. It copies the database into
   `scraper_public` without the embeddings' rows and, through the view `document_licences` (the sample export's rule),
   empties the text of the forum's and the 9 unlicensed packages' blocks (list items and tables too), chunks and search
@@ -21,9 +26,22 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   restore steps. The file is published as a GitHub Release, never committed. Evidence:
   `docs/report/evidence/dump-db.txt`. Docs: manual-testing step 25, README, STATUS, the plan
   `docs/plans/2026-12-13-p20-report-dump-video.md` (part 1 of 2).
+- **Phase 2 video script** (P20): `docs/report/video-script-phase-2.md`. 10 minutes, including a changed page that
+  changes the answer on `testsite-versions`, whose commands were run on 2026-12-13. `video-script.md` is now the Phase 1
+  video and points to it.
+- **Video commands** (P20): `docs/report/video-commands.md`, the copy-paste commands for every segment of both videos,
+  with an off-camera block (tokens, an `ask` helper). Tested in zsh: a cited answer, the gate's refusal, the 429 on the
+  sixth question, hybrid search and the psql queries.
+- **Report evidence** (P20, part 2 of 2): `docs/report/evidence/model-costs.txt` (the `model_calls` ledger: 1,938
+  calls, $0.032) and `chunk-stats.txt` (chunks per chunker and site). README status and the report and videos row,
+  STATUS, and manual-testing step 25's link to the video script.
 - **CI gate evidence** (ADR 0022): `docs/report/evidence/ci-gates.txt`, the four gate tests. Direct pushes to `main`
   and `phase-1-branch` are rejected, and a fake key (PR #43) and a SQL injection (PR #44) each stop the CI before it
   starts and block the merge. Both PRs were closed unmerged.
+
+### Changed
+- **`docs/report/diagrams/architecture.mmd`** (P20): the README's current architecture diagram (Ollama, the Claude API,
+  the `index` and `query` queues, `/search/hybrid`, `/ask`), so the report's §2.1 figure matches the README again.
 
 ### Configuration
 - **`.gitignore`** (P20): `data/dump/*.dump`. The database dump is published as a GitHub Release, and only its

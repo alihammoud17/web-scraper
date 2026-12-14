@@ -1,0 +1,16 @@
+# Chunks of current versions per chunker, three live sites (2026-12-09 crawl), read 2026-12-13 09:14 UTC (read-only).
+# token_count is the chunker's estimate (ChunkText); embedded = chunks whose (model, hash) is in embeddings.
+
+select c.chunker, c.site_id, count(*) as chunks, round(avg(c.token_count), 1) as mean_tokens, max(c.token_count) as max_tokens, count(e.content_hash) as embedded from current_chunks c left join embeddings e on e.model = 'nomic-embed-text' and e.content_hash = c.content_hash where c.site_id in ('jenkins-io', 'artifacthub', 'jenkins-community') group by grouping sets ((c.chunker, c.site_id), (c.chunker)) order by c.chunker, c.site_id nulls last
+    chunker     |      site_id      | chunks | mean_tokens | max_tokens | embedded 
+----------------+-------------------+--------+-------------+------------+----------
+ SentenceWindow | artifacthub       |   1093 |       144.0 |        497 |     1093
+ SentenceWindow | jenkins-community |   6910 |       110.6 |        500 |     6910
+ SentenceWindow | jenkins-io        |  13101 |       117.9 |        500 |    13101
+ SentenceWindow |                   |  21104 |       116.9 |        500 |    21104
+ Structure      | artifacthub       |    362 |       282.8 |        500 |      362
+ Structure      | jenkins-community |   1532 |       300.8 |        500 |     1532
+ Structure      | jenkins-io        |   2038 |       382.1 |        500 |     2038
+ Structure      |                   |   3932 |       341.3 |        500 |     3932
+(8 rows)
+

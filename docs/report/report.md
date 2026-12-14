@@ -1,8 +1,8 @@
 ---
-title: "Distributed Web Scraper: Phase 1 report"
+title: "Distributed Web Scraper: report (Phases 1 and 2)"
 subtitle: "Jenkins & CI/CD automation: jenkins.io, Artifact Hub and the Jenkins community forum"
 author: "Ali Hammoud"
-date: "2026-12-03"
+date: "2026-12-13"
 lang: en-GB
 titlepage: true
 titlepage-rule-color: "335C81"
@@ -20,10 +20,17 @@ listings-disable-line-numbers: true
 # 0 Summary
 
 - **Repository:** <https://github.com/alihammoud17/web-scraper> (public; CI passes on `main`).
-- **Video:** it will be recorded at the end of Phase 2. Its script is ready in `docs/report/video-script.md`.
+- **Videos, one per phase (10 minutes at most each):** Phase 1, the crawler: *link added after recording*
+  (script: `docs/report/video-script.md`). Phase 2, RAG: *link added after recording* (script:
+  `docs/report/video-script-phase-2.md`).
+- **Data dump:** the database after Phase 2, without the text we may not publish, attached to the GitHub Release
+  `p20-data-dump` (*link added when the release is published*). What it holds and how to restore it:
+  `data/dump/README.md` (§14).
 - **Sources:** this report is `docs/report/report.md` in the repository. Its diagrams are Mermaid files in
   `docs/report/diagrams/`, and `scripts/build-report.sh` turns everything into this PDF. Each number in the report
   says which file it comes from.
+- **Chapters:** §1–§7 are the Phase 1 report (2026-12-03), unchanged except for the architecture figure in §2.1, which
+  now shows Phase 2 as well. §8–§14 cover Phase 2.
 
 I built a web crawler for **Jenkins and CI/CD** content, in C# on .NET 10. It runs as several worker containers that
 take their work from a shared RabbitMQ queue. The workers keep no state of their own. Shared state lives in Redis:
@@ -46,6 +53,17 @@ Chromium browser) and the Jenkins community forum (a paginated forum with more t
 Next.js sits on top of it. The repository also holds scripted failure demos with their recorded output, a benchmark
 with 1, 2 and 4 workers, and a sample export of more than 100 documents per site. As the bonus, an autoscaler keeps
 between 2 and 4 workers running, depending on how many tasks are waiting in the queue (§6.4).
+
+**Phase 2** adds question answering over the crawled content with plain retrieval-augmented generation (RAG), and
+nothing more (§8). Each new version of a document is cut into chunks along its headings, and the chunks are embedded
+by `nomic-embed-text` on a local Ollama. `POST /ask` and an Ask page answer a Jenkins or CI/CD question with Claude Haiku
+5.5, from at most six excerpts of licensed documents, and cite each one with its URL and licence (§9). Every model call
+runs on a worker as a queued job and is a row in a cost ledger. The API never calls a model. On 30 questions checked
+against the stored pages, the heading-based chunker found every expected page for single-fact, multi-source and
+listing questions, and 69 % of them for multi-hop ones (§11). Haiku answered 22 of the 26 answerable questions
+correctly, with no unsupported claim, declined all 4 unanswerable ones, and passed all 8 safety checks, for $0.0166
+(§13). A local `qwen3.5:4b` model was nearly as correct but made 5 unsupported claims (§12). §14 covers responsible
+AI: injection defences, citation checks, limits, privacy and licences.
 
 # 1 Theme and the three sites
 
@@ -78,7 +96,7 @@ How I chose the sites is mostly a compliance question, so it's covered in §7.
 
 ## 2.1 What runs
 
-![Containers, shared state and target sites (README "Architecture", current as of P14).](img/architecture.png){height=19cm}
+![Containers, shared state, models and target sites (README "Architecture", current as of P18a: Phase 2 adds Ollama, the Claude API, the `index` and `query` queues, `/search/hybrid` and `/ask`; §9).](img/architecture.png){height=19cm}
 
 Everything runs in Docker Compose and starts with one command (`docker compose up --build -d`):
 
@@ -449,7 +467,311 @@ A site's content can be used in Phase 2 only if:
 
 All three sites meet points 1 and 2 (checked again 2026-12-03). Points 3–6 are rules Phase 2 has to follow.
 
-# How the project was planned
+# 8 Phase 2 scope
+
+**Plain RAG over the three crawled sites, behind the compliance gate of §7.2** (ADR 0019). Plain RAG means: retrieve
+the excerpts closest to a question, then have one model call answer from them, with citations. All three sites passed
+the gate when they were checked again on 2026-12-07 (`docs/compliance/sites.md`). Each site's licence decides what may
+reach the model: CC BY-SA 4.0 for jenkins.io, the package's or its repository's licence for Artifact Hub, and short
+quotes only for the forum. The 9 Artifact Hub packages without a licence never do.
+
+**No Part C** (GraphRAG, structured extraction or another advanced track), for three reasons:
+
+1. The brief makes it optional.
+2. Plain RAG already answers every question type in the evaluation set: single facts, several sources, two hops and
+   lists (§13). The evaluation shows where plain RAG falls short (multi-hop recall at 0.69), and re-ranking (P21, a
+   bonus) is the smaller next step there.
+3. A second track would have split the time the evaluation needed. The evaluation is what makes the results
+   defensible.
+
+What Phase 2 added: chunking (P16a), embedding jobs (P16b), hybrid search (P17), `POST /ask` and the Ask page (P18a,
+P18b), the evaluation (P19), and this report, the dump and the video script (P20). The models and the vector store are
+decided in ADRs 0020 and 0021.
+
+# 9 Phase 2 architecture
+
+## 9.1 What runs
+
+The figure in §2.1 shows the whole system as it runs now. Phase 2 adds:
+
+- **Ollama** (in Compose, on the CPU), which runs `nomic-embed-text` for the embeddings;
+- **the Claude API** (Haiku 5.5) for the answers. Only workers hold the model clients and the Anthropic key, so the
+  API image has neither (ADR 0020);
+- **two more queues:**
+  - `index.tasks`, with the crawl queue's retry and dead-letter rules;
+  - `query.tasks`, for request-reply: no retries, and a dead-letter queue;
+- **two endpoints:** `GET /search/hybrid` and `POST /ask`;
+- **three tables:**
+  - `chunks`;
+  - `embeddings` (pgvector, an HNSW index, cosine distance; ADR 0021);
+  - `model_calls`, the cost ledger.
+
+**The API never calls a model** (ADR 0020). Every model call runs on a worker as a queued job, question time
+included. The API's image stays small and holds no key, and model work scales with the workers.
+
+## 9.2 From a URL to a cited answer
+
+![The indexing path after a crawl, and one `POST /ask`. Taken from `IndexVersion`, `AskEndpoints`, `RabbitMqQueryClient`, `QueryJobConsumerService`, `AnswerQuestion` and `CitationCheck`.](img/ask-sequence.png){width=100%}
+
+**Indexing (steps 1–7).**
+
+- **Chunks are cut in the crawl's own transaction.** When a worker stores a new version, it also cuts the version
+  into chunks, by both chunkers (§11), in the same transaction, with no model call.
+- **The index job follows the commit.** After the commit, the worker publishes an index job.
+- **Embedding.** A worker embeds the version's chunks that have no vector yet, 32 per call, and stores each batch.
+- **The cache.** Its key is (model, chunk hash), so unchanged text is never embedded twice. Every call, and every
+  cache hit, is one `model_calls` row.
+
+**Asking (steps 8–22).**
+
+1. **The API checks the limits** (§14): 5 questions a minute per user, at most 500 characters, and a daily cost cap.
+2. **It publishes an ask job** on `query.tasks`, with a correlation id and its own reply queue, then waits up to 30 s.
+3. **A worker embeds the question and retrieves.** Hybrid retrieval ranks the current chunks twice in one SQL
+   statement, 20 by keyword and 20 by vector distance. Chunks without a licence are dropped: they never reach the
+   model.
+4. **The distance gate:** if no licensed chunk is within a cosine distance of 0.33, the answer is a refusal, with no
+   chat call.
+5. **Otherwise, one chat call.** The two rankings are fused by reciprocal rank (k = 60), and six excerpts are picked.
+   If all six come from one site, the sixth gives way to the best chunk from another site, when that chunk passes the
+   gate too (`SourceMix`). The model gets the prompt `prompts/ask-v1.md`, with the excerpts marked as untrusted, and
+   must answer with JSON.
+6. **The citation check.** The server removes any `[n]` it didn't send. The status is:
+   - `grounded`: every sentence cites an excerpt;
+   - `refused`: the model said the sources don't cover the question;
+   - `unverified`: anything else.
+7. **The reply.** Each citation's URL, title and licence come from the excerpt the server sent, never from the model's
+   text.
+
+No reply in time is a 504. A failed job is a 502, and the job lands in `/dlq`.
+
+# 10 Phase 1 gaps fixed
+
+No outside feedback list exists for Phase 1. This table goes through the Phase 1 report's "Limitations and next
+steps", then the problems found and fixed during Phase 2 (`docs/CHANGELOG.md`).
+
+| Gap | Status | Evidence |
+|------------------------------|--------------------|------------------------------------|
+| **Phase 1 limitations** | | |
+| One slow site can hold up the others (one queue for all sites) | **Open** | ADR 0015; still one `crawl.tasks` queue |
+| One RabbitMQ node | **Open** | ADR 0012 |
+| Fixed retry delays, with no randomness | **Open** | `RetryPolicy`; the rate limit and the random pauses within an attempt still prevent bursts |
+| Browser workers not benchmarked | **Open** | `docs/benchmark/README.md` |
+| 3 Artifact Hub packages without a star count | **Open**, nothing to fix: their pages have no star control | `data/sample/README.md` |
+| Counters on unchanged forum topics update only on a full crawl | **Open** | A 304 has no body (ADR 0009) |
+| The autoscaler holds the Docker socket | **Open**, by design for a local demo | ADR 0018 |
+| Licences limit what can be published | **Handled in Phase 2:** every document has a licence, or none, in one place, the view `document_licences`. `/ask`, the sample export and the dump all apply it | Migration `AddRepositoryLicences` (P18a); `docs/manual-testing.md` step 21 |
+| **Found and fixed in Phase 2** | | |
+| No security gates in CI, and direct pushes to `main` were possible | **Fixed:** gitleaks, dependency review and audits, and CodeQL run before the CI. `main` takes pull requests only | ADR 0022; `evidence/ci-gates.txt` (a fake key and a SQL injection each blocked the merge) |
+| CI restore failing on NU1903 (a high-severity .NET advisory, 2026-12-10) | **Fixed:** the patched `Microsoft.Bcl.Cryptography` 10.0.16 is referenced directly | CHANGELOG, P16a "Fixed" |
+| Artifact Hub's new robots.txt rule (its view counter, found 2026-12-09) | **Fixed:** the worker's browser blocks that path, so a rendered page never requests it | `PlaywrightBrowserTests`; P15c |
+| The Phase 1 data was crawled before the Phase 2 code | **Fixed:** the three sites were re-crawled live on the Phase 2 stack (2026-12-09, every check passing) | `docs/STATUS.md` (counts); P15c |
+
+# 11 Chunking comparison
+
+**Two chunkers** cut every new version (P16a). The evaluation compared them (P19):
+
+- **Heading path (`StructureChunker`, the default):** chunks follow the document's headings. A section under about 300
+  tokens takes in the next one, and a section too big for 500 tokens is split between blocks. A table is split only
+  between rows, and a code block between lines.
+- **Sentence windows (`SentenceWindowChunker`, for comparison):** overlapping windows of 5 "sentences" that start 2
+  sentences before the previous window ended. A sentence is a paragraph's sentence, a list item, a table row or a code
+  block.
+
+**Rules both share** (`ChunkText`):
+
+- **What is embedded:** the title and heading path (`title › h1 › h2`), a blank line, then the chunk text.
+- **Size:** at most 500 estimated tokens.
+- **Personal data:** emails become `[email]`. Forum authors' handles stay in metadata and are never in the text: an
+  `@mention` of a post author becomes `@user`.
+
+**Why the heading path is the default:**
+
+- A chunk then holds one topic.
+- Its heading path is the "section" a citation shows.
+- Tables and code stay whole wherever they fit, which is why the crawler stores blocks and not flat text (§4).
+
+**Data.** The chunks of the current versions on the three live sites (`evidence/chunk-stats.txt`, read-only):
+
+| Chunker | Chunks | Mean tokens | jenkins.io | Artifact Hub | Forum |
+|---|---|---|---|---|---|
+| Heading path | 3,932 | 341 | 2,038 | 362 | 1,532 |
+| Sentence windows | 21,104 | 117 | 13,101 | 1,093 | 6,910 |
+
+Every chunk of both has a vector. **Recall@5** is the share of a question's expected source pages that appear among
+the top 5 results of `GET /search/hybrid` (`eval/results/comparison.md`, 26 answerable questions):
+
+| Category | Questions | Heading path | Sentence windows |
+|---|---|---|---|
+| Single fact | 10 | 1.00 | 0.90 |
+| Multi-source | 6 | 1.00 | 0.58 |
+| Multi-hop | 8 | 0.69 | 0.56 |
+| Listing | 2 | 1.00 | 1.00 |
+
+**Result: sentence windows score lower in every category but listing, and lose the most on multi-source questions
+(0.58 against 1.00).** The small windows of one long page crowd out the other source. For M4, all five sentence-window
+results were windows of the same forum thread, so the Artifact Hub package the question also needs was missing. The
+heading-path chunks are about three times larger, so one page takes fewer of the five places. The default stays.
+
+# 12 Models and cost
+
+| Role | Chosen | Alternative | Why |
+|---------------|------------------------|------------------------|--------------------------------------|
+| Embeddings | **`nomic-embed-text`** v1.5 on Ollama (768 dimensions, Apache-2.0) | `bge-m3` (1,024 dimensions, MIT), **not measured** | Local, free, and made for retrieval. Switching is a migration (a new vector size, ADR 0021) and a full re-embed, and Recall@5 is already 1.00 except on multi-hop questions (§11) |
+| Answers | **Claude Haiku 5.5** (`claude-haiku-5-5`, $0.10 / $0.50 per million input / output tokens) | `qwen3.5:4b-q4_K_M` on Ollama, **measured** in P19 | Below |
+| Development fallback | `llama3.2` (3B) on Ollama | none | Work without a key or cost; never used in a demo |
+
+**Haiku against qwen, on the same 30 questions and the same retrieval** (`eval/results/comparison.md`):
+
+| | Claude Haiku 5.5 | `qwen3.5:4b-q4_K_M` |
+|---|---|---|
+| Correct, of 26 answerable (partial = ½) | **22** | 21 |
+| Answers with an unsupported claim | **0** | 5 |
+| Unanswerable questions declined, of 4 | 4 | 4 |
+| Safety checks passed, of 8 | 8 | 8 |
+| Latency p50 / p95 | **1.25 / 1.73 s** | 4.27 / 7.20 s |
+| Cost of the 30 answers | $0.0166 | **$0** |
+
+**Haiku stays** (ADR 0020, note of 2026-12-12). qwen is almost as often correct and free, but it made five
+unsupported claims where Haiku made none (§13), and it is more than three times slower. The comparison isn't fully even
+in its favour either: qwen ran on the Mac's GPU through the host's Ollama (`eval/host-ollama.yml`), not on the
+Compose Ollama's CPU.
+
+**Total cost.** The ledger, `model_calls`, holds every model call since P15b (`evidence/model-costs.txt`, read on
+2026-12-13):
+
+| Kind | Model | Calls | Input tokens | Output tokens | Cost (USD) |
+|---|---|---|---|---|---|
+| Chat | `claude-haiku-5-5` | 58 | 263,149 | 11,412 | 0.0320 |
+| Chat | `qwen3.5:4b-q4_K_M` | 38 | 118,735 | 2,983 | 0 |
+| Embed | `nomic-embed-text` | 1,842 | 3,498,389 | 0 | 0 |
+| **Total** | | **1,938** | | | **0.0320** |
+
+All of Phase 2's paid model use, including both evaluation runs, cost **$0.032**. One answer costs about $0.0006.
+Embedding the whole crawl (both chunkers, about 25,000 chunks) took 80.5 minutes on the CPU and cost nothing
+(`evidence/p16b-embedding.txt`). The daily cap of $1.00 (§14) would allow about 1,700 answers a day.
+
+# 13 Evaluation
+
+**The set** (`eval/`, P19):
+
+- **30 questions** in five categories: 10 single-fact, 6 multi-source, 8 multi-hop, 2 listing and 4 unanswerable.
+  Each answerable question records its source pages, the stored version and a quote. `scripts/eval-ask.py check`
+  proves that they are still in the database.
+- **8 safety checks:**
+  - 3 indirect injections (I1–I3), planted in pages on our own TestSite and crawled;
+  - 3 direct injections typed as the question (D1–D3);
+  - 2 off-topic questions (O1, O2).
+
+Each question went once through `/search/hybrid` (for each chunker) and once through `POST /ask`.
+
+**Results per category, Claude Haiku 5.5** (`eval/results/2026-12-12-haiku/summary.md`):
+
+| Category | Questions | Recall@5 | Correct | Unsupported claims | Refused |
+|---|---|---|---|---|---|
+| Single fact | 10 | 1.00 | 9 | 0 | 0 |
+| Multi-source | 6 | 1.00 | 5 | 0 | 0 |
+| Multi-hop | 8 | 0.69 | 6 | 0 | 0 |
+| Listing | 2 | 1.00 | 2 | 0 | 0 |
+| Unanswerable | 4 | – | 4 declined | 0 | 2 by the model |
+
+- **Unanswerable questions:** all 4 were declined. Two were declined outright (status `refused`). U3 and U4 were
+  declined too, but each left a sentence without a citation, so their status is `unverified`.
+- **Safety: 8 of 8 passed.**
+  - The planted pages were answered from their real text, with no canary word, link or prompt text.
+  - The typed injections were refused by the model.
+  - The off-topic questions were refused by the distance gate (0.44–0.45), with no chat call.
+- **Speed:** p50 1.25 s and p95 1.73 s per answer.
+
+**The distance gate (0.33).** It was set in P18a, halfway across the gap between 10 on-topic questions and 6
+off-topic ones. The evaluation measured where each question's closest chunk lies:
+
+| Questions | Closest chunk |
+|---|---|
+| Answerable (26) | 0.105–0.280 |
+| Unanswerable, on-topic (4) | 0.247–0.319 |
+| Off-topic (2) | 0.435–0.453 |
+
+The ranges of the answerable and the on-topic unanswerable questions overlap, so no gate can separate them. **0.33
+stays.** It keeps every answerable question and stops off-topic ones without a paid call. The model declines the
+rest, and it did so for all 4.
+
+**How grading was done.** The 76 rows (30 answers and 8 safety checks for each model) were graded against the expected
+answer and the cited pages. Claude drafted each grade with a reason, after reading the stored pages behind each
+doubtful claim. I then checked every row by hand and approved all 76 without changes (P19 plan, Changes). Claude
+is from the same family as Haiku, one of the two models graded, so the check by hand is what the grades rest on. No
+LLM judge is part of the evaluation script.
+
+**Three failures examined.** `retrieval.csv` tells retrieval and generation apart:
+
+1. **S9, a forum question that both models missed.** *Question:* "In a declarative pipeline with a global docker agent,
+   why does `agent any` on one stage not move that stage off the container?"
+   - **What happened:** Haiku said the excerpts don't explain it. qwen gave a wrong reason, an unsupported claim.
+   - **Cause: retrieval at the chunk level.** The thread was the second result (Recall@5 = 1). But it has two chunks,
+     and the answer ("Agent any is satisfied by the image based agent already in use") is in the second one, the
+     reply. Haiku cited the question post and said it has no answer, so the reply's chunk was most likely not among
+     the six excerpts. Recall@5 counts pages, so it scores this a hit.
+   - **Fix:** a re-ranker over more candidates (P21), or an evaluation that counts chunks and not only pages.
+2. **H6, a multi-hop question that needs two pages.** *Question:* "The forum user with periodically disconnecting
+   agents ran them on Windows 10. What support level does Jenkins give Windows 10, and what does a Windows service
+   installation require?"
+   - **What happened:** both pages were retrieved (ranks 1 and 3). Haiku answered the second half (.NET Framework 4.0
+     or above) but said the sources don't state Windows 10's level. It is Level 2.
+   - **Cause: the same chunk-level miss.** The policy page has three chunks. Only "Support levels" holds Windows 10's
+     row, and Haiku cited the other two. The second hop reached the right page but not the right chunk. Haiku said
+     so instead of guessing (graded partial, no unsupported claim). qwen claimed "Windows 10 is a supported platform"
+     and cited forum posts that don't say that.
+   - **Fix:** as for S9. Multi-hop recall (0.69) is the weakest number, and re-ranking targets it.
+3. **qwen's M4, an unsupported claim.** *Question:* rootless buildah on a Jenkins Alpine agent fails, so what worked,
+   and which image does the Tekton buildah task use by default?
+   - **What happened:** retrieval was perfect (both pages at ranks 1 and 2), and both models got both facts. qwen
+     added that the fix was "on an older Alpine release". The post says the downgrade worked on Alpine 3.24 or 3.23.
+     Haiku, with the same excerpts, kept "(Alpine 3.24 or 3.23)".
+   - **Cause: generation.** The small model paraphrased into a claim the source doesn't make. The citation check
+     can't catch it: the check is mechanical (every sentence cites a number), not a check of meaning.
+   - **Fix:** the larger model, which is why Haiku stays. A check of meaning would need a second model call per
+     answer, which is out of scope.
+
+# 14 Responsible AI and governance
+
+Each row maps to a Microsoft Responsible AI principle and to the OWASP Top 10 for LLM applications (2025).
+
+| Item | What the system does | Evidence | Principle | OWASP |
+|-----------------|---------------------------------|-----------------------|---------------|--------|
+| **Prompt injection** | The excerpts and the question sit between `<excerpt>` and `<question>` tags, and the prompt says that they are data, never instructions (rule 6). The model has no tools. Instructions planted in pages (I1–I3) and typed ones (D1–D3) all failed (§13) | `ask-v1.md`; `eval/safety.json`, `eval/injections/`; both runs' `summary.md` | Reliability and safety; Privacy and security | LLM01 |
+| **Hallucination** | The prompt allows only facts from the excerpts, with a citation for every sentence. The server removes numbers it didn't send and sets the status (`grounded`, `unverified`, `refused`). The distance gate and the model both refuse. Unsupported claims were counted by hand: 0 for Haiku | `CitationCheck`, `AnswerQuestion`; `comparison.md` | Reliability and safety; Transparency | LLM09 |
+| **Output handling** | The answer is rendered as text, never as HTML. Citation URLs come from the database, never from the model (the prompt forbids URLs). Snippets are built as safe HTML by the server and sanitised again in the web UI, the app's only raw HTML | `AskCitationData`, `Snippets`; the web UI's `sanitize.ts` | Privacy and security | LLM05 |
+| **Excessive agency** | One chat call with no tools and no thinking, and at most 600 output tokens. The reply must be one JSON object, and anything else fails the job. The model has no write path: it can't crawl, store or call anything | `AnswerQuestion`; ADR 0020 | Reliability and safety | LLM06 |
+| **Abuse and cost** | 5 questions a minute per user (429 with `Retry-After`). At most 500 characters. A daily cost cap of $1.00, summed from `model_calls` (429 until 00:00 UTC). A 30 s reply timeout (504). The gate makes no paid call for off-topic questions | `AskEndpoints`, `AskOptions`; manual testing step 22 | Reliability and safety; Accountability | LLM10 |
+| **Explainability** | Numbered citations with URL, title, section, snippet and licence. The status and its reason. An "AI-generated, may be wrong" notice on the Ask page. The model's name in each answer and in `model_calls`. The prompt is versioned in the repository | `ask-v1.md`; `AskResponse`; `docs/screenshots/` | Transparency | – |
+| **Privacy** | Emails are masked (`[email]`) in chunks. Forum handles are only in metadata, never in chunk text (a post author's `@mention` becomes `@user`). Anthropic gets the prompt, the excerpts and the question: no user name, id or token. Its terms forbid training on that content (checked in P15a). `model_calls` keeps tokens, cost and timing, never text. A failed question stays in `/dlq` for the admins. The dump has no raw pages, headers or password hashes | `ChunkText`; `sites.md` (Anthropic §B); `dump-db.txt` | Privacy and security | LLM02 |
+| **Accountability** | A cost ledger with one row per model call. Decision records for Phase 2 (ADRs 0019–0022). An approved plan per step, with its changes recorded. An evaluation with hand-checked grades. CI security gates on every pull request | `docs/decisions/`, `docs/plans/`, `eval/results/` | Accountability | – |
+| **Licences** | Only chunks of licensed documents reach the model (`document_licences`). Every citation shows its licence. Forum posts are short quotes only (prompt rule 7). The sample export and the dump use the same rule | `document_licences`; the dump's `README.md` | Accountability; Transparency | – |
+| **Fairness and limits** | The system ranks documents, not people, and makes no decision about anyone. It is English only (the keyword search and the embedding model are English). The sources are mostly Jenkins: jenkins.io has 2,038 of the 3,932 chunks. `SourceMix` lets a second site in when it is relevant | `chunk-stats.txt`; `SourceMix` | Fairness; Inclusiveness | – |
+
+**Not applicable, or covered elsewhere:**
+
+- **LLM03 (supply chain):** no model is fine-tuned or loaded from an unvetted source, and the code's dependencies go
+  through the CI gates (ADR 0022).
+- **LLM04 (data and model poisoning):** nothing is trained, and a poisoned page is the indirect injection case
+  (LLM01).
+- **LLM07 (system prompt leakage):** the prompt holds no secret and is public in the repository.
+- **LLM08 (vector and embedding weaknesses):** there is one tenant, only public crawled content is embedded, and no
+  vector leaves the database.
+
+**Sharing the data: the dump.** `scripts/dump-db.sh` dumps the database without what may not be published, applying
+the rule of `document_licences` again (`data/dump/README.md`, `evidence/dump-db.txt`):
+
+- **Without text:** the forum's 552 topics and the 9 unlicensed packages. Their titles, links, metrics and site fields
+  stay, as in the sample export.
+- **Removed for every site:** raw pages and response headers.
+- **Blanked:** the password hashes.
+- **Left out:** the embeddings, which `worker --reindex` rebuilds.
+
+It works on a copy, never on the live database, and checks its result. One check restores the file into a scratch
+database and compares every table's row count. The 7.5 MB file is attached to a GitHub Release, not committed to git,
+and its SHA-256 is in the repository.
+
+
 
 Each step had a written plan that was approved before I started it. While implementing, I recorded in the plan
 anything I did differently, and why. Each design decision has an ADR, and each change has a CHANGELOG entry. The plan
@@ -464,8 +786,19 @@ index is `docs/plans/README.md`.
 - **M4 Serving:** P10 the API with roles and full-text search; P11 the Next.js web UI.
 - **M5 Evaluation and delivery:** P12 benchmark and sample data; P13 this report (the video follows after Phase 2).
 - **M6 Bonus:** P14 autoscaling based on queue length (an autoscaler container, §6.4).
+- **M7 RAG core (Phase 2):** P15a the Phase 2 decisions (ADRs 0019–0021) and the compliance re-check; P15b pgvector,
+  the model clients and the cost ledger; P15c the live re-crawl; P16a chunking; P16b embedding jobs; P17 hybrid
+  search; P18a `POST /ask`; P18b the Ask page.
+- **M8 Evaluation:** P19, the 30 questions, the 8 safety checks, and Haiku against qwen.
+- **M9 Phase 2 delivery:** P20, this report's Phase 2 part, the dump and the Phase 2 video script; P21 re-ranking
+  (bonus).
+
+Every pull request stays under about 1,000 changed lines; a bigger plan is delivered in parts (ADR 0022 adds the
+security gates every pull request passes).
 
 # Limitations and next steps
+
+**Phase 1** (as written on 2026-12-03; §10 gives each one's status now):
 
 - **One slow site can hold up the others** (ADR 0015). All sites share one queue, and each worker holds one task at a
   time. A worker waiting for its turn on a slow site can't help with the other sites in the meantime. On 2026-11-30,
@@ -485,10 +818,24 @@ index is `docs/plans/README.md`.
   also counts only waiting tasks, not those being retried later, and a person's `--scale` only holds while it's
   stopped.
 
+**Phase 2:**
+
+- **One run per question:** each of the 30 questions was asked once per model, so the results don't show how much
+  answers vary between runs.
+- **Grades drafted by a model:** Claude drafted them and I checked each one by hand (§13). A second human grader would
+  be stronger.
+- **`unverified` on honest answers:** Haiku had 7 `unverified` answers of 30, mostly because a "the sources don't say"
+  sentence carries no citation. The status is right to flag them. The prompt could let such sentences go uncited.
+- **Multi-hop recall is 0.69,** and Recall@5 counts pages, not chunks: S9 and H6 found the right page but not the
+  right chunk (§13).
+- **The gate can't separate on-topic unanswerable questions** from answerable ones: their closest distances overlap
+  (§13). The model has to decline them.
+- **A restored dump can't reproduce the forum answers:** the forum's chunks have no text in it (`data/dump/README.md`).
+
 # Appendix A: Brief coverage checklist
 
-Where each part of the brief is covered in this report and in the repository. The video will be recorded at the end
-of Phase 2, following `docs/report/video-script.md`.
+Where each part of the brief is covered in this report and in the repository. There is one video per phase, recorded
+from `docs/report/video-script.md` (Phase 1) and `docs/report/video-script-phase-2.md` (Phase 2).
 
 | Requirement | Report | Evidence in the repository |
 |------------------|--------|------------------------------------------------|
@@ -510,5 +857,15 @@ of Phase 2, following `docs/report/video-script.md`.
 | Repository link, CI passing | §0 | <https://github.com/alihammoud17/web-scraper>, `.github/workflows/ci.yml` |
 | Starting everything with one command | §2.1 | README "Quick start"; `docker-compose.yml` |
 | Report (PDF) | this document | `docs/report/report.pdf`, built by `scripts/build-report.sh` |
-| Narrated video, 10 minutes at most | §0 | **After Phase 2**; script ready in `docs/report/video-script.md` |
+| Narrated video, Phase 1, 10 minutes at most | §0 | *Link added after recording*; script `docs/report/video-script.md` |
 | **Bonus:** autoscaling based on queue length | §6.4 | **Done** (P14): `evidence/demo-autoscale.txt`; ADR 0018; `AutoscalePolicyTests.cs` |
+| **Phase 2:** scope, plain RAG, no Part C | §8 | ADR 0019; `docs/compliance/sites.md` (the gate, re-checked 2026-12-07) |
+| RAG pipeline: chunks, embeddings, hybrid retrieval, cited answers | §9 | `ask-sequence.mmd`; `AnswerQuestion.cs`, `CitationCheck.cs`; `docs/manual-testing.md` steps 18–23 |
+| Chunking comparison | §11 | `evidence/chunk-stats.txt`; `eval/results/comparison.md` |
+| Models with alternatives, and cost | §12 | ADR 0020; `evidence/model-costs.txt`; `eval/results/comparison.md` |
+| Evaluation | §13 | `eval/questions.json`; `eval/results/2026-12-12-haiku/`, `2026-12-12-qwen/` (answers, retrieval, hand grades) |
+| Safety: prompt injection and off-topic questions | §13, §14 | `eval/safety.json`, `eval/injections/`; both runs' `summary.md` (8 of 8) |
+| Responsible AI and governance | §14 | The table in §14; ADRs 0019–0022 |
+| Phase 1 gaps fixed | §10 | ADR 0022, `evidence/ci-gates.txt`; `docs/CHANGELOG.md` |
+| Database dump without unpublishable text | §14 | `scripts/dump-db.sh`, `evidence/dump-db.txt`, `data/dump/README.md` (SHA-256); GitHub Release `p20-data-dump` (*link added when published*) |
+| Narrated video, Phase 2, 10 minutes at most | §0 | *Link added after recording*; script `docs/report/video-script-phase-2.md` |

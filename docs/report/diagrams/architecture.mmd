@@ -4,7 +4,7 @@ flowchart TB
     subgraph front["Entry points"]
         direction LR
         web["Web UI · :8081 · Next.js<br/>session cookie (BFF),<br/>calls the API server-side"]
-        api["API · :8080 · JWT roles<br/>/auth/token · /crawls · /documents ·<br/>/search · /pages · /dlq · /health"]
+        api["API · :8080 · JWT roles<br/>/auth/token · /crawls · /documents ·<br/>/search · /search/hybrid · /ask ·<br/>/pages · /dlq · /health"]
         migrator["migrator<br/>applies migrations, seeds<br/>the users, then exits"]
     end
 
@@ -13,16 +13,22 @@ flowchart TB
 
     subgraph state["Shared state"]
         direction LR
-        mq[("RabbitMQ<br/>crawl.tasks · crawl.retry.* ·<br/>crawl.dead")]
+        mq[("RabbitMQ<br/>crawl.tasks · crawl.retry.* · crawl.dead<br/>index.tasks · index.retry.* · index.dead<br/>query.tasks · query.dead · query.reply.*")]
         redis[("Redis<br/>rate limits · seen URLs ·<br/>budgets · robots.txt cache")]
-        pg[("PostgreSQL<br/>jobs · tasks · pages · documents ·<br/>versions + search vector · blocks ·<br/>metrics · users")]
+        pg[("PostgreSQL + pgvector<br/>jobs · tasks · pages · documents ·<br/>versions + search vector · blocks ·<br/>chunks · embeddings (HNSW) ·<br/>metrics · users · model_calls")]
     end
 
     subgraph workers["Workers × N"]
         direction LR
-        worker["Worker<br/>polite fetch · extract ·<br/>validate · version"]
+        worker["Worker<br/>polite fetch · extract ·<br/>validate · version · chunk<br/>+ index jobs: embed chunks<br/>+ query jobs: embed a question,<br/>or answer it with citations"]
         chromium["Headless Chromium<br/>Playwright, Browser sites only"]
         worker --- chromium
+    end
+
+    subgraph models["Models"]
+        direction LR
+        ollama["Ollama · CPU<br/>nomic-embed-text"]
+        claude["Claude API<br/>Haiku 5.5"]
     end
 
     subgraph targets["Target sites"]
@@ -47,9 +53,12 @@ flowchart TB
     chromium -->|"5 render page"| hub
     worker -.->|HTTP or browser| testsite
     worker -->|"6 one transaction"| pg
-    worker -->|"7 ack, child tasks, retries"| mq
+    worker -->|"7 ack, child tasks, index job, retries"| mq
     autoscaler -.->|"queue length"| mq
     autoscaler -.->|"status, decisions"| redis
     autoscaler -->|"scale workers"| sock
     sock -.-> workers
     api -.->|"/autoscaler reads status"| redis
+    api <-.->|"query job · reply (request-reply)"| mq
+    worker -.->|"embeddings (index jobs)"| ollama
+    worker -.->|"answers (Phase 2 jobs)"| claude

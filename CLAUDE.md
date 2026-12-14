@@ -125,7 +125,8 @@ tests/*                             xUnit test projects; tests/Scraper.Api.Tests
 scraper.http                        API walkthrough for the video (VS Code REST Client; passwords via {{$dotenv}})
 prompts/ask-v1.md                   the /ask system prompt (P18a), compiled into Scraper.Application; Dockerfiles copy prompts/
 docs/decisions                      ADRs 0001–0022 (0022: CI security gates and branch rules)
-docs/report                         P13 report: report.md (→ report.pdf), diagrams/*.mmd → img/*.png, evidence/ (demo outputs), video-script.md
+docs/report                         report of both phases (P13, Phase 2 part P20): report.md (→ report.pdf), diagrams/*.mmd → img/*.png,
+                                    evidence/ (demo outputs, model costs, the dump's run), video-script.md (Phase 1), video-script-phase-2.md
 docs/benchmark                      P12 scaling benchmark: raw results.csv, summary.csv, stats.csv, environment, chart, analysis
 data/sample                         P12 sample export: <site>.json (blocks, links, versions, metrics, attribution) + licence notice
 data/dump                           P20 database dump: README (contents, licences, SHA-256, restore); the .dump file is a GitHub Release
