@@ -1,7 +1,7 @@
 # Video commands: copy-paste per segment
 
 The commands for both videos, segment by segment, in the order of [`video-script.md`](video-script.md) (Phase 1) and
-[`video-script-phase-2.md`](video-script-phase-2.md) (Phase 2). The scripts say what to show and say; this file is
+[`video-script-phase-2.md`](video-script-phase-2.md) (Phase 2). The scripts say what to show and what the captions say; this file is
 what to type. Run everything from the repository root (`~/web-scraper`) unless a block says otherwise.
 
 ## Off camera, before each recording session
@@ -94,7 +94,7 @@ scripts/demo-dlq.sh            # then Retry on the UI's Dead letters page
 The forum crawl's detail page on the dashboard. Forum topics with a version 2 (show briefly, URL visible). **This
 database is the 2026-12-09 re-crawl, not P12's:** checked on 2026-12-13, no forum topic had a version 2 yet, so the
 query only shows rows after segment 1:30's Incremental forum crawl (topics with new replies since 2026-12-09). If it
-still shows none, use `demo-versioning.sh` alone and say so.
+still shows none, use `demo-versioning.sh` alone and say so in a caption.
 
 ```bash
 psql_ -c "select p.url, count(*) as versions from documents d join pages p on p.id = d.page_id
@@ -225,3 +225,23 @@ open docs/report/report.pdf data/dump/README.md
 ls eval/results/2026-12-12-haiku/
 ```
 Then the GitHub Release `p20-data-dump` in the browser.
+
+# Captions (both videos, after the edit)
+
+The videos are silent: the captions carry the narration. `video-captions.srt` (Phase 1) and
+`video-captions-phase-2.srt` (Phase 2) are timed to the scripts' planned times, so retime them to the edited video
+first (a subtitle editor, or by hand: each line is `start --> end`). Then burn them into the picture, so they show on
+any player:
+
+```bash
+# Needs an ffmpeg built with libass: `ffmpeg -filters | grep subtitles` must print a line.
+ffmpeg -i phase-1-edit.mp4 \
+  -vf "subtitles=docs/report/video-captions.srt:force_style='FontSize=20,Outline=2'" \
+  -c:a copy phase-1-final.mp4
+ffmpeg -i phase-2-edit.mp4 \
+  -vf "subtitles=docs/report/video-captions-phase-2.srt:force_style='FontSize=20,Outline=2'" \
+  -c:a copy phase-2-final.mp4
+```
+
+If the video is hosted where captions can be uploaded (YouTube, for example), upload the `.srt` file instead of burning
+it in; the viewer then has to turn captions on, so burning in is the safer default.

@@ -40,6 +40,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   starts and block the merge. Both PRs were closed unmerged.
 
 ### Changed
+- **Silent videos with captions** (P20): narration isn't required (the instructor, 2026-12-14), so both videos carry
+  their narration as burned-in captions: new `docs/report/video-captions.srt` and `video-captions-phase-2.srt`, the
+  scripts updated, and the ffmpeg burn-in command in `video-commands.md`. The P20 plan adds part 3 (an in-app guide,
+  planned, not built).
 - **`docs/report/diagrams/architecture.mmd`** (P20): the README's current architecture diagram (Ollama, the Claude API,
   the `index` and `query` queues, `/search/hybrid`, `/ask`), so the report's §2.1 figure matches the README again.
 - **Phase 1 gaps moved out of the report** (P20): the "Phase 1 gaps fixed" table is now `docs/phase-1-gaps.md`, with

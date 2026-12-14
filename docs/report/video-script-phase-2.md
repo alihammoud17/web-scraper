@@ -3,8 +3,12 @@
 **The Phase 2 video: RAG over the crawled content.** The Phase 1 video (the crawler) follows
 [`video-script.md`](video-script.md). **Target: 10:00, the limit.** If the rehearsal runs long, cut the multi-hop
 segment first. The commands to paste, segment by segment, are in [`video-commands.md`](video-commands.md). Recorded
-segment by segment and cut together; every skipped wait is announced on screen and in the
-narration. The **Real** column is filled in at the rehearsal, the day before recording.
+segment by segment and cut together; every skipped wait is announced in a caption. The **Real** column is filled in at the rehearsal, the day before recording.
+
+**A silent video with captions** (narration isn't required, the instructor confirmed on 2026-12-14). The narration
+column becomes on-screen text: [`video-captions-phase-2.srt`](video-captions-phase-2.srt), one caption per point, a title caption per
+segment, at most 2 lines of 42 characters and 15 characters a second. The captions are timed to the planned times
+below; retime them to the **Real** column after the edit, then burn them in (`video-commands.md`, "Captions").
 
 ## Before recording
 
@@ -65,7 +69,7 @@ Wait about 10 s after each crawl: the crawl, then the index job (one chunk), mus
 
 ## Fallbacks
 
-1. **Haiku is down or the key fails (502):** use the rehearsal take of the segment, and say so.
+1. **Haiku is down or the key fails (502):** use the rehearsal take of the segment, and say so in a caption.
 2. **An answer differs from the evaluation's** (one run per question, §12 of the report): show it as it is and read
    its status; the graded answers are in `eval/results/2026-12-12-haiku/answers.jsonl`.
 3. **Ollama is slow to start:** `/search/hybrid` answers keyword only, marked `degraded`. Wait for the worker's
