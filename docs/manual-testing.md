@@ -1040,7 +1040,10 @@ docker compose logs -f autoscaler                            # within ~10 s: "Sc
 **You should see:** the dashboard's **Autoscaling** panel (http://localhost:8081) shows `Workers 2 → 4`, then `Workers 4`
 while the queue drains (about 45 s), and a minute after the queue is empty
 `Scaling worker 4 → 2: queue 0 ready, 20 per worker, lower for 60 s` (or two steps, 4 → 3 → 2, when a reading during
-the drain still wanted 3). `docker compose stop autoscaler` makes the panel
+the drain still wanted 3). While the crawl runs, the panel's **Now** line says what the workers are on, for example
+`Now: testsite-bench 4 · idle or other jobs 0`; the running crawl says `4 of 4 workers on it now`, and the Crawls
+page's **Workers** column shows the same number. Workers aren't assigned to crawls: each holds one task at a time, so a
+running crawl's in-progress tasks are its workers. `docker compose stop autoscaler` makes the panel
 say "Autoscaler stopped; worker count is fixed" within 30 s; `docker compose up -d --no-deps autoscaler` brings it back.
 
 The scripted version (about 3 minutes; short settings: 10 s cooldown, 20 s scale-in delay):

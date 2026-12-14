@@ -49,4 +49,16 @@ describe("AutoscalerPanel", () => {
     expect(screen.getByText("No scaling changes yet.")).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
   });
+
+  it("says what the workers are on now: each running crawl's share, then the rest", () => {
+    render(<AutoscalerPanel status={running} now={now} workers={{ crawls: [{ id: "a", siteId: "jenkins-io", workers: 2 }, { id: "b", siteId: "artifacthub", workers: 1 }], notOnCrawl: 1 }} />);
+
+    expect(screen.getByTestId("autoscaler-breakdown").textContent).toBe("Now: jenkins-io 2 · artifacthub 1 · idle or other jobs 1");
+  });
+
+  it("leaves the line out when the worker count isn't known", () => {
+    render(<AutoscalerPanel status={running} now={now} workers={null} />);
+
+    expect(screen.queryByTestId("autoscaler-breakdown")).toBeNull();
+  });
 });

@@ -6,6 +6,7 @@ import { JobStatus } from "@/components/common/job-status";
 import { fetchBff } from "@/components/query-provider";
 import type { CrawlView } from "@/lib/server/crawls";
 import { isActiveJob } from "@/lib/status";
+import { workersNow } from "@/lib/workers";
 import { CancelCrawlButton } from "./cancel-crawl-button";
 import { ErrorTable } from "./error-table";
 import { StageCells, TaskBar } from "./task-bar";
@@ -21,13 +22,14 @@ export function CrawlLive({ initial }: { readonly initial: CrawlView }) {
     refetchInterval: (query) => (query.state.data && isActiveJob(query.state.data.crawl.status) ? 5_000 : false),
     refetchIntervalInBackground: false,
   });
-  const { crawl, generatedAt: now } = data;
+  const { crawl, generatedAt: now, activeWorkers } = data;
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-card px-4 py-3" data-guide="crawl-status">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <JobStatus status={crawl.status} />
           <span className="text-muted-foreground">{crawl.mode} crawl</span>
+          {crawl.status === "Running" && <span className="font-medium" data-testid="workers-now">{workersNow(crawl.tasks.inProgress, activeWorkers)}</span>}
           <span className="text-muted-foreground">requested <Ago iso={crawl.requestedAt} now={now} /></span>
           {crawl.finishedAt && <span className="text-muted-foreground">finished <Ago iso={crawl.finishedAt} now={now} /></span>}
           <span className="font-mono text-xs text-muted-foreground">{crawl.id}</span>

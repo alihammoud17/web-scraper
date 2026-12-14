@@ -44,6 +44,9 @@ describe("loadDashboard", () => {
     expect(data.generatedAt).toBe("2026-12-02T10:05:00.000Z");
     expect(data.crawls.map((c) => c.id)).toEqual(["c2", "c1"]);
     expect(data.latest?.id).toBe("c2");
+    // Every running crawl, asked for on its own: one older than the recent ones still has workers on it.
+    expect(asked).toContain("/crawls?status=Running&pageSize=50");
+    expect(data.running.map((c) => c.id)).toEqual(["c2"]);
     expect(data.autoscaler).toEqual(autoscaler);
     expect(data.admin).toBeNull();
     expect(asked).not.toContain("/sites");

@@ -1,6 +1,7 @@
 import { Ago } from "@/components/common/ago";
 import type { AutoscalerStatus } from "@/lib/api/types";
 import { formatCount } from "@/lib/format";
+import type { WorkerBreakdown } from "@/lib/workers";
 
 const DECISIONS_SHOWN = 5;
 
@@ -8,7 +9,7 @@ const DECISIONS_SHOWN = 5;
  * The worker autoscaler (P14): how many workers run and how many it wants, its limits, and its last decisions. When it
  * is stopped (no report for 30 s) the worker count is whatever compose last set, so the panel says so.
  */
-export function AutoscalerPanel({ status, now }: { readonly status: AutoscalerStatus; readonly now: string }) {
+export function AutoscalerPanel({ status, now, workers }: { readonly status: AutoscalerStatus; readonly now: string; readonly workers?: WorkerBreakdown | null }) {
   const decisions = status.recentDecisions.slice(0, DECISIONS_SHOWN);
   return (
     <div className="grid gap-3 rounded-md border bg-card p-4 text-sm">
@@ -25,6 +26,15 @@ export function AutoscalerPanel({ status, now }: { readonly status: AutoscalerSt
         </p>
       ) : (
         <p role="status" className="font-medium">Autoscaler stopped; worker count is fixed.</p>
+      )}
+      {workers && (
+        <p data-testid="autoscaler-breakdown">
+          <span className="text-muted-foreground">Now: </span>
+          {workers.crawls.map((c) => (
+            <span key={c.id}><span className="condensed font-medium">{c.siteId}</span> {c.workers} · </span>
+          ))}
+          <span className="text-muted-foreground">idle or other jobs</span> {workers.notOnCrawl}
+        </p>
       )}
       {decisions.length === 0 ? (
         <p className="text-muted-foreground">No scaling changes yet.</p>
