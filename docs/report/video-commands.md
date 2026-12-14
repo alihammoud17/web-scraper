@@ -207,11 +207,11 @@ curl -s -X DELETE localhost:8090/editable/$key; echo; crawl Incremental
 cat eval/results/comparison.md
 sed -n '/| Safety check/,/| O2/p' eval/results/2026-12-12-haiku/summary.md
 cat docs/report/evidence/model-costs.txt
-open docs/report/report.pdf     # §13, failure S9; §12, total cost
+open docs/report/report.pdf     # §12, failure S9; §11, total cost
 ```
 
 ## 8:45–9:30 Responsible AI
-The report's §14 table, then six questions in a row. The off-topic question is refused by the gate, so no paid call;
+The report's §13 table, then six questions in a row. The off-topic question is refused by the gate, so no paid call;
 the sixth answers **429** with `Retry-After` (wait a minute after the previous segments first).
 
 ```bash

@@ -17,7 +17,7 @@ narration. The **Real** column is filled in at the rehearsal, the day before rec
   - A terminal, font at 18 pt or more, with `T=$(…)` set off camera to an admin token
     (`scripts/lib.sh`'s `api_token admin`).
   - A browser, signed in as viewer, on `http://localhost:8081/ask`.
-  - `docs/report/report.pdf` open at §9 and §14, and `eval/results/comparison.md`.
+  - `docs/report/report.pdf` open at §9 and §13, and `eval/results/comparison.md`.
 - **Never on screen:** `.env`, the token, the Anthropic key.
 - **Forum text on screen:** short quotes only (no licence stated, `docs/compliance/sites.md`). Show a forum
   citation's snippet with its URL and licence, and never scroll through a topic.
@@ -33,8 +33,8 @@ narration. The **Real** column is filled in at the rehearsal, the day before rec
 | 3:30–4:30 | | **Two hops (H2)** | Ask: "Can I install the Batch Control plugin on a controller that runs on Java 17?" → "No", needs Java 21 or 25; status `unverified` and its reason | The answer joins a blog post and the Java support policy. It's correct, but marked `unverified`: one sentence says what the sources don't cover and cites nothing. The status is mechanical, so anyone can check it. Multi-hop is the weakest category (Recall@5 0.69) |
 | 4:30–5:15 | | **Refusals** | Ask U1: "What is the default value of the hudson.model.DirectoryBrowserSupport.CSP system property?" → `refused` by the model. Ask O1 (off-topic, from `eval/safety.json`) → `refused`, reason "distance 0.453 … farther than 0.33"; psql: `select count(*) from model_calls where kind = 'Chat';` before and after O1, unchanged | Two ways to refuse. On-topic but not in the sources: the model says so. Off-topic: the distance gate refuses before any paid call, so the ledger shows no new chat row |
 | 5:15–7:00 | | **A changed page changes the answer** (`testsite-versions`) | The commands below, in order, with the answers and the psql version count | A crawled page that changes gets a new version. Its chunks are cut and embedded, and only the current version's chunks are retrieved. So the answer follows the page, and the old version is kept, not deleted |
-| 7:00–8:45 | | **Evaluation** | `eval/results/comparison.md`: Recall@5 per chunker, Haiku against qwen; a `summary.md` safety table (8 of 8); the report's §13 failure S9; §12 total cost | 30 questions checked against the stored pages, 8 safety checks, graded by hand (drafts by Claude, every row checked). Heading chunks beat sentence windows in every category but listing. Haiku: 22 of 26 correct, no unsupported claim. qwen: 21, but 5 unsupported claims, and 3× slower. S9: the right page, the wrong chunk. All of Phase 2 cost $0.032 |
-| 8:45–9:30 | | **Responsible AI** | The report's §14 table; then six quick questions in a minute: the sixth gets **429** with `Retry-After` | Excerpts are data, not instructions; no tools; output rendered as text; URLs from the database; emails masked and handles kept out of chunks; licensed text only. Limits: 5 a minute, 500 characters, a daily cost cap from the ledger, a 30 s timeout |
+| 7:00–8:45 | | **Evaluation** | `eval/results/comparison.md`: Recall@5 per chunker, Haiku against qwen; a `summary.md` safety table (8 of 8); the report's §12 failure S9; §11 total cost | 30 questions checked against the stored pages, 8 safety checks, graded by hand (drafts by Claude, every row checked). Heading chunks beat sentence windows in every category but listing. Haiku: 22 of 26 correct, no unsupported claim. qwen: 21, but 5 unsupported claims, and 3× slower. S9: the right page, the wrong chunk. All of Phase 2 cost $0.032 |
+| 8:45–9:30 | | **Responsible AI** | The report's §13 table; then six quick questions in a minute: the sixth gets **429** with `Retry-After` | Excerpts are data, not instructions; no tools; output rendered as text; URLs from the database; emails masked and handles kept out of chunks; licensed text only. Limits: 5 a minute, 500 characters, a daily cost cap from the ledger, a 30 s timeout |
 | 9:30–10:00 | | **Wrap-up** | `docs/report/report.pdf`; the GitHub Release `p20-data-dump` and `data/dump/README.md`; `eval/results/` | The report covers both phases. The database dump leaves out what can't be published (forum text, raw pages, password hashes) and its checksum is in the repository. The evaluation's answers and grades are all in `eval/results/` |
 
 ### The changed page (5:15–7:00)
@@ -66,7 +66,7 @@ Wait about 10 s after each crawl: the crawl, then the index job (one chunk), mus
 ## Fallbacks
 
 1. **Haiku is down or the key fails (502):** use the rehearsal take of the segment, and say so.
-2. **An answer differs from the evaluation's** (one run per question, §13 of the report): show it as it is and read
+2. **An answer differs from the evaluation's** (one run per question, §12 of the report): show it as it is and read
    its status; the graded answers are in `eval/results/2026-12-12-haiku/answers.jsonl`.
 3. **Ollama is slow to start:** `/search/hybrid` answers keyword only, marked `degraded`. Wait for the worker's
    `Models:` log line, then record again.

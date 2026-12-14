@@ -12,8 +12,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
-- **The report's Phase 2 part** (P20): `docs/report/report.md` is now "report (Phases 1 and 2)", with §8–§14 (scope,
-  architecture, Phase 1 gaps fixed, the chunking comparison, models and cost, the evaluation with three failures
+- **The report's Phase 2 part** (P20): `docs/report/report.md` is now "report (Phases 1 and 2)", with §8–§13 (scope,
+  architecture, the chunking comparison, models and cost, the evaluation with three failures
   examined, responsible AI and governance mapped to Microsoft's principles and the OWASP LLM Top 10), the Phase 2
   limitations, M7–M9 in the planning chapter and the Phase 2 rows of Appendix A. §1–§7 are unchanged except §2.1's
   figure. New diagram `diagrams/ask-sequence.mmd` (from a crawled URL to a cited answer); `report.pdf` rebuilt.
@@ -42,6 +42,10 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ### Changed
 - **`docs/report/diagrams/architecture.mmd`** (P20): the README's current architecture diagram (Ollama, the Claude API,
   the `index` and `query` queues, `/search/hybrid`, `/ask`), so the report's §2.1 figure matches the README again.
+- **Phase 1 gaps moved out of the report** (P20): the "Phase 1 gaps fixed" table is now `docs/phase-1-gaps.md`, with
+  a new "Why it stays open" column for the six open gaps, linked from STATUS and from Appendix A. The report keeps only
+  its Phase 1 limitations as written; §11–§14 became §10–§13 (references in the report and both video files updated).
+  `report.pdf` rebuilt.
 
 ### Configuration
 - **`.gitignore`** (P20): `data/dump/*.dump`. The database dump is published as a GitHub Release, and only its
