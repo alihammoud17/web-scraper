@@ -376,4 +376,13 @@ No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan'
     `guide.spec.ts`: admin on all 8 pages, viewer, phone), `SCREENSHOTS=1 pnpm e2e screenshots` (every view
     rewritten, as the header now has the Guide button; 4 new `guide-*`), each checked at 390 and 1440 px. The web
     container was rebuilt for the E2E run.
+- **2026-12-15: the crawl progress bar fills from the left (found by the author while reviewing #62).**
+  - `TaskBar` drew its segments in `TASK_STATUSES` order (queued, in progress, succeeded …), the order of the stage
+    cells. The queued part is faint, so the blue fill seemed to grow from the right. The bar now has its own order:
+    succeeded, skipped, failed, dead-lettered, in progress, queued. The stage cells and the screen-reader sentence
+    are unchanged.
+  - Part of this PR, not a new plan (the list is fixed, rule 10): a few lines in the web UI that part 3 already changes.
+  - **Verified:** `task-bar.test.tsx` (a new test for the segment order; the share test's expected order updated),
+    `pnpm typecheck`, `pnpm lint`, `pnpm e2e` (25 passed). The screenshots are not regenerated: every crawl in them is
+    complete, so their bars are solid blue either way.
 

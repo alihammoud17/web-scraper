@@ -46,6 +46,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   and `phase-1-branch` are rejected, and a fake key (PR #43) and a SQL injection (PR #44) each stop the CI before it
   starts and block the merge. Both PRs were closed unmerged.
 
+### Fixed
+- **The crawl progress bar fills from the left** (P20 part 3): `TaskBar` drew its segments in the order work moves
+  (queued first), so the faint queued part sat on the left and the blue fill seemed to grow from the right. The bar now
+  draws finished tasks first and in-progress and queued ones at the right end; the stage cells keep their order.
+
 ### Changed
 - **Silent videos with captions** (P20): narration isn't required (the instructor, 2026-12-14), so both videos carry
   their narration as burned-in captions: new `docs/report/video-captions.srt` and `video-captions-phase-2.srt`, the
