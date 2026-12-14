@@ -401,4 +401,17 @@ No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan'
     crawls asked for), 142 unit tests; `pnpm e2e` (25, the autoscaler test checks the Now line); typecheck and lint.
     Seen during a TestSite crawl: "Now: testsite 3 · idle or other jobs 0" and "3 of 3 workers on it now".
     Manual-testing step 16 says what to look for.
+- **2026-12-15: select boxes that overlapped their neighbours (found by the author).**
+  - **Dashboard, Start a crawl:** with "Scraper Test Site (versioning demo)" chosen, the Site box ran up to about
+    190 px under Mode. A grid item doesn't shrink below its content unless told to, and the shadcn trigger sets its
+    value to both `line-clamp-1` and `flex` (the display wins, so nothing clamps). Fixed with `min-w-0` on both
+    columns and a `block truncate` value (an ellipsis). `components/ui/select.tsx` is left as generated.
+  - **Search page:** the native Site select, sized by its longest option, ran 16 px under the Search button; it now
+    fills its 14rem column (`w-full min-w-0`), as the Ask form's already did. The other native selects sit in
+    wrapping flex rows and can't overlap.
+  - **Verified:** measured at 1440, 1280, 1024 and 768 px (the Site box now ends 12 px before Mode); a new E2E test
+    (`dashboard.spec.ts`) chooses the longest site and checks both forms; `pnpm e2e` 26 passed, 142 unit tests,
+    typecheck and lint; screenshots regenerated.
+  - The E2E run waited about 15 minutes for a Full crawl of `jenkins-community` that was running on the stack (not
+    started by this work; left to finish).
 

@@ -53,6 +53,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   starts and block the merge. Both PRs were closed unmerged.
 
 ### Fixed
+- **Select boxes stay inside their columns** (P20 part 3): on the dashboard's Start a crawl form, a long site name ran
+  under the Mode box (the shadcn trigger's value is `flex`, which cancels its line clamp), and the search page's native
+  Site select, as wide as its longest option, ran under the Search button. The columns may now shrink (`min-w-0`), the
+  chosen value ends in an ellipsis, and the native select fills its column. An E2E test checks both with the longest
+  site chosen.
 - **The crawl progress bar fills from the left** (P20 part 3): `TaskBar` drew its segments in the order work moves
   (queued first), so the faint queued part sat on the left and the blue fill seemed to grow from the right. The bar now
   draws finished tasks first and in-progress and queued ones at the right end; the stage cells keep their order.

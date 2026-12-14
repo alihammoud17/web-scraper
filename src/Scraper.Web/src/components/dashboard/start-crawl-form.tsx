@@ -31,10 +31,11 @@ export function StartCrawlForm({ sites, action, onStarted, defaultSiteId }: Star
   return (
     <form action={formAction} className="grid gap-3">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">
-        <div className="grid gap-1.5">
+        {/* min-w-0 and a truncated value: a long site name stays inside its column instead of running under Mode. */}
+        <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="start-site">Site</Label>
           <Select name="siteId" {...(defaultSiteId ? { defaultValue: defaultSiteId } : {})}>
-            <SelectTrigger id="start-site" className="w-full" {...(siteError ? { "aria-invalid": true, "aria-describedby": "start-site-error" } : {})}>
+            <SelectTrigger id="start-site" className="w-full min-w-0 *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate" {...(siteError ? { "aria-invalid": true, "aria-describedby": "start-site-error" } : {})}>
               <SelectValue placeholder="Choose a site" />
             </SelectTrigger>
             <SelectContent>
@@ -46,10 +47,10 @@ export function StartCrawlForm({ sites, action, onStarted, defaultSiteId }: Star
             </SelectContent>
           </Select>
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid min-w-0 gap-1.5">
           <Label htmlFor="start-mode">Mode</Label>
           <Select name="mode" defaultValue="Full">
-            <SelectTrigger id="start-mode" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectTrigger id="start-mode" className="w-full min-w-0 *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="Full">Full</SelectItem>
               <SelectItem value="Incremental">Incremental</SelectItem>
