@@ -21,6 +21,25 @@ test.describe("dashboard and crawls (admin)", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Crawl of testsite-versions");
   });
 
+  test("select boxes stay inside their columns, even with the longest site chosen", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await signIn(page, "admin");
+    await page.locator("#start-site").click();
+    const names = await page.getByRole("option").allTextContents();
+    await page.getByRole("option", { name: names.reduce((a, n) => (n.length > a.length ? n : a), "") }).click();
+    const site = (await page.locator("#start-site").boundingBox())!;
+    const mode = (await page.locator("#start-mode").boundingBox())!;
+    expect(site.x + site.width).toBeLessThanOrEqual(mode.x);
+
+    await page.goto("/search?q=pipeline");
+    const select = page.locator("form[role=search] select");
+    const button = page.locator("form[role=search] button[type=submit]");
+    await expect(button).toBeVisible();
+    const s = (await select.boundingBox())!;
+    const b = (await button.boundingBox())!;
+    expect(s.x + s.width).toBeLessThanOrEqual(b.x);
+  });
+
   test("the dashboard refreshes itself every 5 s", async ({ page }) => {
     await signIn(page, "admin");
     let polls = 0;

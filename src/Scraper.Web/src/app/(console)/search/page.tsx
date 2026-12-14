@@ -51,9 +51,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           <span className="font-medium">Words to find</span>
           <Input name="q" type="search" defaultValue={q} placeholder='withCredentials or "declarative pipeline"…' autoComplete="off" spellCheck={false} />
         </label>
-        <label className="grid gap-1.5 text-sm">
+        <label className="grid min-w-0 gap-1.5 text-sm">
           <span className="font-medium">Site</span>
-          <select name="site" defaultValue={site} className={`h-9 ${nativeControl}`}>
+          {/* w-full: a native select is as wide as its longest option, wider than its 14rem column. */}
+          <select name="site" defaultValue={site} className={`h-9 w-full min-w-0 ${nativeControl}`}>
             <option value="">All sites</option>
             {sites?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
