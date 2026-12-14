@@ -204,7 +204,48 @@ fallbacks, and after recording. Segments:
   script, the evidence; Configuration: `.gitignore`).
 - [x] **Plans index and CLAUDE.md:** P20 set to in progress (and to done once the links are in); `scripts/dump-db.sh`
   and `data/dump/` added to CLAUDE.md's layout.
-- [x] **Plan `## Changes`:** one dated entry for each change.
+- [x] **Plan `## Part 3 of 3: the in-app guide (planned 2026-12-14, awaiting approval)
+
+**Why.** The videos are silent now (the instructor confirmed narration isn't required), so the UI has to explain
+itself on screen. A guide like the ones most websites show ("click here to start a crawl") does that in the video, and
+helps any reviewer who opens the app. It is part of P20, not a new plan: the plan list is fixed (rule 10), and the
+guide serves the videos.
+
+**Shape: built in, no new package.** Each main page gets a **"How to use this page"** card under its header:
+numbered steps, one sentence each. Selecting a step scrolls to the element it names and outlines it ("click
+**Start crawl** here"). The card opens by itself on a page's first visit, closes with **Got it**, and the choice is
+kept in the browser (`localStorage`, one key per page). A **?** button in the page header opens it again.
+- **No tour library** (driver.js, react-joyride): no new dependency, nothing to check against the nonce-based CSP in
+  `proxy.ts`. The highlight is a Tailwind class set through a `data-` attribute, never an inline style.
+- **No overlay:** the card sits in the page flow, so it never blocks a click, an existing E2E test or a screenshot
+  of the page under it.
+- **Roles:** a step whose target isn't on the page (admin controls, for a viewer) isn't listed.
+
+**Pages (8):** dashboard, crawls, a crawl's detail, dead letters (admin); search, documents, a document, Ask (both
+roles). Login, compare and raw fetch get none: they are one action each, or reached from a document.
+
+**Steps**
+- [ ] `src/components/guide/page-guide.tsx` (client component): the card, the steps, the outline, the stored choice;
+  keyboard reachable, `aria-controls` on the **?** button, no scroll animation under `prefers-reduced-motion`.
+- [ ] `src/lib/guides.ts`: the steps per page as data (title, text, target id). The texts follow the video captions'
+  wording.
+- [ ] `PageHeader` takes an optional `guide` prop (the page's key) and renders the **?** button and the card. Pages
+  pass it; the targets get `data-guide="…"` attributes (about 25, in the existing components).
+- [ ] **Vitest** `page-guide.test.tsx`: opens on first visit, **Got it** is remembered, **?** reopens, selecting a step
+  outlines its target, a missing target's step isn't listed.
+- [ ] **E2E** `e2e/guide.spec.ts`: for admin and viewer, every page's guide opens and each listed step finds its
+  target; the dismissal survives a reload. The other specs and `screenshots.spec.ts` set the guides as seen
+  (`addInitScript`), so the existing screenshots don't change; one new screenshot shows the dashboard's guide.
+- [ ] **Docs:** manual-testing step 26 ("The in-app guide"), the README's Web UI row, CHANGELOG, CLAUDE.md's layout
+  (`components/guide/`), `docs/screenshots/`. Both video scripts open a guide once (dashboard in Phase 1, Ask in
+  Phase 2) and the captions say so.
+
+**Size:** about 650 changed lines (component ~130, guide texts ~120, attributes ~30, tests ~180, docs ~190), one PR.
+
+**Out of scope:** a guided tour across pages, a help centre or search, server-side storage of "seen" (per browser is
+enough), translations.
+
+## Changes`:** one dated entry for each change.
 
 ## Tests
 No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan's checks:
@@ -303,3 +344,16 @@ No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan'
   - §11–§14 became §10–§13, with every reference updated in the report, `video-script-phase-2.md` and
     `video-commands.md`; STATUS and the CHANGELOG say §8–§13.
   - **Verified:** `scripts/build-report.sh` PASS; no `§14` left in the report or video files; the rendered pages checked.
+- **2026-12-14: silent videos with captions (asked for by the author).**
+  - The instructor confirmed narration isn't required, so both videos are silent. New `docs/report/video-captions.srt`
+    (76 captions) and `video-captions-phase-2.srt` (64) carry each script's narration column as on-screen text, with a
+    title caption per segment and the skipped waits announced (`SKIPPED:` and `SPED UP:`, not an emoji a subtitle
+    font may lack).
+  - The captions are timed to the planned segment times, at most 2 lines of 42 characters and 14 characters a second
+    at the fastest (the usual limit is 15–17). They are retimed to the **Real** column after the edit.
+  - Both scripts say the video is silent, and every "say it in the narration" now says "in a caption".
+    `video-commands.md` has a "Captions" section with the ffmpeg burn-in command.
+  - **Not verified:** the burn-in itself. The Mac's ffmpeg has no libass (no `subtitles` filter), and pulling an
+    ffmpeg image was not allowed, so the command is checked once a libass build is at hand.
+  - **Part 3 planned:** the in-app guide, above. It waits for approval before any code.
+

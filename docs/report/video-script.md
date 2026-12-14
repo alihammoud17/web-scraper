@@ -5,15 +5,20 @@ The commands to paste, segment by segment: [`video-commands.md`](video-commands.
 
 **Target: 10:00**, the limit: the 30 s reserve now holds the P14 autoscaling segment (9:00–9:30). If the rehearsal runs
 long, cut the UI segment first. Recorded
-segment by segment and cut together; every skipped wait is announced on screen and in the narration. The **Real**
+segment by segment and cut together; every skipped wait is announced in a caption. The **Real**
 column is filled in at the rehearsal, the day before recording.
+
+**A silent video with captions** (narration isn't required, the instructor confirmed on 2026-12-14). The narration
+column becomes on-screen text: [`video-captions.srt`](video-captions.srt), one caption per point, a title caption per
+segment, at most 2 lines of 42 characters and 15 characters a second. The captions are timed to the planned times
+below; retime them to the **Real** column after the edit, then burn them in (`video-commands.md`, "Captions").
 
 ## Before recording
 
 - **Stacks.** The main stack keeps its P12 database: the live crawl of 2026-12-02 and the forum re-crawl of 2026-12-03.
   **Never `docker compose down -v` on it.** Only segment 1 runs from a fresh clone, in a scratch folder (its own
   compose project and volume), while the main stack is *stopped* (`docker compose stop`, never `down -v`). Segment 1
-  is torn down off camera, and the narrator says when the footage switches stacks.
+  is torn down off camera, and a caption says when the footage switches stacks.
 - **Artifact Hub first:** look at its banner (the `artifacthub:motd` meta tag of the home page). If a maintenance window
   is announced for the recording time, don't crawl it: use fallback 2.
 - **Order on recording day:** the live crawls (segment 2) run **before** any demo script. The demo scripts recreate the
@@ -45,8 +50,8 @@ column is filled in at the rehearsal, the day before recording.
 ## Fallbacks (a live site misbehaves: challenge, maintenance, 5xx, too slow)
 
 1. Use the rehearsal take of that segment.
-2. Otherwise, show the completed P12 jobs and their data on the dashboard and documents pages, and say on screen and in
-   the narration "recorded on 2026-12-02/03".
+2. Otherwise, show the completed P12 jobs and their data on the dashboard and documents pages, and add a caption
+   "recorded on 2026-12-02/03".
 3. For the JavaScript-rendering path: `scripts/demo-browser.sh` on TestSite.
 4. For version history: the 2 forum topics that already have version 2 (from 2026-12-03), plus `demo-versioning.sh`.
 
