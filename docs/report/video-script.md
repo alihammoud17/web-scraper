@@ -1,5 +1,8 @@
 # Video script (P13, autoscaling segment added in P14)
 
+**The Phase 1 video: the crawler.** Phase 2 (RAG) has its own video: [`video-script-phase-2.md`](video-script-phase-2.md).
+The commands to paste, segment by segment: [`video-commands.md`](video-commands.md).
+
 **Target: 10:00**, the limit: the 30 s reserve now holds the P14 autoscaling segment (9:00–9:30). If the rehearsal runs
 long, cut the UI segment first. Recorded
 segment by segment and cut together; every skipped wait is announced on screen and in the narration. The **Real**
@@ -50,5 +53,6 @@ column is filled in at the rehearsal, the day before recording.
 ## After recording
 
 - Upload (unlisted is fine), check that the link works **logged out**, and check the length is under 10:00.
-- Put the link in the report's §0 and Appendix A (both say the video comes after Phase 2) and in the README, with the timestamps above (as
-  recorded). Then run `scripts/build-report.sh` and commit `report.pdf` (P13 step 9).
+- Put the link in the report's §0 and Appendix A (the "Phase 1" video row) and in the README, with the timestamps above
+  (as recorded); the Phase 2 video's link goes in the same places, from `video-script-phase-2.md`. Then run
+  `scripts/build-report.sh` once for both and commit `report.pdf`.

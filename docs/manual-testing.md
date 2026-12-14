@@ -1479,7 +1479,7 @@ data; part 2 makes two Haiku calls (about $0.001).
 3. A look inside, without restoring: `docker compose exec -T postgres pg_restore -f - < data/dump/scraper-phase-2.dump
    | grep -c 'satisfied by the image based agent'` → `0` (a forum reply's text, present in the live database).
 4. A page that changes changes the answer: the commands in
-   `report/video-script-phase-2.md` ("The changed page"),
+   [`report/video-script-phase-2.md`](report/video-script-phase-2.md#the-changed-page-515700) ("The changed page"),
    with `T` set to an admin token. → version 1 and an answer of "15 minutes [1]", then version 2 and "45 minutes [1]",
    both `grounded`. The last line removes the page again (410, marked removed).
 

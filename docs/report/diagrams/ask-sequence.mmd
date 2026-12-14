@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    actor U as User (viewer)
+    participant API
+    participant MQ as RabbitMQ
+    participant W as Worker
+    participant PG as PostgreSQL + pgvector
+    participant O as Ollama<br/>nomic-embed-text
+    participant C as Claude Haiku 5.5
+
+    Note over MQ,PG: Indexing, after a crawl
+    MQ->>W: crawl task (crawl.tasks)
+    W->>PG: one transaction: fetch, version,<br/>blocks and chunks (both chunkers)
+    W->>MQ: index job (index.tasks), after the commit
+    MQ->>W: index job
+    W->>PG: chunks without a vector?<br/>cache key (model, chunk hash)
+    W->>O: embed the missing chunks, 32 a call
+    W->>PG: store vectors (HNSW) · one model_calls row a call
+
+    Note over U,C: Asking (POST /ask)
+    U->>API: POST /ask {question, site?}
+    API->>API: 5 a minute per user (429) · ≤ 500 characters (400)<br/>daily cost cap from model_calls (429)
+    API->>MQ: ask job on query.tasks<br/>(correlation id, reply to query.reply.*)
+    MQ->>W: ask job
+    W->>O: embed the question (search_query:)
+    W->>PG: hybrid retrieval: 20 by keyword + 20 by vector<br/>(current chunks, with document_licences)
+    W->>W: drop chunks without a licence
+
+    alt closest licensed chunk farther than 0.33
+        W-->>MQ: reply: refused (no chat call)
+    else within the distance gate
+        W->>W: fuse by rank (RRF) · 6 excerpts (SourceMix)
+        W->>C: one call: prompts/ask-v1.md, excerpts marked<br/>as untrusted · no tools, no thinking ·<br/>one model_calls row
+        C-->>W: JSON {answer with [n], notInSources}
+        W->>W: citation check: grounded, unverified or refused<br/>(URL, title, licence from the excerpts sent)
+        W-->>MQ: reply: the checked answer
+    end
+    MQ-->>API: reply (same correlation id)
+    API-->>U: 200 answer + citations (URL, snippet, licence)<br/>504 no reply in time · 502 the job failed (/dlq)

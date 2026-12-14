@@ -6,7 +6,8 @@ site, and retry failures. Each page is stored in PostgreSQL as a versioned docum
 with two roles and a Next.js web UI serve the results.
 
 **Status:** Phase 1 is complete (tag `phase-1`, 2026-12-03). Phase 2, retrieval-augmented generation (RAG) over the
-crawled content, is in progress. What is done and what isn't: [`docs/STATUS.md`](docs/STATUS.md).
+crawled content, is built and evaluated; its report, database dump and video scripts are ready, and the two videos
+are recorded next. What is done and what isn't: [`docs/STATUS.md`](docs/STATUS.md).
 
 **Phase 2 scope:** RAG only, no Part C track (no GraphRAG, no structured extraction), for time
 ([ADR 0019](docs/decisions/0019-phase-2-scope.md)).
@@ -49,7 +50,7 @@ list with section references.
 | Technology choices with alternatives | One decision record per choice | [`docs/decisions/`](docs/decisions/) (ADRs 0001–0022) |
 | Compliance per site, sample data with licences | Dated robots.txt, terms and licence checks; content without a licence is exported as metadata and links only | [`docs/compliance/sites.md`](docs/compliance/sites.md); [`data/sample/`](data/sample/) |
 | One-command start, CI | Docker Compose; GitHub Actions runs security checks first (secrets, vulnerable dependencies, CodeQL), then format, build, all tests, end-to-end tests and image builds; `main` takes pull requests only | [`docker-compose.yml`](docker-compose.yml); [`ci.yml`](.github/workflows/ci.yml); [ADR 0022](docs/decisions/0022-ci-security-gates.md); [gate tests](docs/report/evidence/ci-gates.txt) |
-| Report and video | Report built from Markdown and Mermaid; the video is recorded after Phase 2 | [`docs/report/report.pdf`](docs/report/report.pdf); [video script](docs/report/video-script.md) |
+| Report and videos | One report for both phases, built from Markdown and Mermaid: Phase 2's architecture, chunking comparison, models and cost, evaluation, and responsible AI and governance; one video per phase | [`docs/report/report.pdf`](docs/report/report.pdf); video scripts for [Phase 1](docs/report/video-script.md) and [Phase 2](docs/report/video-script-phase-2.md) |
 | RAG (Phase 2): chunks from structured content | Each new version is cut into chunks from its blocks, by heading path (and as sentence windows for comparison); tables split only between rows; forum handles kept out of the text; emails masked | [manual testing, step 18](docs/manual-testing.md#18-chunks-p16a); `ChunkingFixtureTests`; [ADR 0019](docs/decisions/0019-phase-2-scope.md) |
 | RAG (Phase 2): embeddings | Each new version's chunks are embedded by a queued job after the commit (`nomic-embed-text` on Ollama), cached by (model, chunk hash), stored in pgvector with an HNSW index; every call in `model_calls`; `worker --reindex` for stored versions; an index job that gives up is a `/dlq` row like a crawl task's | [manual testing, step 19](docs/manual-testing.md#19-embedding-jobs-p16b); `IndexVersionTests`, `PostgresIndexingTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
 | RAG (Phase 2): hybrid retrieval | `GET /search/hybrid`: keyword and vector rankings over current chunks fused by reciprocal rank (k = 60), with a site filter; the question is embedded on a worker by RabbitMQ request-reply, and without a reply in time the search is keyword only, marked degraded | [manual testing, step 20](docs/manual-testing.md#20-hybrid-search-p17); `RankFusionTests`, `HybridSearchTests`, `RabbitMqQueryClientTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
@@ -405,7 +406,7 @@ Resources) limits how far scaling can go; `environment.txt` records it.
 | [`docs/benchmark/`](docs/benchmark/) | The scaling benchmark: results, chart, analysis |
 | [`data/sample/`](data/sample/) | Sample export: cleaned documents per site as JSON, with licence notices |
 | [`data/dump/`](data/dump/README.md) | The database dump: what it holds and leaves out, licences, checksum, how to restore it |
-| [`docs/report/`](docs/report/) | The report (`report.md` → `report.pdf`), its diagrams, the captured demo evidence and the video script |
+| [`docs/report/`](docs/report/) | The report (`report.md` → `report.pdf`), its diagrams, the captured demo evidence and the two video scripts |
 | [`scraper.http`](scraper.http) | The API walkthrough used in the video (VS Code REST Client) |
 | [`docs/plans/`](docs/plans/) | Approved plan for each step, with what changed during implementation; [index and numbering](docs/plans/README.md) |
 | [`docs/compliance/sites.md`](docs/compliance/sites.md) | robots.txt, terms and rate limits per site |
