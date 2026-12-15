@@ -474,4 +474,6 @@ No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan'
     the UI and the autoscaler. The forum topic shot was redone because it pointed before the page had rendered (shots
     now wait for the panel they point at). Build: **9:27.3**, 29 clips, 98 captions; captions under 0.5 s (a wait
     that ended at once) are dropped, and two fresh-clone captions were shortened to be readable.
+  - **Published** as the GitHub Release `phase-1-video` (the `.mp4` and its `.srt`), kept out of git so the history
+    doesn't carry a 21 MB file; linked from the README, report §0 and Appendix A, and STATUS (PR #63).
 
