@@ -12,6 +12,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **The Phase 2 video** (P20): 7:10, silent with captions, published as the GitHub Release `phase-2-video` (the
+  `.mp4` and its `.srt`); linked next to Phase 1's from the README, report §0 and Appendix A, and STATUS.
 - **The Phase 1 video** (P20): 9:27, silent with captions, published as the GitHub Release `phase-1-video` (the
   `.mp4` and its `.srt`); linked from the README's top, report §0 and Appendix A, and STATUS. Kept out of git, so the
   history doesn't carry a 21 MB file.

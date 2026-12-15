@@ -6,12 +6,13 @@
 **Phase 2**, retrieval-augmented generation (RAG) over the crawled content, is in progress (milestones M7–M9, plans
 P15a–P21). M7 (RAG core, P15a–P18b) and M8 (the evaluation, P19) are complete (2026-12-12). M9 (Phase 2 delivery) is in
 progress: P20's report, database dump and Phase 2 video script are done (2026-12-13), and the
-Phase 1 video is recorded (2026-12-15); the Phase 2 video is next. Its decisions are recorded:
+two videos are recorded (2026-12-15). Its decisions are recorded:
 - **Scope:** plain RAG only, no Part C track ([ADR 0019](decisions/0019-phase-2-scope.md)).
 - **Models and model jobs:** [ADR 0020](decisions/0020-models-and-model-jobs.md).
 - **Vector store:** pgvector ([ADR 0021](decisions/0021-vector-store.md)).
 - **Compliance:** all three sites were re-checked before Phase 2 (2026-12-07).
-- **Videos:** one per phase. Phase 1 (9:27): [GitHub Release `phase-1-video`](https://github.com/alihammoud17/web-scraper/releases/tag/phase-1-video). Scripts: [`report/video-script.md`](report/video-script.md) (Phase 1) and
+- **Videos:** one per phase. Phase 1 (9:27): [GitHub Release `phase-1-video`](https://github.com/alihammoud17/web-scraper/releases/tag/phase-1-video); Phase 2 (7:10):
+  [GitHub Release `phase-2-video`](https://github.com/alihammoud17/web-scraper/releases/tag/phase-2-video). Scripts: [`report/video-script.md`](report/video-script.md) (Phase 1) and
   [`report/video-script-phase-2.md`](report/video-script-phase-2.md) (Phase 2).
 
 ## What is done
@@ -57,7 +58,7 @@ the report. How to check each feature by hand: [`manual-testing.md`](manual-test
 ## What is not done yet
 
 - **Phase 2 (RAG):**
-  - **To do:** record the Phase 2 video and publish the dump's GitHub Release (P20), then re-ranking as a bonus (P21).
+  - **To do:** publish the dump's GitHub Release (P20), then re-ranking as a bonus (P21).
   - **Which sites:** only those that pass the Phase 2 compliance gate in [`compliance/sites.md`](compliance/sites.md)
     feed it.
   - **Plans:** [`plans/README.md`](plans/README.md).
