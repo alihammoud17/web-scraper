@@ -275,7 +275,7 @@ Counters change constantly: forum **likes, views and reply counts** and Artifact
 - **M8 Evaluation**
   - [x] P19: Evaluation (30 questions, 8 safety checks, Haiku vs qwen3.5:4b; PRs #56, #57, #58)
 - **M9 Phase 2 delivery**
-  - [ ] P20: Report (with responsible AI and governance), data dump, video
+  - [x] P20: Report (with responsible AI and governance), data dump, videos (PRs #60–#67)
   - [ ] P21: Re-ranking (bonus)
 
 ## Commands

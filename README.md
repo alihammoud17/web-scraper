@@ -6,8 +6,8 @@ site, and retry failures. Each page is stored in PostgreSQL as a versioned docum
 with two roles and a Next.js web UI serve the results.
 
 **Status:** Phase 1 is complete (tag `phase-1`, 2026-12-03). Phase 2, retrieval-augmented generation (RAG) over the
-crawled content, is built and evaluated; its report, database dump and video scripts are ready, and both videos are
-recorded. What is done and what isn't: [`docs/STATUS.md`](docs/STATUS.md).
+crawled content, is built and evaluated; its report, database dump and both videos are
+published (2026-12-15). What is done and what isn't: [`docs/STATUS.md`](docs/STATUS.md).
 
 **Phase 2 scope:** RAG only, no Part C track (no GraphRAG, no structured extraction), for time
 ([ADR 0019](docs/decisions/0019-phase-2-scope.md)).
@@ -59,7 +59,7 @@ list with section references.
 | RAG (Phase 2): hybrid retrieval | `GET /search/hybrid`: keyword and vector rankings over current chunks fused by reciprocal rank (k = 60), with a site filter; the question is embedded on a worker by RabbitMQ request-reply, and without a reply in time the search is keyword only, marked degraded | [manual testing, step 20](docs/manual-testing.md#20-hybrid-search-p17); `RankFusionTests`, `HybridSearchTests`, `RabbitMqQueryClientTests`; [ADR 0020](docs/decisions/0020-models-and-model-jobs.md) |
 | RAG (Phase 2): cited answers | `POST /ask`: a worker retrieves excerpts (licensed documents only), refuses without a model call when none is close, and makes one chat call (Claude Haiku 5.5, no tools) over excerpts marked as untrusted; the server checks every `[n]` citation (grounded, unverified or refused) and cites the URL and licence from the database. Per-user rate limit and a daily cost cap | [manual testing, steps 21–23](docs/manual-testing.md#22-ask-a-cited-answer-p18a) (step 23: the Ask page); `CitationCheckTests`, `AnswerQuestionTests`, `AskTests`, `DocumentLicenceTests`; [`prompts/ask-v1.md`](prompts/ask-v1.md) |
 | RAG (Phase 2): evaluation | 30 questions in five categories, each checked against its stored page; a script asks them through `/search/hybrid` (Recall@5 for both chunkers) and `POST /ask` (graded by hand: correctness, unsupported claims, refusals), plus 8 safety checks (planted and typed prompt injections, off-topic questions), with Haiku and a local model | [`eval/results/comparison.md`](eval/results/comparison.md); [`eval/README.md`](eval/README.md); [manual testing, step 24](docs/manual-testing.md#24-evaluation-p19) |
-| RAG (Phase 2): data dump | The database as a PostgreSQL dump, without what may not be published (forum and unlicensed text, raw pages, headers, password hashes) and without embeddings; made on a copy, checked, restored into a scratch database; attached to a GitHub Release with its SHA-256 in the repository | [`data/dump/README.md`](data/dump/README.md); [captured run](docs/report/evidence/dump-db.txt); [manual testing, step 25](docs/manual-testing.md#25-database-dump-p20) |
+| RAG (Phase 2): data dump | The database as a PostgreSQL dump, without what may not be published (forum and unlicensed text, raw pages, headers, password hashes) and without embeddings; made on a copy, checked, restored into a scratch database; attached to the GitHub Release [`p20-data-dump`](https://github.com/alihammoud17/web-scraper/releases/tag/p20-data-dump) with its SHA-256 in the repository | [`data/dump/README.md`](data/dump/README.md); [captured run](docs/report/evidence/dump-db.txt); [manual testing, step 25](docs/manual-testing.md#25-database-dump-p20) |
 | **Bonus:** autoscaling on queue length | An autoscaler container keeps 2–4 workers from the queue length | [demo run](docs/report/evidence/demo-autoscale.txt); [ADR 0018](docs/decisions/0018-autoscaling.md) |
 
 ## Target sites
