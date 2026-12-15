@@ -8,7 +8,8 @@ segment by segment and cut together; every skipped wait is announced in a captio
 **A silent video with captions** (narration isn't required, the instructor confirmed on 2026-12-14). The narration
 column becomes on-screen text: [`video-captions-phase-2.srt`](video-captions-phase-2.srt), one caption per point, a title caption per
 segment, at most 2 lines of 42 characters and 15 characters a second. The captions are timed to the planned times
-below; retime them to the **Real** column after the edit, then burn them in (`video-commands.md`, "Captions").
+below. This video will be recorded by scripts as the Phase 1 one is (`video-commands.md`, "Recording with scripts"),
+once that one has been reviewed; its shots then replace this file's timings.
 
 ## Before recording
 

@@ -247,6 +247,38 @@ enough), translations.
 
 ## Changes`:** one dated entry for each change.
 
+## Part 4 of 4: the videos, recorded by scripts (approved 2026-12-15)
+
+**Why.** The videos are silent and the instructor accepts one recorded by an AI agent, so they can be recorded by
+scripts instead of by hand: every take the same, no typing mistakes, captions timed to the real clips, one segment
+redone without the rest, and the length checked against 10:00. The scripts are in the repository, so the video can be
+rebuilt and reviewed like the rest. The video says so on its first card, and the report's responsible-AI chapter
+covers it.
+
+**Shape: shots, then one build.**
+- **Browser shots** (`src/Scraper.Web/video/`, a Playwright config of its own, `pnpm video <shot>`): each shot drives
+  the UI as the script says and records it at 1920×1080. A drawn pointer moves to each target before a click
+  (Playwright's video shows no mouse). `caption("…", seconds)` logs each caption's time in the clip.
+- **Terminal shots** (`scripts/video/tapes/*.tape`, VHS): the commands are typed at reading speed; waits for a
+  demo to finish are hidden (`Hide`, `Wait`, `Show`) and announced by a "SKIPPED" caption. Captions are `# caption:`
+  comments, timed from the tape's own typing and sleeps.
+- **Stills** (the benchmark chart, report pages) and **title cards**, held for a set time.
+- **`scripts/video/record.sh <video>`** records the shots in order, starting a shot beside another when the script
+  shows two things at once. **`scripts/video/build.py <video>`** (uv, Pillow) draws the captions, lays them on the
+  clips with ffmpeg, joins them, writes the `.mp4` and the `.srt` the captions came from, and fails above 10:00.
+  The `.srt` files in `docs/report/` become its output: the captions' words live in the shots.
+- **Tools:** VHS (Homebrew) and the ffmpeg already installed; no libass needed, since the captions are images.
+  Nothing new in the app's dependencies.
+
+**What stays as it was.** The live sites are crawled for real, with the same compliance checks (Artifact Hub's
+banner first); the fresh-clone segment stops the main stack and brings it back (`stop`, never `down -v`); the
+recordings go to `video-out/` (git-ignored) and are uploaded by the author.
+
+**Size:** about 900 changed lines (the browser shots ~350, the tapes ~200, record and build ~250, docs ~100), one PR.
+
+**Out of scope:** a voice-over, music, editing beyond joining clips and speeding up waits, recording the Phase 2
+video before the Phase 1 one has been reviewed.
+
 ## Tests
 No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan's checks:
 - **Dump script (integration, on the running stack):** `scripts/dump-db.sh` prints every check (step 2.4) as PASS and
@@ -414,4 +446,24 @@ No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan'
     typecheck and lint; screenshots regenerated.
   - The E2E run waited about 15 minutes for a Full crawl of `jenkins-community` that was running on the stack (not
     started by this work; left to finish).
+- **2026-12-15: part 4, the videos recorded by scripts (asked for by the author; the instructor accepts it).**
+  - **Dry check first** (Phase 1 script against today's database): every segment works except the re-crawl segment's
+    numbers. The 2026-12-02/03 crawls are no longer in the database, so "550 of 600 answered 304" and fallback 4's
+    topics were stale. The 304 and version numbers are now read from the database while recording, the fallbacks point
+    at the 2026-12-09/14 crawls, and the rate-limit caption names each site.
+  - **One Python file instead of `record.sh` + `build.py`:** `scripts/video/video.py record | build`, so the shot list is
+    read in one place. `"with"` takes a whole shot (the autoscaler's panel is recorded beside its demo).
+  - **No libass:** captions are drawn as images (Pillow, San Francisco for the → and · glyphs) and laid on with the
+    ffmpeg already installed. Terminals are recorded 880 px high and padded with their own background, so long demo
+    output never runs under a caption.
+  - **Sign-out seen once:** in the first take, signing out showed "Your session expired". It didn't happen again from
+    any page tried (dashboard, search, documents, a document, Raw fetch), so it isn't fixed; the admin part became a
+    shot of its own (`p1-stop`) with a fresh browser.
+  - **Full-size browser shots:** Playwright records a page at its CSS size, so a 1280×720 window at 1.5× filled only
+    two thirds of the frame. The page is now 1920×1080 with a 150 % zoom (the same layout, drawn sharp); the drawn
+    pointer undoes the zoom. Every shot has a 30 s limit per action, so a missing element fails instead of hanging.
+  - **The autoscaler shot ends at part 1's own scale-in** (the newest decision reads "→ 2 … lower for"), not at part 2's
+    forced one ("above the maximum of 2"), which happens with tasks still waiting and would contradict the caption.
+  - **Verified on the local shots** (all but the fresh clone and the live crawls, which wait for the author's go-ahead):
+    a 7:14 build, 26 clips and 75 captions, checked frame by frame; typecheck and lint pass.
 

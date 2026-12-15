@@ -15,6 +15,13 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 - **The Phase 1 video** (P20): 9:27, silent with captions, published as the GitHub Release `phase-1-video` (the
   `.mp4` and its `.srt`); linked from the README's top, report §0 and Appendix A, and STATUS. Kept out of git, so the
   history doesn't carry a 21 MB file.
+- **The videos are recorded by scripts** (P20 part 4; the instructor accepts a video recorded by an AI agent):
+  `scripts/video/video.py record phase-1` plays `scripts/video/phase-1.json`'s shots in order: browser shots
+  (`src/Scraper.Web/video/`, Playwright at 1920×1080 with a drawn pointer, `pnpm video`), terminal shots
+  (`scripts/video/tapes/`, VHS; demo waits hidden and captioned "SKIPPED") and stills, with off-camera steps between
+  them (the main stack stopped for the fresh clone and started again; the live crawls waited for). `build phase-1`
+  draws the captions (Pillow) on the clips, joins them with ffmpeg, writes `video-captions.srt` from them, and fails
+  above 10:00. Numbers that change between crawls (304s, new versions) are read from the database while recording.
 - **What the workers are on** (P20 part 3): the dashboard's Autoscaling panel has a **Now** line ("jenkins-io 2 ·
   artifacthub 1 · idle or other jobs 1"), a running crawl says "3 of 4 workers on it now" (dashboard and its own page),
   and the crawls table has a **Workers** column for running crawls (hidden on phones). Workers aren't assigned to
@@ -66,6 +73,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   draws finished tasks first and in-progress and queued ones at the right end; the stage cells keep their order.
 
 ### Changed
+- **Video scripts and commands** (P20 part 4): the Phase 1 script says the video is recorded by scripts, its captions'
+  words now live in the shots (`video-captions.srt` is written by the build), the forum's 304 and version numbers
+  are the recording's own (the 2026-12-03 crawls are no longer in the database), fallbacks 2 and 4 point at the
+  2026-12-09/14 crawls, and the rate-limit caption names each site. `video-commands.md`'s "Captions" section (libass
+  burn-in) is replaced by "Recording with scripts".
 - **Silent videos with captions** (P20): narration isn't required (the instructor, 2026-12-14), so both videos carry
   their narration as burned-in captions: new `docs/report/video-captions.srt` and `video-captions-phase-2.srt`, the
   scripts updated, and the ffmpeg burn-in command in `video-commands.md`. The P20 plan adds part 3 (an in-app guide,
@@ -78,6 +90,7 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `report.pdf` rebuilt.
 
 ### Configuration
+- **`.gitignore`:** `video-out/`, the recordings and the built videos (P20 part 4).
 - **`.gitignore`** (P20): `data/dump/*.dump`. The database dump is published as a GitHub Release, and only its
   README and SHA-256 are in git.
 - **`.claude/settings.json`**: Claude Code adds no attribution to commits or PR descriptions (no co-author trailer,

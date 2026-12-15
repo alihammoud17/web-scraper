@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Video recordings (scripts/video/record.sh)
+video-out/
+
 # User-specific files
 *.rsuser
 *.suo

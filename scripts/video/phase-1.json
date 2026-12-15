@@ -1,0 +1,49 @@
+{
+  "srt": "docs/report/video-captions.srt",
+  "shots": [
+    {"title": "Distributed Web Scraper · Phase 1: the crawler", "seconds": 3.5},
+    {"title": "A silent video: the captions explain each step. Recorded by scripts in the repository (scripts/video)", "seconds": 7},
+    {"web": "p1-intro"},
+
+    {"run": "docker compose stop"},
+    {"title": "1 · One command starts everything"},
+    {"tape": "p1-start"},
+    {"run": "cd ~/ws-video && docker compose -p ws-video down -v && cd ~ && rm -rf ws-video"},
+    {"run": "docker compose start && until curl -sf localhost:8080/health >/dev/null; do sleep 2; done"},
+
+    {"title": "2 · Crawls of all three sites, and scaling up"},
+    {"web": "p1-crawls"},
+    {"run": "source scripts/lib.sh && until [ \"$(sql 'select count(*) from crawl_jobs where finished_at is null')\" = 0 ]; do sleep 30; done"},
+
+    {"title": "3 · Four failures. 1 of 4: a worker is killed mid-task"},
+    {"tape": "p1-kill"},
+    {"title": "2 of 4: a page that hangs"},
+    {"tape": "p1-timeout"},
+    {"title": "3 of 4: the site answers 429 Too Many Requests"},
+    {"tape": "p1-429"},
+    {"title": "4 of 4: a page that always fails"},
+    {"tape": "p1-dlq"},
+    {"web": "p1-dlq-ui"},
+
+    {"title": "4 · Incremental re-crawl and version history"},
+    {"web": "p1-versions-forum"},
+    {"tape": "p1-versions"},
+    {"web": "p1-compare"},
+
+    {"title": "5 · The web UI (Next.js)"},
+    {"web": "p1-ui"},
+    {"web": "p1-stop"},
+
+    {"title": "6 · Bonus: autoscaling on queue length"},
+    {"web": "p1-autoscale-panel", "with": {"tape": "p1-autoscale"}},
+
+    {"title": "7 · Benchmark and wrap-up"},
+    {"run": "uv run -q --with pymupdf python -c \"import pymupdf; pymupdf.open('docs/report/report.pdf')[0].get_pixmap(dpi=200).save('video-out/report-page-1.png')\""},
+    {"still": "docs/benchmark/scaling.png", "seconds": 15, "captions": [
+      [0, 5, "Local test site, 585 pages: 1 → 2 → 4 workers"],
+      [5, 10, "37.3 s → 17.8 s → 8.7 s: near-linear scaling"],
+      [10, 15, "On real sites, the shared rate limit is the cap, by design"]]},
+    {"still": "video-out/report-page-1.png", "seconds": 6, "captions": [
+      [0, 6, "Report, evidence and sample data: github.com/alihammoud17/web-scraper"]]}
+  ]
+}

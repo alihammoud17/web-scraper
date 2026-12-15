@@ -16,7 +16,8 @@
     "test": "vitest run",
     "gen:api": "openapi-typescript ../Scraper.Api/openapi.json --output src/lib/api/schema.d.ts",
     "check:bundle": "node scripts/check-client-bundle.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "video": "playwright test -c video.config.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.7",
