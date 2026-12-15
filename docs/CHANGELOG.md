@@ -90,6 +90,8 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
   `report.pdf` rebuilt.
 
 ### Configuration
+- **`src/Scraper.Web/.dockerignore`:** leaves out `video/` and `video.config.ts` (P20 part 4), as it does `e2e/`: the
+  video shots import the E2E helpers, and they don't belong in the web image (its build type-checks every `.ts`).
 - **`.gitignore`:** `video-out/`, the recordings and the built videos (P20 part 4).
 - **`.gitignore`** (P20): `data/dump/*.dump`. The database dump is published as a GitHub Release, and only its
   README and SHA-256 are in git.
