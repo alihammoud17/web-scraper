@@ -197,6 +197,7 @@ def build_clip(video: str, i: int, shot: dict, work: Path) -> tuple[Path, list[d
         if "tape" in shot:  # 1920×880: a band below the terminal, in its background colour, for the captions
             base = f"[0:v]pad={W}:{H}:0:0:color=0x{TERMINAL_BG},fps={FPS}"
     graph, last = [base + "[v0]"], "v0"
+    caps = [c for c in caps if c["end"] - c["start"] >= 0.5]  # shorter: a flash nobody reads (a wait that ended at once)
     for j, cap in enumerate(caps):
         png = work / f"{i:02d}-{j:02d}.png"
         caption_png(cap["text"], png)
