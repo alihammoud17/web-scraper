@@ -476,4 +476,18 @@ No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan'
     that ended at once) are dropped, and two fresh-clone captions were shortened to be readable.
   - **Published** as the GitHub Release `phase-1-video` (the `.mp4` and its `.srt`), kept out of git so the history
     doesn't carry a 21 MB file; linked from the README, report §0 and Appendix A, and STATUS (PR #63).
+- **2026-12-15: the Phase 2 video recorded by scripts.**
+  - **Shots:** 7 browser shots, 4 tapes, 6 stills (the report's diagrams, and cropped PDF pages for S9, the cost and
+    §13: `video.py` renders `"page"` + `"clip"` with pymupdf), 9 title cards. `changed-page.sh` waits until the new
+    version's chunks are all embedded instead of a fixed sleep. Off-camera waits of 61 s keep the 5-a-minute limit
+    clear before the changed page and the burst.
+  - **What the day's live crawl changed:** `eval-ask.py check` gave 28 of 30. U1 became answerable (the
+    system-properties page was stored; the answer cited it, grounded), so the refusal shot asks U2 instead; M1's
+    jenkins.io page is at version 2 and its answer is weaker (it still cites both sites). The evaluation itself is
+    unchanged: it ran on 2026-12-12's data.
+  - **Fixes while recording:** a source's site shows as its name ("Artifact Hub"), not its domain; `record --from`
+    resumes a run (a variable shadowed the function at first); the H2 caption now says what the status checks; the
+    changed page's captions got 3–4 s of hold.
+  - **Verified:** 7:10, 28 clips, 66 captions, no short caption; 16 frames checked; lint and typecheck pass. About 12
+    Haiku calls in all.
 

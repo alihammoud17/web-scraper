@@ -38,12 +38,11 @@
     {"web": "p1-autoscale-panel", "with": {"tape": "p1-autoscale"}},
 
     {"title": "7 · Benchmark and wrap-up"},
-    {"run": "uv run -q --with pymupdf python -c \"import pymupdf; pymupdf.open('docs/report/report.pdf')[0].get_pixmap(dpi=200).save('video-out/report-page-1.png')\""},
     {"still": "docs/benchmark/scaling.png", "seconds": 15, "captions": [
       [0, 5, "Local test site, 585 pages: 1 → 2 → 4 workers"],
       [5, 10, "37.3 s → 17.8 s → 8.7 s: near-linear scaling"],
       [10, 15, "On real sites, the shared rate limit is the cap, by design"]]},
-    {"still": "video-out/report-page-1.png", "seconds": 6, "captions": [
+    {"still": "docs/report/report.pdf", "page": 1, "seconds": 6, "captions": [
       [0, 6, "Report, evidence and sample data: github.com/alihammoud17/web-scraper"]]}
   ]
 }

@@ -1,0 +1,50 @@
+{
+  "srt": "docs/report/video-captions-phase-2.srt",
+  "shots": [
+    {"run": "uv run -q scripts/eval-ask.py check | tail -1"},
+    {"title": "Distributed Web Scraper · Phase 2: answers with citations (RAG)", "seconds": 5},
+    {"title": "A silent video: the captions explain each step. Recorded by scripts in the repository (scripts/video)", "seconds": 7},
+    {"web": "p2-intro"},
+
+    {"title": "1 · The pipeline: from a crawled page to a cited answer"},
+    {"still": "docs/report/img/architecture.png", "seconds": 6, "captions": [
+      [0, 6, "Phase 2 adds Ollama, the Claude API, an index queue and a query queue"]]},
+    {"still": "docs/report/img/ask-sequence.png", "seconds": 6, "captions": [
+      [0, 6, "Indexing after a crawl, then one POST /ask, end to end"]]},
+    {"tape": "p2-pipeline"},
+
+    {"title": "2 · A single fact (question S6 of the evaluation)"},
+    {"web": "p2-ask-s6"},
+    {"title": "3 · Several sources (question M1)"},
+    {"web": "p2-ask-m1"},
+    {"title": "4 · Two hops (question H2)"},
+    {"web": "p2-ask-h2"},
+    {"title": "5 · Two ways to refuse"},
+    {"web": "p2-ask-u1"},
+    {"tape": "p2-refuse"},
+
+    {"run": "sleep 61"},
+    {"title": "6 · A changed page changes the answer"},
+    {"tape": "p2-changed"},
+
+    {"title": "7 · Evaluation"},
+    {"web": "p2-eval"},
+    {"still": "docs/report/report.pdf", "page": 28, "clip": [40, 175, 560, 360], "seconds": 6, "captions": [
+      [0, 6, "Failure S9: the right page was found, but not the right chunk"]]},
+    {"still": "docs/report/report.pdf", "page": 26, "clip": [40, 475, 560, 705], "seconds": 5, "captions": [
+      [0, 5, "All of Phase 2's paid calls cost $0.032"]]},
+
+    {"title": "8 · Responsible AI"},
+    {"still": "docs/report/report.pdf", "page": 29, "clip": [40, 50, 560, 480], "seconds": 15, "captions": [
+      [0, 5, "Excerpts are data, not instructions. The model has no tools"],
+      [5, 10, "Answers are rendered as text; URLs come from the database"],
+      [10, 15, "Emails are masked; forum handles are kept out of chunks"]]},
+    {"run": "sleep 61"},
+    {"tape": "p2-burst"},
+
+    {"title": "9 · Wrap-up"},
+    {"web": "p2-wrap"},
+    {"still": "docs/report/report.pdf", "page": 1, "seconds": 5, "captions": [
+      [0, 5, "The report covers both phases: github.com/alihammoud17/web-scraper"]]}
+  ]
+}

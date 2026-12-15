@@ -14,6 +14,12 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ### Added
 - **The Phase 2 video** (P20): 7:10, silent with captions, published as the GitHub Release `phase-2-video` (the
   `.mp4` and its `.srt`); linked next to Phase 1's from the README, report §0 and Appendix A, and STATUS.
+- **The Phase 2 video, recorded by scripts** (P20 part 4): `scripts/video/phase-2.json`, `video/phase-2.video.ts`
+  (the README intro, the Ask page's S6, M1, H2 and an on-topic refusal, the evaluation on GitHub, the wrap-up),
+  `tapes/p2-*.tape` (the pipeline queries, the off-topic refusal with the ledger unchanged, the changed-page demo with
+  `changed-page.sh`, the six-question 429) and cropped report pages as stills (`"page"` and `"clip"`, pymupdf).
+  7:10, 66 captions; `video-captions-phase-2.srt` is written from the shots. `record <video> --from <shot>` resumes
+  a recording.
 - **The Phase 1 video** (P20): 9:27, silent with captions, published as the GitHub Release `phase-1-video` (the
   `.mp4` and its `.srt`); linked from the README's top, report §0 and Appendix A, and STATUS. Kept out of git, so the
   history doesn't carry a 21 MB file.
