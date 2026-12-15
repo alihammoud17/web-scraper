@@ -6,8 +6,8 @@ site, and retry failures. Each page is stored in PostgreSQL as a versioned docum
 with two roles and a Next.js web UI serve the results.
 
 **Status:** Phase 1 is complete (tag `phase-1`, 2026-12-03). Phase 2, retrieval-augmented generation (RAG) over the
-crawled content, is built and evaluated; its report, database dump and video scripts are ready. The Phase 1 video is
-recorded; the Phase 2 video is next. What is done and what isn't: [`docs/STATUS.md`](docs/STATUS.md).
+crawled content, is built and evaluated; its report, database dump and video scripts are ready, and both videos are
+recorded. What is done and what isn't: [`docs/STATUS.md`](docs/STATUS.md).
 
 **Phase 2 scope:** RAG only, no Part C track (no GraphRAG, no structured extraction), for time
 ([ADR 0019](docs/decisions/0019-phase-2-scope.md)).
@@ -16,8 +16,8 @@ recorded; the Phase 2 video is next. What is done and what isn't: [`docs/STATUS.
 [requirements map](#requirements-map) below links each requirement to its evidence, and [Quick start](#quick-start) runs
 everything with one command.
 
-**Videos:** Phase 1, the crawler (9:27, silent with captions): [watch or download](https://github.com/alihammoud17/web-scraper/releases/tag/phase-1-video) · Phase 2, RAG: recorded
-next.
+**Videos:** Phase 1, the crawler (9:27, silent with captions): [watch or download](https://github.com/alihammoud17/web-scraper/releases/tag/phase-1-video) · Phase 2, RAG (7:10):
+[watch or download](https://github.com/alihammoud17/web-scraper/releases/tag/phase-2-video).
 
 ## Contents
 

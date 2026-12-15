@@ -21,7 +21,8 @@ listings-disable-line-numbers: true
 
 - **Repository:** <https://github.com/alihammoud17/web-scraper> (public; CI passes on `main`).
 - **Videos, one per phase (10 minutes at most each):** Phase 1, the crawler (9:27):
-  <https://github.com/alihammoud17/web-scraper/releases/tag/phase-1-video> (script: `docs/report/video-script.md`). Phase 2, RAG: *link added after recording* (script:
+  <https://github.com/alihammoud17/web-scraper/releases/tag/phase-1-video> (script: `docs/report/video-script.md`). Phase 2, RAG (7:10):
+  <https://github.com/alihammoud17/web-scraper/releases/tag/phase-2-video> (script:
   `docs/report/video-script-phase-2.md`).
 - **Data dump:** the database after Phase 2, without the text we may not publish, attached to the GitHub Release
   `p20-data-dump` (*link added when the release is published*). What it holds and how to restore it:
@@ -846,4 +847,4 @@ from `docs/report/video-script.md` (Phase 1) and `docs/report/video-script-phase
 | Responsible AI and governance | §13 | The table in §13; ADRs 0019–0022 |
 | Phase 1 gaps fixed | `docs/phase-1-gaps.md` | ADR 0022, `evidence/ci-gates.txt`; `docs/CHANGELOG.md` |
 | Database dump without unpublishable text | §13 | `scripts/dump-db.sh`, `evidence/dump-db.txt`, `data/dump/README.md` (SHA-256); GitHub Release `p20-data-dump` (*link added when published*) |
-| Narrated video, Phase 2, 10 minutes at most | §0 | *Link added after recording*; script `docs/report/video-script-phase-2.md` |
+| Narrated video, Phase 2, 10 minutes at most | §0 | **Done** (7:10, captions instead of narration): GitHub Release `phase-2-video`; script `docs/report/video-script-phase-2.md` |
