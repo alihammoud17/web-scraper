@@ -5,7 +5,7 @@
 - **Branch:** `p20-report-dump`; `main` takes PRs only (ADR 0022)
 - **Goal:** the Phase 2 part of the report (with responsible AI and governance), a publishable database dump, and the
   Phase 2 video script. Plain RAG only, no Part C (ADR 0019).
-- **Status:** in-progress
+- **Status:** done
 - **Approval:** approved in plan mode, saved with /save-plan
 
 ## Context
@@ -159,7 +159,7 @@ Read-only on the live database. The script works on a copy inside the postgres c
   The users' hashes are blanked, so the migrator seeds the users again. Whether `UserSeeder` updates existing rows is
   checked during implementation. If it doesn't, the dump leaves the `users` rows out instead (FKs permitting) and says
   so.
-- [ ] **Release:** after the PR is merged, `gh release create p20-data-dump data/dump/scraper-phase-2.dump` with the
+- [x] **Release:** after the PR is merged, `gh release create p20-data-dump data/dump/scraper-phase-2.dump` with the
   notes from the README. This is outward-facing, so **I ask you first**, or you upload the file yourself. The release
   link and the SHA-256 then go into the README, §0 and Appendix A in a small follow-up commit.
 
@@ -490,4 +490,14 @@ No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan'
     changed page's captions got 3–4 s of hold.
   - **Verified:** 7:10, 28 clips, 66 captions, no short caption; 16 frames checked; lint and typecheck pass. About 12
     Haiku calls in all.
+- **2026-12-15: the dump's Release; P20 done.**
+  - **Released** `p20-data-dump` with the author's go-ahead, targeting `main`: `scraper-phase-2.dump` (7,815,338
+    bytes); the downloaded file's SHA-256 equals the README's.
+  - **Checked before publishing,** on a text restore of the file: both `users.password_hash` empty, `embeddings` and
+    `page_fetches.raw_html` empty, no value from `.env`. The only private-key text is an elided example quoted from a
+    public docs page (first and last line).
+  - **Links:** `data/dump/README.md`, report §0 and Appendix A (PDF rebuilt), README (status and requirements map),
+    STATUS; plan, plans index and CLAUDE.md set to done. The changelog's Unreleased becomes the P20 · M9 section.
+  - **Delivered across PRs #60–#67:** the report, the dump, the in-app guide, both videos and their recording scripts.
+    P21 (re-ranking) is the remaining, optional bonus.
 

@@ -2,8 +2,8 @@
 
 `scraper-phase-2.dump` is a PostgreSQL 17 dump (`pg_dump` custom format) of the scraper's database after Phase 2: the
 live crawl of **2026-12-09** (`scripts/demo-live-sites.sh`, 4 workers), its chunks, the cost ledger and the P19
-evaluation's TestSite pages. **It is not in git:** it is attached to the GitHub Release `p20-data-dump` (link added
-when the release is published). `scripts/dump-db.sh` made it on 2026-12-13 and checked it; its output is
+evaluation's TestSite pages. **It is not in git:** it is attached to the GitHub Release
+[`p20-data-dump`](https://github.com/alihammoud17/web-scraper/releases/tag/p20-data-dump) (published 2026-12-15; download it there). `scripts/dump-db.sh` made it on 2026-12-13 and checked it; its output is
 [`docs/report/evidence/dump-db.txt`](../../docs/report/evidence/dump-db.txt).
 
 | File | Size | SHA-256 |

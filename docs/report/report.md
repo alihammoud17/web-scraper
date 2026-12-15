@@ -25,7 +25,7 @@ listings-disable-line-numbers: true
   <https://github.com/alihammoud17/web-scraper/releases/tag/phase-2-video> (script:
   `docs/report/video-script-phase-2.md`).
 - **Data dump:** the database after Phase 2, without the text we may not publish, attached to the GitHub Release
-  `p20-data-dump` (*link added when the release is published*). What it holds and how to restore it:
+  `p20-data-dump`: <https://github.com/alihammoud17/web-scraper/releases/tag/p20-data-dump>. What it holds and how to restore it:
   `data/dump/README.md` (§13).
 - **Sources:** this report is `docs/report/report.md` in the repository. Its diagrams are Mermaid files in
   `docs/report/diagrams/`, and `scripts/build-report.sh` turns everything into this PDF. Each number in the report
@@ -846,5 +846,5 @@ from `docs/report/video-script.md` (Phase 1) and `docs/report/video-script-phase
 | Safety: prompt injection and off-topic questions | §12, §13 | `eval/safety.json`, `eval/injections/`; both runs' `summary.md` (8 of 8) |
 | Responsible AI and governance | §13 | The table in §13; ADRs 0019–0022 |
 | Phase 1 gaps fixed | `docs/phase-1-gaps.md` | ADR 0022, `evidence/ci-gates.txt`; `docs/CHANGELOG.md` |
-| Database dump without unpublishable text | §13 | `scripts/dump-db.sh`, `evidence/dump-db.txt`, `data/dump/README.md` (SHA-256); GitHub Release `p20-data-dump` (*link added when published*) |
+| Database dump without unpublishable text | §13 | `scripts/dump-db.sh`, `evidence/dump-db.txt`, `data/dump/README.md` (SHA-256); **Done:** GitHub Release `p20-data-dump` (published 2026-12-15) |
 | Narrated video, Phase 2, 10 minutes at most | §0 | **Done** (7:10, captions instead of narration): GitHub Release `phase-2-video`; script `docs/report/video-script-phase-2.md` |

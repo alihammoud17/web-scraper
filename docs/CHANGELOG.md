@@ -11,7 +11,11 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 
 ## [Unreleased]
 
+## [P20 · M9] Phase 2 report, data dump and videos: 2026-12-15 (PRs #60–#67)
+
 ### Added
+- **The database dump's GitHub Release** `p20-data-dump` (P20): `scraper-phase-2.dump`, its SHA-256 checked after
+  download; linked from `data/dump/README.md`, report §0 and Appendix A, the README and STATUS. P20 is done.
 - **The Phase 2 video** (P20): 7:10, silent with captions, published as the GitHub Release `phase-2-video` (the
   `.mp4` and its `.srt`); linked next to Phase 1's from the README, report §0 and Appendix A, and STATUS.
 - **The Phase 2 video, recorded by scripts** (P20 part 4): `scripts/video/phase-2.json`, `video/phase-2.video.ts`
