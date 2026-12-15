@@ -1,10 +1,11 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pillow>=11"]
+# dependencies = ["pillow>=11", "pymupdf>=1.24"]
 # ///
 """Records and builds the silent videos (P20 part 4; docs/report/video-commands.md, "Recording with scripts").
 
   uv run scripts/video/video.py record phase-1 [shot …]   record every shot (or the ones named), in order
+  uv run scripts/video/video.py record phase-1 --from s   resume: shot s and everything after it
   uv run scripts/video/video.py build phase-1             captions on, clips joined → video-out/phase-1.mp4 + its .srt
 
 scripts/video/<video>.json lists the shots in play order:
@@ -12,7 +13,7 @@ scripts/video/<video>.json lists the shots in play order:
   {"web": "p1-ui"}                                            browser shot, src/Scraper.Web/video/*.video.ts
   {"tape": "p1-start"}                                        terminal shot, scripts/video/tapes/p1-start.tape (VHS)
   {"still": "docs/benchmark/scaling.png", "seconds": 12,      an image held on screen, with its captions
-   "captions": [[0, 6, "…"], …]}
+   "captions": [[0, 6, "…"], …]}                             (a PDF: add "page", and "clip": [x0, y0, x1, y1] in points)
   {"run": "<bash>"}                                           off camera, before the next shot (full recordings only)
 A web or tape shot may add "with": {<another web or tape shot>}, recorded at the same time and played right after.
 Captions come from the shots: web shots log them (<shot>.json), tapes have "# caption: …" and "# quiet" comments.
@@ -73,7 +74,11 @@ def start(video: str, shot: dict) -> subprocess.Popen:
 
 
 def record(video: str, only: list[str]) -> None:
-    for shot in shots(video):
+    todo = shots(video)
+    if only[:1] == ["--from"]:  # resume a recording: that shot and everything after it, off-camera steps included
+        first = next(i for i, s in enumerate(todo) if only[1] in (s.get("web"), s.get("tape")))
+        todo, only = todo[first:], []
+    for shot in todo:
         if "run" in shot:
             if not only:
                 print(f"== off camera: {shot['run']}", flush=True)
@@ -183,6 +188,13 @@ def build_clip(video: str, i: int, shot: dict, work: Path) -> tuple[Path, list[d
         return clip, [{"start": 0, "end": secs, "text": shot["title"]}]
     if "still" in shot:
         source, secs = ROOT / shot["still"], shot["seconds"]
+        if "page" in shot:  # a page of a PDF (the report), cropped to "clip" and drawn sharp at the frame's size
+            import pymupdf
+            page = pymupdf.open(source)[shot["page"] - 1]
+            rect = pymupdf.Rect(*shot.get("clip", page.rect))
+            zoom = min((W - 120) / rect.width, (H - 120) / rect.height)
+            source = work / f"{i:02d}-page.png"
+            page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), clip=rect).save(source)
         caps = [{"start": a, "end": b, "text": c} for a, b, c in shot.get("captions", [])]
         inputs = ["-loop", "1", "-t", str(secs), "-i", str(source)]
         base = f"[0:v]scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:white,fps={FPS}"

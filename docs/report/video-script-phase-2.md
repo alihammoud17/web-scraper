@@ -8,8 +8,12 @@ segment by segment and cut together; every skipped wait is announced in a captio
 **A silent video with captions** (narration isn't required, the instructor confirmed on 2026-12-14). The narration
 column becomes on-screen text: [`video-captions-phase-2.srt`](video-captions-phase-2.srt), one caption per point, a title caption per
 segment, at most 2 lines of 42 characters and 15 characters a second. The captions are timed to the planned times
-below. This video will be recorded by scripts as the Phase 1 one is (`video-commands.md`, "Recording with scripts"),
-once that one has been reviewed; its shots then replace this file's timings.
+below. **Recorded by scripts** as the Phase 1 one is (`video-commands.md`, "Recording with scripts"):
+`scripts/video/phase-2.json`, `src/Scraper.Web/video/phase-2.video.ts` and `scripts/video/tapes/p2-*.tape`;
+[`video-captions-phase-2.srt`](video-captions-phase-2.srt) is written from them. Recorded on 2026-12-15 (7:10). Two
+changes from the table below, both from that day's live crawl: the on-topic refusal asks **U2** (Tekton Chains with a
+cloud KMS key), because U1 became answerable once the system-properties page was stored; and M1's answer says the
+jenkins.io excerpts don't explain the Maven cache (the Docker pipeline page changed), while still citing both sites.
 
 ## Before recording
 

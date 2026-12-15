@@ -1,307 +1,314 @@
 1
-00:00:00,000 --> 00:00:07,000
+00:00:00,000 --> 00:00:05,000
 Distributed Web Scraper · Phase 2: answers
 with citations (RAG)
 
 2
-00:00:07,500 --> 00:00:14,500
+00:00:05,000 --> 00:00:12,000
+A silent video: the captions explain each
+step. Recorded by scripts in the
+repository (scripts/video)
+
+3
+00:00:18,296 --> 00:00:25,012
 Phase 1 built a polite, distributed
 crawler for three sites
 
-3
-00:00:15,000 --> 00:00:22,000
+4
+00:00:25,012 --> 00:00:29,513
 Phase 2 answers questions over what it
 stored
 
-4
-00:00:22,500 --> 00:00:29,500
+5
+00:00:29,513 --> 00:00:34,015
 Plain RAG with citations; no Part C (ADR
 0019)
 
-5
-00:00:30,000 --> 00:00:37,000
+6
+00:00:34,000 --> 00:00:38,700
 1 · The pipeline: from a crawled page to a
 cited answer
 
-6
-00:00:38,571 --> 00:00:45,571
-Each new version is cut into chunks along
-its headings
-
 7
-00:00:47,143 --> 00:00:54,143
+00:00:38,733 --> 00:00:44,733
+Phase 2 adds Ollama, the Claude API, an
+index queue and a query queue
+
+8
+00:00:44,733 --> 00:00:50,733
+Indexing after a crawl, then one POST
+/ask, end to end
+
+9
+00:00:50,733 --> 00:00:58,018
+Each new version is cut into chunks, by
+two chunkers
+
+10
+00:00:58,018 --> 00:01:06,989
 That happens in the crawl's own
 transaction
 
-8
-00:00:55,714 --> 00:01:02,714
+11
+00:01:06,989 --> 00:01:12,288
 An index job then embeds the chunks on
 Ollama, cached by hash
 
-9
-00:01:04,286 --> 00:01:11,286
+12
+00:01:12,288 --> 00:01:24,174
 Every model call is one row in the cost
 ledger, model_calls
 
-10
-00:01:12,857 --> 00:01:19,857
+13
+00:01:24,174 --> 00:01:29,474
 The API never calls a model: a worker
-answers by request-reply
+embeds the query by request-reply
 
-11
-00:01:21,429 --> 00:01:28,429
+14
+00:01:29,474 --> 00:01:34,773
 Hybrid search fuses a keyword ranking and
 a vector ranking
 
-12
-00:01:30,000 --> 00:01:37,000
+15
+00:01:34,767 --> 00:01:39,067
 2 · A single fact (question S6 of the
 evaluation)
 
-13
-00:01:37,500 --> 00:01:44,500
+16
+00:01:44,604 --> 00:01:49,275
 The page's guide points at the question
 box
 
-14
-00:01:45,000 --> 00:01:52,000
+17
+00:01:49,275 --> 00:02:03,203
 The answer uses at most six excerpts, from
 licensed documents only
 
-15
-00:01:52,500 --> 00:01:59,500
+18
+00:02:03,203 --> 00:02:07,706
 One chat call to Claude Haiku 5.5, with no
 tools
 
-16
-00:02:00,000 --> 00:02:07,000
+19
+00:02:07,706 --> 00:02:12,526
 The server checks every [n] citation
 
-17
-00:02:07,500 --> 00:02:14,500
+20
+00:02:12,526 --> 00:02:17,344
+Grounded: every sentence cites an excerpt
+
+21
+00:02:17,344 --> 00:02:23,660
 URL, title and licence come from the
 database, never from the model
 
-18
-00:02:15,000 --> 00:02:22,000
-grounded: every sentence cites an excerpt
-
-19
-00:02:22,500 --> 00:02:29,500
-This source is jenkins.io, licensed CC BY-
-SA 4.0
-
-20
-00:02:30,000 --> 00:02:37,000
+22
+00:02:23,633 --> 00:02:26,833
 3 · Several sources (question M1)
 
-21
-00:02:40,000 --> 00:02:47,000
+23
+00:02:32,277 --> 00:02:50,126
 The answer needs both jenkins.io and
 Artifact Hub
 
-22
-00:02:50,000 --> 00:02:57,000
-The two sites have different licences
-
-23
-00:03:00,000 --> 00:03:07,000
-Each citation carries its own: here CC BY-
-SA 4.0 and Apache-2.0
-
 24
-00:03:10,000 --> 00:03:17,000
+00:02:50,126 --> 00:02:58,266
+The two sites have different licences, and
+each citation carries its own
+
+25
+00:02:58,266 --> 00:03:02,768
 When all six excerpts come from one site,
 the sixth gives way…
 
-25
-00:03:20,000 --> 00:03:27,000
+26
+00:03:02,768 --> 00:03:06,770
 …to the best relevant chunk from another
 site
 
-26
-00:03:30,000 --> 00:03:37,000
+27
+00:03:06,767 --> 00:03:09,767
 4 · Two hops (question H2)
 
-27
-00:03:40,000 --> 00:03:47,000
-The answer joins a blog post and the Java
-support policy
-
 28
-00:03:50,000 --> 00:03:57,000
-No: the plugin needs Java 21 or 25.
-Correct, but marked unverified
+00:03:15,233 --> 00:03:28,146
+Two hops: the answer joins a blog post and
+the Java support policy
 
 29
-00:04:00,000 --> 00:04:07,000
-One sentence says what the sources don't
-cover, and cites nothing
+00:03:28,146 --> 00:03:33,973
+No: the plugin needs Java 21 or 25.
+Correct, but not verified
 
 30
-00:04:10,000 --> 00:04:17,000
+00:03:33,973 --> 00:03:38,975
+The status is checked sentence by
+sentence: one cites nothing
+
+31
+00:03:38,975 --> 00:03:42,976
 The status is mechanical, so anyone can
 check it
 
-31
-00:04:20,000 --> 00:04:27,000
+32
+00:03:42,976 --> 00:03:46,977
 Multi-hop is the weakest category:
 Recall@5 0.69
 
-32
-00:04:30,000 --> 00:04:37,000
+33
+00:03:46,967 --> 00:03:49,967
 5 · Two ways to refuse
 
-33
-00:04:39,000 --> 00:04:46,000
+34
+00:03:55,410 --> 00:04:09,303
 On-topic, but not in the sources: the
 model says so
 
-34
-00:04:48,000 --> 00:04:55,000
+35
+00:04:09,300 --> 00:04:17,700
 Off-topic: the distance gate refuses
 before any paid call
 
-35
-00:04:57,000 --> 00:05:04,000
-Closest distance 0.453, farther than the
-0.33 gate
-
 36
-00:05:06,000 --> 00:05:13,000
-The cost ledger shows no new chat row
+00:04:17,700 --> 00:04:28,443
+Its closest chunk is farther than the 0.33
+gate: refused
 
 37
-00:05:15,000 --> 00:05:22,000
-6 · A changed page changes the answer
+00:04:28,443 --> 00:04:32,780
+The cost ledger shows no new chat call
 
 38
-00:05:26,667 --> 00:05:33,667
-A fact is planted on a test page, and the
-page is crawled
+00:04:32,767 --> 00:04:36,267
+6 · A changed page changes the answer
 
 39
-00:05:38,333 --> 00:05:45,333
-The answer cites version 1
+00:04:36,300 --> 00:04:40,694
+A fact is planted on a test page: 15
+minutes. The page is crawled
 
 40
-00:05:50,000 --> 00:05:57,000
+00:04:40,694 --> 00:04:45,654
 SKIPPED: the crawl and indexing waits
 
 41
-00:06:01,667 --> 00:06:08,667
-The fact is edited, and the page is
-crawled again
+00:04:45,654 --> 00:04:51,360
+The answer: 15 minutes, citing the page
 
 42
-00:06:13,333 --> 00:06:20,333
+00:04:51,360 --> 00:04:56,914
+The fact is edited to 45 minutes, and the
+page is crawled again
+
+43
+00:04:56,914 --> 00:05:02,349
 A new version: its chunks are cut and
 embedded
 
-43
-00:06:25,000 --> 00:06:32,000
-Only the current version's chunks are
-retrieved
-
 44
-00:06:36,667 --> 00:06:43,667
-So the answer follows the page, citing
-version 2
+00:05:02,349 --> 00:05:08,056
+Only the current version's chunks are
+retrieved: 45 minutes
 
 45
-00:06:48,333 --> 00:06:55,333
+00:05:08,056 --> 00:05:11,860
 The old version is kept, not deleted
 
 46
-00:07:00,000 --> 00:07:07,000
+00:05:11,867 --> 00:05:14,867
 7 · Evaluation
 
 47
-00:07:11,667 --> 00:07:18,667
+00:05:20,807 --> 00:05:26,308
 30 questions, each checked against its
 stored page, and 8 safety checks
 
 48
-00:07:23,333 --> 00:07:30,333
+00:05:26,308 --> 00:05:31,810
 Graded by hand: Claude drafted the grades,
 and every row was checked
 
 49
-00:07:35,000 --> 00:07:42,000
-Heading chunks beat sentence windows in
-every category but listing
-
-50
-00:07:46,667 --> 00:07:53,667
+00:05:31,810 --> 00:05:37,125
 Claude Haiku: 22 of 26 correct, no
 unsupported claim
 
-51
-00:07:58,333 --> 00:08:05,333
+50
+00:05:37,125 --> 00:05:43,441
 Local qwen3.5:4b: 21 correct, but 5
 unsupported claims, and 3× slower
 
-52
-00:08:10,000 --> 00:08:17,000
+51
+00:05:43,441 --> 00:05:46,943
 Safety: 8 of 8 for both models
 
+52
+00:05:46,943 --> 00:05:53,256
+Heading chunks beat sentence windows in
+every category but listing
+
 53
-00:08:21,667 --> 00:08:28,667
+00:05:53,233 --> 00:05:59,233
 Failure S9: the right page was found, but
 not the right chunk
 
 54
-00:08:33,333 --> 00:08:40,333
+00:05:59,233 --> 00:06:04,233
 All of Phase 2's paid calls cost $0.032
 
 55
-00:08:45,000 --> 00:08:52,000
+00:06:04,233 --> 00:06:07,233
 8 · Responsible AI
 
 56
-00:08:52,500 --> 00:08:59,500
+00:06:07,233 --> 00:06:12,233
 Excerpts are data, not instructions. The
 model has no tools
 
 57
-00:09:00,000 --> 00:09:07,000
+00:06:12,233 --> 00:06:17,233
 Answers are rendered as text; URLs come
 from the database
 
 58
-00:09:07,500 --> 00:09:14,500
+00:06:17,233 --> 00:06:22,233
 Emails are masked; forum handles are kept
 out of chunks
 
 59
-00:09:15,000 --> 00:09:22,000
+00:06:22,233 --> 00:06:27,322
 Limits: 5 questions a minute, 500
 characters, a daily cost cap
 
 60
-00:09:22,500 --> 00:09:29,500
+00:06:27,322 --> 00:06:33,764
 The sixth question within a minute gets
-429, with Retry-After
+429…
 
 61
-00:09:30,000 --> 00:09:35,800
-9 · Wrap-up
+00:06:33,764 --> 00:06:38,113
+…with Retry-After: when to ask again
 
 62
-00:09:36,000 --> 00:09:41,800
-The report covers both phases
+00:06:38,100 --> 00:06:41,100
+9 · Wrap-up
 
 63
-00:09:42,000 --> 00:09:47,800
+00:06:44,979 --> 00:06:50,475
 The database dump leaves out what can't be
 published
 
 64
-00:09:48,000 --> 00:09:53,800
+00:06:50,475 --> 00:06:59,666
 Forum text, raw pages, password hashes.
 Its checksum is in the repo
 
 65
-00:09:54,000 --> 00:09:59,800
+00:06:59,666 --> 00:07:04,668
 Every evaluation answer and grade is in
 eval/results/
+
+66
+00:07:04,700 --> 00:07:09,700
+The report covers both phases:
+github.com/alihammoud17/web-scraper
