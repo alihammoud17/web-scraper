@@ -1,366 +1,469 @@
 1
-00:00:00,000 --> 00:00:04,800
+00:00:00,000 --> 00:00:03,500
 Distributed Web Scraper · Phase 1: the
 crawler
 
 2
-00:00:05,000 --> 00:00:09,800
+00:00:03,533 --> 00:00:10,533
+A silent video: the captions explain each
+step. Recorded by scripts in the
+repository (scripts/video)
+
+3
+00:00:12,901 --> 00:00:18,453
 A distributed crawler for Jenkins and
 CI/CD content, in .NET 10
 
-3
-00:00:10,000 --> 00:00:14,800
+4
+00:00:18,453 --> 00:00:23,788
 Site A: jenkins.io, mostly static HTML
 
-4
-00:00:15,000 --> 00:00:19,800
+5
+00:00:23,788 --> 00:00:29,104
 Site B: Artifact Hub, rendered in headless
 Chromium
 
-5
-00:00:20,000 --> 00:00:24,800
+6
+00:00:29,104 --> 00:00:34,711
 Site C: the Jenkins forum, paginated, 500+
 pages
 
-6
-00:00:25,000 --> 00:00:29,800
+7
+00:00:34,711 --> 00:00:40,112
+Every change to main went through a pull
+request and this CI
+
+8
+00:00:40,112 --> 00:00:45,113
 Next: start-up, crawls and scaling, four
 failures, versions, the UI
 
-7
-00:00:30,000 --> 00:00:35,800
+9
+00:00:45,100 --> 00:00:48,300
 1 · One command starts everything
 
-8
-00:00:36,000 --> 00:00:41,800
-A fresh clone: .env.example copied to .env
-(filled in off camera)
-
-9
-00:00:42,000 --> 00:00:47,800
-docker compose up starts PostgreSQL,
-Redis, RabbitMQ and the migrator
-
 10
-00:00:48,000 --> 00:00:53,800
-…then the API, the workers, the web UI and
-a local test site
+00:00:48,300 --> 00:00:53,043
+A fresh clone of the public repository
 
 11
-00:00:54,000 --> 00:00:59,800
-SKIPPED: the wait for the image build
+00:00:53,043 --> 00:00:56,781
+.env filled in off camera (passwords,
+keys)
 
 12
-00:01:00,000 --> 00:01:05,800
+00:00:56,781 --> 00:01:01,808
+One command: docker compose up
+
+13
+00:01:01,808 --> 00:01:05,598
+It starts PostgreSQL, Redis, RabbitMQ and
+the migrator…
+
+14
+00:01:05,598 --> 00:01:09,388
+…then the API, workers, web UI and test
+site
+
+15
+00:01:09,388 --> 00:01:14,960
+SKIPPED: the wait for the images and the
+first start
+
+16
+00:01:14,960 --> 00:01:19,698
 The migrator exited 0: migrations applied,
 users seeded
 
-13
-00:01:06,000 --> 00:01:11,800
-The autoscaler brings the workers to two
+17
+00:01:19,698 --> 00:01:26,222
+The autoscaler has brought the workers to
+two
 
-14
-00:01:12,000 --> 00:01:17,800
+18
+00:01:26,222 --> 00:01:30,012
 /health is the only anonymous endpoint
 
-15
-00:01:18,000 --> 00:01:23,800
+19
+00:01:30,012 --> 00:01:34,750
 It reports each dependency, the active
 workers and the queue length
 
-16
-00:01:24,000 --> 00:01:29,800
+20
+00:01:34,750 --> 00:01:38,540
 Now back to the main stack, which holds
 the crawled data
 
-17
-00:01:30,000 --> 00:01:37,000
+21
+00:01:38,533 --> 00:01:42,533
 2 · Crawls of all three sites, and scaling
 up
 
-18
-00:01:38,182 --> 00:01:45,182
+22
+00:01:46,417 --> 00:02:07,209
 As admin: jenkins-io and artifacthub
 (Full), the forum (Incremental)
 
-19
-00:01:46,364 --> 00:01:53,364
-The queue fills, and the autoscaler takes
-the workers from 2 to 4
+23
+00:02:07,211 --> 00:02:12,040
+The autoscaler took the workers from 2 to
+4
 
-20
-00:01:54,545 --> 00:02:01,545
+24
+00:02:12,040 --> 00:02:17,543
+Workers are shared by all running crawls;
+Now shows what each is on
+
+25
+00:02:17,543 --> 00:02:25,055
 Workers are stateless, so scaling is one
-command
+docker compose command
 
-21
-00:02:02,727 --> 00:02:09,727
-Each site has its own rate limit: 1, 0.5
-and 0.2 requests per second
+26
+00:02:25,055 --> 00:02:32,057
+Each site has its own rate limit:
+jenkins.io 1, the forum 0.5, Artifact Hub
+0.2 requests a second
 
-22
-00:02:10,909 --> 00:02:17,909
+27
+00:02:32,057 --> 00:02:37,060
 The limit is a Redis token bucket shared
 by every worker
 
-23
-00:02:19,091 --> 00:02:26,091
+28
+00:02:37,060 --> 00:02:41,561
 More workers never mean more load on a
 site
 
-24
-00:02:27,273 --> 00:02:34,273
+29
+00:02:41,561 --> 00:02:49,054
 Artifact Hub is rendered in Chromium: one
 navigation costs one token
 
-25
-00:02:35,455 --> 00:02:42,455
+30
+00:02:49,054 --> 00:02:54,058
 The forum crawl is incremental: it asks
 with If-None-Match
 
-26
-00:02:43,636 --> 00:02:50,636
+31
+00:02:54,058 --> 00:02:58,061
 Unchanged topics answer 304 Not Modified
 
-27
-00:02:51,818 --> 00:02:58,818
+32
+00:02:58,061 --> 00:03:03,064
 These crawls take up to 45 minutes
 together; we come back to them
 
-28
-00:03:00,000 --> 00:03:06,229
+33
+00:03:04,067 --> 00:03:08,667
 3 · Four failures. 1 of 4: a worker is
 killed mid-task
 
-29
-00:03:06,429 --> 00:03:12,657
-SPED UP: the waits in this part
+34
+00:03:08,667 --> 00:03:14,467
+13 test-site pages that take 2 s each, 3
+workers; one is killed mid-task
 
-30
-00:03:12,857 --> 00:03:19,086
+35
+00:03:14,467 --> 00:03:17,247
+SKIPPED: the wait for the crawl
+
+36
+00:03:17,247 --> 00:03:21,881
 A message is acked only after its database
 transaction commits
 
-31
-00:03:19,286 --> 00:03:25,514
-So the killed worker's task goes back to
+37
+00:03:21,881 --> 00:03:26,977
+So the killed worker's task went back to
 the queue: redelivered=True
 
-32
-00:03:25,714 --> 00:03:31,943
-Another worker redoes it
+38
+00:03:26,977 --> 00:03:32,537
+Another worker redid it. Writes are
+upserts on natural keys, so a redo is
+harmless
 
-33
-00:03:32,143 --> 00:03:38,371
-Writes are upserts on natural keys, so a
-redo is harmless
+39
+00:03:32,537 --> 00:03:36,707
+13 of 13 pages, one fetch each, 0
+duplicates
 
-34
-00:03:38,571 --> 00:03:44,800
-Result: 13 of 13 pages, 0 duplicates ·
-PASS
+40
+00:03:36,707 --> 00:03:42,267
+Part 2: a worker stopped with SIGTERM
+finishes and acks its task first · PASS
 
-35
-00:03:45,000 --> 00:03:52,000
+41
+00:03:42,267 --> 00:03:45,267
 2 of 4: a page that hangs
 
-36
-00:04:00,000 --> 00:04:07,000
-Short hangs are retried inside one attempt
+42
+00:03:45,267 --> 00:03:49,971
+The attempt timeout is shortened to 2 s
+for the demo
 
-37
-00:04:15,000 --> 00:04:22,000
+43
+00:03:49,971 --> 00:03:55,527
+A page that hangs twice, then answers:
+retried inside one attempt
+
+44
+00:03:55,527 --> 00:03:59,231
+SKIPPED: the retries through the delay
+queue
+
+45
+00:03:59,231 --> 00:04:04,787
 A page that always hangs goes to the dead-
 letter queue · PASS
 
-38
-00:04:30,000 --> 00:04:37,000
+46
+00:04:04,800 --> 00:04:08,900
 3 of 4: the site answers 429 Too Many
 Requests
 
-39
-00:04:45,000 --> 00:04:52,000
+47
+00:04:08,933 --> 00:04:13,485
+The test site answers 429 twice, with
+Retry-After: 3
+
+48
+00:04:13,485 --> 00:04:18,129
 The worker honours Retry-After: requests
 at 0.0, 3.0 and 6.0 s
 
-40
-00:05:00,000 --> 00:05:07,000
+49
+00:04:18,129 --> 00:04:22,773
 Every retry still takes a rate-limit token
 · PASS
 
-41
-00:05:15,000 --> 00:05:22,000
+50
+00:04:22,767 --> 00:04:25,867
 4 of 4: a page that always fails
 
-42
-00:05:24,000 --> 00:05:31,000
-Retries wait in delay queues: 2, 4, then 8
-seconds
+51
+00:04:25,900 --> 00:04:30,432
+A page that always answers 500
 
-43
-00:05:33,000 --> 00:05:40,000
+52
+00:04:30,432 --> 00:04:35,981
+SKIPPED: the retries. They wait in delay
+queues: 2, 4, then 8 seconds
+
+53
+00:04:35,981 --> 00:04:41,068
 After 4 attempts the task lands in the
 dead-letter queue, crawl.dead
 
-44
-00:05:42,000 --> 00:05:49,000
-Once the page is fixed, an admin clicks
-Retry on the Dead letters page
+54
+00:04:41,068 --> 00:04:46,155
+Once the page is fixed, an admin retries
+it: POST /dlq/{id}/retry
 
-45
-00:05:51,000 --> 00:05:58,000
+55
+00:04:46,155 --> 00:04:50,780
 The task succeeds and the crawl completes
 · PASS
 
-46
-00:06:00,000 --> 00:06:07,000
+56
+00:04:54,663 --> 00:05:00,521
+The Dead letters page: each failed page,
+its last error and its attempts
+
+57
+00:05:00,521 --> 00:05:06,024
+Retry re-queues one from attempt 1, as the
+demo did through the API
+
+58
+00:05:05,967 --> 00:05:09,867
 4 · Incremental re-crawl and version
 history
 
-47
-00:06:09,000 --> 00:06:16,000
-The forum crawl from earlier has finished:
-every task succeeded
+59
+00:05:14,101 --> 00:05:18,103
+The forum crawl from earlier has finished
 
-48
-00:06:18,000 --> 00:06:25,000
-On 2026-12-03, 550 of 600 forum pages
-answered 304
+60
+00:05:18,103 --> 00:05:24,432
+This crawl: 551 of 600 forum pages
+answered 304 Not Modified
 
-49
-00:06:27,000 --> 00:06:34,000
-Two topics had new replies, so they became
-version 2
-
-50
-00:06:36,000 --> 00:06:43,000
+61
+00:05:24,432 --> 00:05:30,777
 A version is a hash of the cleaned
 content, never of the raw HTML
 
-51
-00:06:45,000 --> 00:06:52,000
-Likes, views, replies and stars are
-metrics snapshots, outside the hash
+62
+00:05:30,777 --> 00:05:36,102
+A topic with new replies became a new
+version
 
-52
-00:06:54,000 --> 00:07:01,000
+63
+00:05:36,102 --> 00:05:42,418
+Likes, views and replies are metrics
+snapshots, outside the hash
+
+64
+00:05:42,418 --> 00:05:46,420
 So a re-crawl never creates a fake version
 
-53
-00:07:03,000 --> 00:07:10,000
-On the test site: a 304 adds no version
+65
+00:05:46,367 --> 00:05:57,627
+Forum topics that now have more than one
+version
 
-54
-00:07:12,000 --> 00:07:19,000
+66
+00:05:57,627 --> 00:06:02,309
+On the test site: a page is crawled,
+edited, crawled again…
+
+67
+00:06:02,309 --> 00:06:06,991
+SKIPPED: the crawls. A 304 adds no version
+
+68
+00:06:06,991 --> 00:06:11,673
 A 410 marks the page removed. Nothing is
 deleted
 
-55
-00:07:21,000 --> 00:07:28,000
-The page comes back as version 3. Compare
-shows v2 → v3
+69
+00:06:11,673 --> 00:06:15,887
+The page comes back as version 3 · PASS
 
-56
-00:07:30,000 --> 00:07:37,000
+70
+00:06:19,922 --> 00:06:24,783
+The demo's page: three versions, all kept
+
+71
+00:06:24,783 --> 00:06:31,476
+Compare shows what changed from version 2
+to version 3
+
+72
+00:06:33,233 --> 00:06:36,233
 5 · The web UI (Next.js)
 
-57
-00:07:37,500 --> 00:07:44,500
+73
+00:06:40,073 --> 00:06:48,250
 On a first visit, each page's guide shows
 where to click
 
-58
-00:07:45,000 --> 00:07:52,000
+74
+00:06:48,250 --> 00:06:53,143
 Signed in as viewer: no Crawls or Dead
 letters menu
 
-59
-00:07:52,500 --> 00:07:59,500
-Opening /crawls directly gives 403
-Forbidden
+75
+00:06:53,143 --> 00:06:58,146
+Opening /crawls directly is refused: HTTP
+403, the page is for admins
 
-60
-00:08:00,000 --> 00:08:07,000
+76
+00:06:58,146 --> 00:07:03,149
 Roles come from the JWT: viewers read;
 admins start, stop and retry
 
-61
-00:08:07,500 --> 00:08:14,500
+77
+00:07:03,149 --> 00:07:08,151
 The UI's server keeps the API token in an
 encrypted, HTTP-only cookie
 
-62
-00:08:15,000 --> 00:08:22,000
+78
+00:07:08,151 --> 00:07:11,710
 The browser never sees the token
 
-63
-00:08:22,500 --> 00:08:29,500
+79
+00:07:11,710 --> 00:07:20,975
 Search: PostgreSQL full-text search,
 titles and headings weighted
 
-64
-00:08:30,000 --> 00:08:37,000
+80
+00:07:20,975 --> 00:07:28,606
 Documents are stored as blocks: tables
 stay tables, code stays code
 
-65
-00:08:37,500 --> 00:08:44,500
+81
+00:07:28,606 --> 00:07:34,640
 That structure is what Phase 2's RAG needs
 
-66
-00:08:45,000 --> 00:08:52,000
+82
+00:07:34,640 --> 00:07:39,477
 Raw fetch shows the page exactly as it was
 downloaded
 
-67
-00:08:52,500 --> 00:08:59,500
+83
+00:07:43,204 --> 00:07:58,494
 As admin: Stop a running crawl
 
-68
-00:09:00,000 --> 00:09:05,800
+84
+00:07:58,467 --> 00:08:01,967
 6 · Bonus: autoscaling on queue length
-(sped up)
 
-69
-00:09:06,000 --> 00:09:11,800
+85
+00:08:06,582 --> 00:08:12,084
 Every 5 s the autoscaler reads the waiting
 tasks and scales the workers
 
-70
-00:09:12,000 --> 00:09:17,800
-It adds workers at once, and removes them
-only once the queue stays low
+86
+00:08:12,084 --> 00:08:15,490
+SPED UP ×4: a 585-page crawl fills the
+queue
 
-71
-00:09:18,000 --> 00:09:23,800
-A removed worker finishes and acks its
-task first: nothing is lost
+87
+00:08:15,490 --> 00:08:18,491
+It adds workers at once…
 
-72
-00:09:24,000 --> 00:09:29,800
+88
+00:08:18,491 --> 00:08:37,789
+SPED UP ×4: the queue drains
+
+89
+00:08:37,789 --> 00:08:42,291
+…and removes them only once the queue has
+stayed low
+
+90
+00:08:42,291 --> 00:08:47,291
 On the live sites, the rate limits are the
 cap, not the workers
 
-73
-00:09:30,000 --> 00:09:35,800
+91
+00:08:48,300 --> 00:08:53,096
+The autoscaler's demo: a 585-page crawl,
+with short delays
+
+92
+00:08:53,096 --> 00:08:57,734
+SKIPPED: the crawls. Every scaling step is
+a docker compose --scale
+
+93
+00:08:57,734 --> 00:09:03,300
+Removing a worker sends SIGTERM: it
+finishes and acks its task · PASS
+
+94
+00:09:03,300 --> 00:09:06,300
 7 · Benchmark and wrap-up
 
-74
-00:09:36,000 --> 00:09:41,800
+95
+00:09:06,300 --> 00:09:11,300
 Local test site, 585 pages: 1 → 2 → 4
 workers
 
-75
-00:09:42,000 --> 00:09:47,800
+96
+00:09:11,300 --> 00:09:16,300
 37.3 s → 17.8 s → 8.7 s: near-linear
 scaling
 
-76
-00:09:48,000 --> 00:09:53,800
+97
+00:09:16,300 --> 00:09:21,300
 On real sites, the shared rate limit is
 the cap, by design
 
-77
-00:09:54,000 --> 00:09:59,800
+98
+00:09:21,300 --> 00:09:27,300
 Report, evidence and sample data:
 github.com/alihammoud17/web-scraper

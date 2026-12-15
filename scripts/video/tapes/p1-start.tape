@@ -5,10 +5,10 @@ Source scripts/video/tapes/setup.tape
 Type "cd ~ && git clone -q https://github.com/alihammoud17/web-scraper ws-video && cd ws-video"
 Enter
 Hide
-Wait@120s /ws-video|\$ $/
+Wait@120s /^\$ ?$/
 Show
 Sleep 1s
-# caption: .env.example copied to .env, filled in off camera (passwords, keys)
+# caption: .env filled in off camera (passwords, keys)
 Type "cp .env.example .env"
 Enter
 Sleep 3s
@@ -23,13 +23,13 @@ Enter
 Sleep 4s
 # caption: It starts PostgreSQL, Redis, RabbitMQ and the migrator…
 Sleep 4s
-# caption: …then the API, the workers, the web UI and a local test site
+# caption: …then the API, workers, web UI and test site
 Sleep 4s
 Hide
-Wait@2400s /\$ $/
+Wait@2400s /^\$ ?$/
 Type "until [ $(docker compose ps -q worker | wc -l) -ge 2 ] && curl -sf localhost:8080/health >/dev/null; do sleep 2; done; clear"
 Enter
-Wait@600s /\$ $/
+Wait@600s /^\$ ?$/
 Show
 # caption: SKIPPED: the wait for the images and the first start
 Sleep 3s

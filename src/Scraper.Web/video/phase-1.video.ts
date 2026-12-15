@@ -51,7 +51,7 @@ test("p1-intro", async ({ browser }) => {
   await shot.hold(4.5);
   await page.goto(`${REPO}/actions/workflows/ci.yml?query=branch%3Amain`);
   shot.say("Every change to main went through a pull request and this CI");
-  await shot.point(page.locator("a[href*='/actions/runs/']").first());
+  await shot.point(page.locator("a[href*='/actions/runs/']:visible").first());
   await shot.hold(4.5);
   await shot.caption("Next: start-up, crawls and scaling, four failures, versions, the UI", 5);
   await shot.close();
@@ -110,6 +110,7 @@ test("p1-versions-forum", async ({ browser }) => {
     order by v.captured_at desc limit 1`);
   await shot.signIn("admin");
   await page.goto(`/crawls/${job}`);
+  await page.locator("[data-guide=crawl-progress]").waitFor();
   await shot.caption("The forum crawl from earlier has finished", 4);
   shot.say(`This crawl: ${notModified} of ${fetched} forum pages answered 304 Not Modified`);
   await shot.point(page.locator("[data-guide=crawl-progress]"));
@@ -118,6 +119,7 @@ test("p1-versions-forum", async ({ browser }) => {
   if (changed) {
     // Forum posts state no licence: the topic is shown briefly, URL visible, never scrolled through.
     await page.goto(`/documents/${changed}`);
+    await page.locator("[data-guide=document-versions]").waitFor();
     shot.say("A topic with new replies became a new version");
     await shot.point(page.locator("[data-guide=document-versions]"));
     await shot.hold(4.5);
@@ -137,6 +139,7 @@ test("p1-compare", async ({ browser }) => {
     order by max(v.captured_at) desc limit 1`);
   await shot.signIn("admin");
   await page.goto(`/documents/${doc}`);
+  await page.locator("[data-guide=document-versions]").waitFor();
   shot.say("The demo's page: three versions, all kept");
   await shot.point(page.locator("[data-guide=document-versions]"));
   await shot.hold(4);

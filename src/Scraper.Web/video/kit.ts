@@ -120,6 +120,7 @@ export class Shot {
 
   /** Moves the pointer to the element's centre at a visible speed. */
   async point(target: Locator) {
+    await target.waitFor({ state: "visible" });
     await target.scrollIntoViewIfNeeded();
     const box = await target.boundingBox();
     if (!box) throw new Error(`not on screen: ${target}`);

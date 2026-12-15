@@ -466,4 +466,12 @@ No code changes, so no new xUnit, Vitest or Playwright tests. The approved plan'
     forced one ("above the maximum of 2"), which happens with tasks still waiting and would contradict the caption.
   - **Verified on the local shots** (all but the fresh clone and the live crawls, which wait for the author's go-ahead):
     a 7:14 build, 26 clips and 75 captions, checked frame by frame; typecheck and lint pass.
+  - **The full recording (approved by the author):** Artifact Hub's banner announced no maintenance (an "info" event
+    notice). Two takes failed early and were fixed: VHS trims the prompt's trailing space (the tape now waits for
+    `^\$ ?$`), and GitHub's first CI-run link was hidden (the shot points at a visible one; `point()` waits for
+    visibility). The third take ran end to end: the fresh clone (removed afterwards, `-p ws-video` only), the live
+    crawls (2 → 4 workers; this crawl's forum numbers: 551 of 600 answered 304, a topic became version 3), the demos,
+    the UI and the autoscaler. The forum topic shot was redone because it pointed before the page had rendered (shots
+    now wait for the panel they point at). Build: **9:27.3**, 29 clips, 98 captions; captions under 0.5 s (a wait
+    that ended at once) are dropped, and two fresh-clone captions were shortened to be readable.
 
