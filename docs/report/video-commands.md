@@ -228,22 +228,31 @@ ls eval/results/2026-12-12-haiku/
 ```
 Then the GitHub Release `p20-data-dump` in the browser.
 
-# Captions (both videos, after the edit)
+# Recording with scripts (both videos)
 
-The videos are silent: the captions carry the narration. `video-captions.srt` (Phase 1) and
-`video-captions-phase-2.srt` (Phase 2) are timed to the scripts' planned times, so retime them to the edited video
-first (a subtitle editor, or by hand: each line is `start --> end`). Then burn them into the picture, so they show on
-any player:
+The videos are recorded by scripts (P20 part 4): every take is the same, the captions are timed to the real clips, and
+one segment can be redone alone. The commands in the sections above are what the shots type and click.
+
+**Tools, once:** `brew install vhs` (it brings `ttyd`; the ffmpeg already installed is enough: the captions are drawn as
+images, no libass needed), `uv`, and in `src/Scraper.Web` `pnpm install` and `pnpm exec playwright install chromium`.
+
+**Before:** the stack running with its data, Artifact Hub's banner checked (no announced maintenance), nothing else
+crawling, and a reviewed `scripts/video/<video>.json`.
 
 ```bash
-# Needs an ffmpeg built with libass: `ffmpeg -filters | grep subtitles` must print a line.
-ffmpeg -i phase-1-edit.mp4 \
-  -vf "subtitles=docs/report/video-captions.srt:force_style='FontSize=20,Outline=2'" \
-  -c:a copy phase-1-final.mp4
-ffmpeg -i phase-2-edit.mp4 \
-  -vf "subtitles=docs/report/video-captions-phase-2.srt:force_style='FontSize=20,Outline=2'" \
-  -c:a copy phase-2-final.mp4
+uv run scripts/video/video.py record phase-1          # every shot in order, ~60 min (the live crawls wait off camera)
+uv run scripts/video/video.py record phase-1 p1-ui    # redo one shot (or several, by name)
+uv run scripts/video/video.py build phase-1           # → video-out/phase-1.mp4 and docs/report/video-captions.srt
 ```
 
-If the video is hosted where captions can be uploaded (YouTube, for example), upload the `.srt` file instead of burning
-it in; the viewer then has to turn captions on, so burning in is the safer default.
+- **Shots:** `scripts/video/phase-1.json` lists them in play order: title cards, browser shots
+  (`src/Scraper.Web/video/phase-1.video.ts`, `pnpm video -g <shot>` alone), terminal shots
+  (`scripts/video/tapes/<shot>.tape`, `vhs` alone) and stills. `{"run": …}` steps run off camera, in full recordings
+  only: they stop the main stack for the fresh clone and start it again, and wait for the live crawls.
+- **Captions** live in the shots: `shot.caption()` / `shot.say()` in the browser shots, `# caption:` comments in the
+  tapes. A browser shot's long wait plays faster (`shot.speedUp`, captioned "SPED UP"); a tape hides it (`Hide`,
+  `Wait`, `Show`) and a caption says "SKIPPED". `build` warns about a caption too short to read and fails above 10:00.
+- **Never on screen:** passwords are typed into the masked field; `scripts/video/term.sh` gets the tokens off camera;
+  the fresh clone's `.env` is copied while the recording is hidden.
+- **Output:** `video-out/` (git-ignored): the clips, `phase-1.mp4` to upload, and `build/` (the joined pieces). The
+  `.srt` file is committed: upload it with the video where captions can be turned off and on.

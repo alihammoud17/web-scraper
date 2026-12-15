@@ -105,7 +105,8 @@ src/Scraper.Web                     Next.js app (not a .NET project; own package
                                     PageHeader's guide prop; localStorage per page, compact on phones); proxy.ts
                                     (route guard + CSP nonce/security headers); Server Actions for mutations, GET /bff/* for
                                     polling (TanStack Query, 5 s); server-side Shiki and snippet sanitising; types generated from
-                                    openapi.json; Vitest (src/**/*.test.tsx), Playwright E2E (e2e/, against compose + TestSite)
+                                    openapi.json; Vitest (src/**/*.test.tsx), Playwright E2E (e2e/, against compose + TestSite); video/ (P20 part 4: the
+                                    videos' browser shots, video.config.ts, `pnpm video`)
 tools/Scraper.TestSite              local site: robots.txt, /pages, /tree (585 pages), failure endpoints (/delay, /flaky, /hang, /fail), /editable,
                                     /js pages (links added by script; JsPages.cs), HIT log (with host). Four sites in one container: testsite:8080
                                     (5 req/s) and the compose aliases testsite-bench:8080 (200 req/s, benchmark), testsite-versions:8080 (/editable
@@ -119,6 +120,8 @@ scripts/                            fault-tolerance demos (worker kill, timeout,
                                     export (export-sample.sh + .sql → data/sample/), build-report.sh (Docker: mermaid-cli + Pandoc → docs/report/report.pdf),
                                     dump-db.sh + .sql (P20: the database dump, redacted on a copy by document_licences → data/dump/, git-ignored),
                                     each prints PASS/FAIL; eval-ask.py (P19, uv, stdlib: check | run | summarize → eval/results/)
+                                    video/ (P20 part 4): video.py (uv, Pillow: record | build), <video>.json (shots in play order),
+                                    tapes/*.tape (VHS terminal shots), term.sh (off-camera tokens); → video-out/ (git-ignored)
 eval/                               P19 evaluation: questions.json (30, each checked against its stored page), safety.json (8),
                                     injections/ (pages planted on TestSite), host-ollama.yml (worker on the host's Ollama: qwen
                                     is never downloaded, the run skipped without it), results/<run>/ (answers, retrieval, hand grades; 2026-12-12 Haiku and qwen, comparison.md)
