@@ -4,6 +4,8 @@ coverage
 playwright-report
 test-results
 e2e
+video
+video.config.ts
 .env*
 *.md
 Dockerfile
