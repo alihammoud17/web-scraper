@@ -12,6 +12,9 @@ entries were relabelled to match (e.g. the old `M4/P4` heading is now `P4 · M2`
 ## [Unreleased]
 
 ### Added
+- **The Phase 1 video** (P20): 9:27, silent with captions, published as the GitHub Release `phase-1-video` (the
+  `.mp4` and its `.srt`); linked from the README's top, report §0 and Appendix A, and STATUS. Kept out of git, so the
+  history doesn't carry a 21 MB file.
 - **What the workers are on** (P20 part 3): the dashboard's Autoscaling panel has a **Now** line ("jenkins-io 2 ·
   artifacthub 1 · idle or other jobs 1"), a running crawl says "3 of 4 workers on it now" (dashboard and its own page),
   and the crawls table has a **Workers** column for running crawls (hidden on phones). Workers aren't assigned to

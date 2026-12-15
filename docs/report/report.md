@@ -20,8 +20,8 @@ listings-disable-line-numbers: true
 # 0 Summary
 
 - **Repository:** <https://github.com/alihammoud17/web-scraper> (public; CI passes on `main`).
-- **Videos, one per phase (10 minutes at most each):** Phase 1, the crawler: *link added after recording*
-  (script: `docs/report/video-script.md`). Phase 2, RAG: *link added after recording* (script:
+- **Videos, one per phase (10 minutes at most each):** Phase 1, the crawler (9:27):
+  <https://github.com/alihammoud17/web-scraper/releases/tag/phase-1-video> (script: `docs/report/video-script.md`). Phase 2, RAG: *link added after recording* (script:
   `docs/report/video-script-phase-2.md`).
 - **Data dump:** the database after Phase 2, without the text we may not publish, attached to the GitHub Release
   `p20-data-dump` (*link added when the release is published*). What it holds and how to restore it:
@@ -835,7 +835,7 @@ from `docs/report/video-script.md` (Phase 1) and `docs/report/video-script-phase
 | Repository link, CI passing | §0 | <https://github.com/alihammoud17/web-scraper>, `.github/workflows/ci.yml` |
 | Starting everything with one command | §2.1 | README "Quick start"; `docker-compose.yml` |
 | Report (PDF) | this document | `docs/report/report.pdf`, built by `scripts/build-report.sh` |
-| Narrated video, Phase 1, 10 minutes at most | §0 | *Link added after recording*; script `docs/report/video-script.md` |
+| Narrated video, Phase 1, 10 minutes at most | §0 | **Done** (9:27, captions instead of narration): GitHub Release `phase-1-video`; script `docs/report/video-script.md` |
 | **Bonus:** autoscaling based on queue length | §6.4 | **Done** (P14): `evidence/demo-autoscale.txt`; ADR 0018; `AutoscalePolicyTests.cs` |
 | **Phase 2:** scope, plain RAG, no Part C | §8 | ADR 0019; `docs/compliance/sites.md` (the gate, re-checked 2026-12-07) |
 | RAG pipeline: chunks, embeddings, hybrid retrieval, cited answers | §9 | `ask-sequence.mmd`; `AnswerQuestion.cs`, `CitationCheck.cs`; `docs/manual-testing.md` steps 18–23 |
